@@ -1,0 +1,11 @@
+[package]
+name = "pynkie"
+version = "0.0.0"
+edition = "2021"
+description = "Pynkie: a purely functional TypeScript variant inspired by Haskell. Placeholder release."
+license = "MIT"
+repository = "https://github.com/dfadler/pynkie"
+homepage = "https://pynkie.dev"
+readme = "README.md"
+keywords = ["pynkie", "language", "functional", "compiler", "typescript"]
+categories = ["compilers"]

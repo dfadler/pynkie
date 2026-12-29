@@ -15,7 +15,8 @@ The language itself is not changed for agents. Purity, one instance per type and
 **Teaching**
 
 - The compiler prints a language guide and a standard-library reference for its own version and the package's edition, in either syntax. The agent skill shipped in the npm package is generated from the same source.
-- The error-message corpus (ADR 0003) gains a section for TypeScript habits: `throw`, `null`, `class`, loops, reassignment and `|` between types. The parser recognises each in both syntaxes and the error names the Pynkie form. It shares its translation table with the TypeScript converter (ADR 0005).
+- The guide's coverage is tested. What agents mark as a guess when writing from the guide alone is tracked, and each guess is answered by the guide or by a query command below.
+- The error-message corpus (ADR 0003) has a section for TypeScript constructs Pynkie lacks: `throw`, `null`, `class`, loops, reassignment and `|` between types. The error names the Pynkie form, from the same translation table as the TypeScript converter (ADR 0005). It is there for people arriving from TypeScript; the evidence below found no agent writing one.
 
 **Diagnostics**
 
@@ -41,8 +42,12 @@ The language itself is not changed for agents. Purity, one instance per type and
 - One binary carries checking, building, testing, formatting, the guide, the language server and a Model Context Protocol server. The language server and the commands are views over the same queries, so neither can do what the other cannot.
 - Command names are not decided here.
 
-**What is unproven**
+**Evidence**
 
-- That agents fall into TypeScript habits in a TypeScript-flavoured syntax is an inference. The check is to have an agent write the programs from the syntax prototype from the guide alone, in both syntaxes, and count the mistakes by kind. The result seeds the corpus section above.
+- Eight agent runs wrote five of the syntax prototype's programs from a one-page guide: two syntaxes, the guide with and without a list of absent TypeScript constructs, two models, one run each. No compiler exists, so the results were read by hand.
+- No run used a TypeScript construct, with or without the list. The expectation that a TypeScript-flavoured syntax pulls agents into TypeScript was not borne out.
+- In the starter syntax all four runs made a card a record and then derived and wrote instances for it, which the syntax prototype's program (i) leaves undecided. No Haskell-leaning run did.
+- One starter run wrapped the last expression of a `Maybe` block in `Just`, where the block already wraps it. Haskell-leaning writes the wrapping out and had no such error.
+- Every run marked as a guess whether `List` has a `Show` instance, and six of eight whether a step that cannot fail fits in a block that can (ADR 0006 says it does).
 
 Surveyed: [Blood](https://blood-lang.org/), [Zero](https://zerolang.ai/docs), [Rattle](https://github.com/anthropics/rattle).

@@ -51,3 +51,4 @@ The language itself is not changed for agents. Purity, one instance per type and
 - Every run marked as a guess whether `List` has a `Show` instance, and six of eight whether a step that cannot fail fits in a block that can (ADR 0006 says it does).
 
 Surveyed: [Blood](https://blood-lang.org/), [Zero](https://zerolang.ai/docs), [Rattle](https://github.com/anthropics/rattle).
+Experiment: [guides, tasks and outputs](../prototypes/agent-guide-experiment/README.md).

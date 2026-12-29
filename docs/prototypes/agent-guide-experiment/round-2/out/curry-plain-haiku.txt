@@ -1,0 +1,107 @@
+-- Task 1: Shapes
+
+type Shape
+  = Circle Float
+  | Rectangle Float Float
+  | Triangle Float Float Float
+
+area : Shape -> Float
+area shape =
+  case shape of {
+    Circle r -> Float.pi * r * r
+    Rectangle w h -> w * h
+    Triangle a b c ->
+      let { s = (a + b + c) / 2.0 } in
+      Float.sqrt (s * (s - a) * (s - b) * (s - c))
+  }
+
+describe : Option Shape -> String
+describe m =
+  case m of {
+    None -> "nothing"
+    Some (Circle r) | r > 100.0 -> "a big circle"
+    Some (Rectangle w h) | w == h -> "a square"
+    Some _ -> "some other shape"
+  }
+
+-- Task 2: Orders
+
+type alias Order = { id: Int, customer: String, total: Float, paid: Bool }
+
+-- percent is the percentage to take off, e.g. 10.0 for 10 percent
+discount : Float -> Order -> Order
+discount percent order =
+  order with { total: order.total * (1.0 - percent / 100.0) }
+
+revenue : List Order -> Float
+revenue orders =
+  orders
+    |> List.filter .paid
+    |> List.map (discount 10.0)
+    |> List.map .total
+    |> List.sum
+
+isLarge order = order.total > 1000.0
+
+-- Task 3: Line counter
+
+type CountError
+  = NoPath
+  | Unreadable String String
+
+readText : String -> Effect String CountError
+readText path =
+  File.read path |> Effect.mapError (\e -> Unreadable path e.message)
+
+countLines : String -> Int
+countLines text = List.length (String.lines text)
+
+-- GUESS: the library has no Int-to-String shown for an expression argument inside
+-- an interpolation, so the count is shown with a plain show call in a joined string.
+main : Effect Unit CountError
+main = do {
+  args <- Process.args
+  path <- List.head args |> Effect.fromOption NoPath
+  text <- readText path
+  Console.log (String.join ": " [path, String.join " " [show (countLines text), "lines"]])
+}
+
+-- Task 4: Manager name
+
+type alias User = { name: String, managerId: Option Int }
+
+managerName : Map Int User -> Int -> Option String
+managerName users userId = do {
+  user <- Map.get userId users
+  managerId <- user.managerId
+  manager <- Map.get managerId users
+  Some manager.name
+}
+
+-- Task 5: Pretty
+
+type Suit = Hearts | Spades deriving (Eq, Ord, Show)
+
+type Card = Card Int Suit deriving (Eq, Ord, Show)
+
+-- GUESS: Pretty (List a) needs a Show instance for List a, which the guide does not
+-- cover. Assumed to exist in the library.
+class Show a => Pretty a where {
+  pretty : a -> String
+}
+
+instance Pretty Card where {
+  pretty card = case card of {
+    Card rank suit -> String.join " of " [show rank, show suit]
+  }
+}
+
+instance Pretty a => Pretty (List a) where {
+  pretty items = String.join ", " (List.map pretty items)
+}
+
+announce : Pretty a => a -> Effect Unit
+announce value = Console.log (String.join "" ["Dealt: ", pretty value])
+
+same : Bool
+same = Card 7 Hearts == Card 7 Hearts

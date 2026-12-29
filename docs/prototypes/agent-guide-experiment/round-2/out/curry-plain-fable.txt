@@ -1,0 +1,98 @@
+-- Task 1: Shapes
+type Shape
+  = Circle Float
+  | Rectangle Float Float
+  | Triangle Float Float Float
+
+-- GUESS: the guide shows only `+` and `*` on numbers; I assume `-` and `/` exist and work on Float the same way.
+area : Shape -> Float
+area shape =
+  case shape of {
+    Circle r -> Float.pi * r * r
+    Rectangle w h -> w * h
+    Triangle a b c ->
+      let { s = (a + b + c) / 2.0 } in Float.sqrt (s * (s - a) * (s - b) * (s - c))
+  }
+
+describe : Option Shape -> String
+describe shape =
+  case shape of {
+    None -> "nothing"
+    Some (Circle r) | r > 100.0 -> "a big circle"
+    Some (Rectangle w h) | w == h -> "a square"
+    Some _ -> "some other shape"
+  }
+
+-- Task 2: Orders
+type alias Order = { id: Int, customer: String, total: Float, paid: Bool }
+
+discount : Float -> Order -> Order
+discount percent order = order with { total: order.total * (1.0 - percent / 100.0) }
+
+revenue : List Order -> Float
+revenue orders =
+  orders
+  |> List.filter .paid
+  |> List.map (discount 10.0)
+  |> List.map .total
+  |> List.sum
+
+isLarge order = order.total > 1000.0
+
+-- Task 3: Line counter
+type CountError
+  = NoArgument
+  | Unreadable String String
+
+readText : String -> Effect String CountError
+readText path = File.read path |> Effect.mapError (\e -> Unreadable path e.message)
+
+countLines : String -> Int
+countLines text = text |> String.lines |> List.length
+
+-- GUESS: Process.args cannot fail, so I assume it can be a step in a block whose failure type is CountError.
+main : Effect Unit CountError
+main = do {
+  args <- Process.args
+  path <- List.head args |> Effect.fromOption NoArgument
+  text <- readText path
+  Console.log "${path}: ${countLines text} lines"
+}
+
+-- Task 4: Manager name
+type alias User = { name: String, managerId: Option Int }
+
+managerName : Map Int User -> Int -> Option String
+managerName users id = do {
+  user <- Map.get id users
+  managerId <- user.managerId
+  manager <- Map.get managerId users
+  pure manager.name
+}
+
+-- Task 5: Pretty
+type Suit = Hearts | Spades deriving (Eq, Ord, Show)
+
+-- GUESS: the guide shows `deriving` only on sum types, so Card is a one-case sum type rather than a record alias.
+type Card = Card Int Suit deriving (Eq, Ord, Show)
+
+class Show a => Pretty a where {
+  pretty : a -> String
+}
+
+instance Pretty Card where {
+  pretty card = case card of {
+    Card rank suit -> "${rank} of ${show suit}"
+  }
+}
+
+-- GUESS: I assume `List a` already has a Show instance when `a` does, as Pretty requires Show.
+instance Pretty a => Pretty (List a) where {
+  pretty items = items |> List.map pretty |> String.join ", "
+}
+
+announce : Pretty a => a -> Effect Unit
+announce value = Console.log "Dealt: ${pretty value}"
+
+same : Bool
+same = Card 7 Hearts == Card 7 Hearts

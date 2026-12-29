@@ -8,3 +8,7 @@
 - `out/<syntax>-<plain|rules>-<model>.txt`: what each run wrote. `plain` runs had the guide alone. The model is the one requested; it was not confirmed.
 
 Each agent was told to read only its guide and the tasks, and to mark anything the guide did not cover with a comment starting `GUESS`.
+
+## Round two
+
+`round-2/` repeats the experiment with guides rewritten to the syntax of ADR 0008 ([pull request 28](https://github.com/dfadler/pynkie/pull/28), not merged when this ran): `paren.md` and `curry.md`, with `<-` sequencing, `Option`, `with` for record update, line ends in place of `;`, value-first `Effect` and data-last library functions. `tasks.md` and `rules.md` are shared with round one. Services and the spelling of failure sets (ADR 0006) are left out of both guides: a failure is a declared sum type in `Effect`'s second position.

@@ -1,0 +1,111 @@
+-- Task 1: Shapes
+type Shape
+  = Circle Float
+  | Rectangle Float Float
+  | Triangle Float Float Float
+
+area : Shape -> Float
+area shape =
+  case shape of {
+    Circle r -> Float.pi * r * r
+    Rectangle w h -> w * h
+    Triangle a b c ->
+      let { s = (a + b + c) / 2.0 } in
+      Float.sqrt (s * (s - a) * (s - b) * (s - c))
+  }
+
+describe : Option Shape -> String
+describe maybeShape =
+  case maybeShape of {
+    None -> "nothing"
+    Some (Circle r) | r > 100.0 -> "a big circle"
+    Some (Rectangle w h) | w == h -> "a square"
+    Some _ -> "some other shape"
+  }
+
+-- Task 2: Orders
+type alias Order = { id: Int, customer: String, total: Float, paid: Bool }
+
+discount : Float -> Order -> Order
+discount percent order = order with { total: order.total * (1.0 - percent / 100.0) }
+
+revenue : List Order -> Float
+revenue orders =
+  orders
+    |> List.filter (\o -> o.paid)
+    |> List.map (discount 10.0)
+    |> List.map (\o -> o.total)
+    |> List.sum
+
+-- GUESS: no type annotation, per task; inferred as Order -> Bool.
+isLarge order = order.total > 1000.0
+
+-- Task 3: Line counter
+-- GUESS: Process.args returns the full argument list; first argument is the path.
+-- GUESS: a missing argument is its own failure case, separate from an unreadable file.
+type CountError
+  = MissingPath
+  | Unreadable String String
+
+readText : String -> Effect String CountError
+readText path =
+  File.read path |> Effect.mapError (\e -> Unreadable path e.message)
+
+countLines : String -> Int
+countLines text = List.length (String.lines text)
+
+main : Effect Unit CountError
+main = do {
+  args <- Process.args
+  path <- List.head args |> Effect.fromOption MissingPath
+  text <- readText path
+  Console.log "${path}: ${show (countLines text)} lines"
+}
+
+-- Task 4: Manager name
+-- GUESS: User is a record with name and an optional manager id; ids are Int.
+type alias User = { name: String, managerId: Option Int }
+
+managerName : Map Int User -> Int -> Option String
+managerName users userId =
+  case Map.get userId users of {
+    None -> None
+    Some user ->
+      case user.managerId of {
+        None -> None
+        Some managerId ->
+          case Map.get managerId users of {
+            None -> None
+            Some manager -> Some manager.name
+          }
+      }
+  }
+
+-- Task 5: Pretty
+type Suit = Hearts | Spades deriving (Eq, Ord, Show)
+
+-- A card is a sum-type constructor so it can derive Eq, Ord and Show.
+type Card = Card Int Suit deriving (Eq, Ord, Show)
+
+class Show a => Pretty a where {
+  pretty : a -> String
+}
+
+instance Pretty Card where {
+  pretty card =
+    case card of {
+      Card rank suit -> "${show rank} of ${show suit}"
+    }
+}
+
+instance Pretty a => Pretty (List a) where {
+  pretty xs = xs |> List.map pretty |> String.join ", "
+}
+
+-- GUESS: Show for List a is needed for the Pretty superclass; assumed provided by the library.
+announce : Pretty a => a -> Effect Unit e
+announce value = Console.log "Dealt: ${pretty value}"
+
+-- GUESS: a seven of hearts is the card with rank 7 and suit Hearts.
+same : Bool
+same = Card 7 Hearts == Card 7 Hearts

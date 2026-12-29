@@ -44,11 +44,11 @@ The language itself is not changed for agents. Purity, one instance per type and
 
 **Evidence**
 
-- Eight agent runs wrote five of the syntax prototype's programs from a one-page guide: two syntaxes, the guide with and without a list of absent TypeScript constructs, two models, one run each. No compiler exists, so the results were read by hand.
+- Sixteen agent runs wrote five of the syntax prototype's programs from a one-page guide, in two rounds of eight: two syntaxes, the guide with and without a list of absent TypeScript constructs, two models, one run each. Round one used the syntax prototype's spellings and round two those of ADR 0008. No compiler exists, so the results were read by hand.
 - No run used a TypeScript construct, with or without the list. The expectation that a TypeScript-flavoured syntax pulls agents into TypeScript was not borne out.
-- In the starter syntax all four runs made a card a record and then derived and wrote instances for it, which the syntax prototype's program (i) leaves undecided. No Haskell-leaning run did.
-- One starter run wrapped the last expression of a `Maybe` block in `Just`, where the block already wraps it. Haskell-leaning writes the wrapping out and had no such error.
-- Every run marked as a guess whether `List` has a `Show` instance, and six of eight whether a step that cannot fail fits in a block that can (ADR 0006 says it does).
+- In the syntax with `f(a, b)` calls all eight runs made a card a record and then derived and wrote instances for it, which the syntax prototype's program (i) leaves undecided. No run in the other syntax did.
+- In round one, one run using postfix `?` sequencing wrapped the last expression of an optional block twice. With ADR 0008's `<-` in both syntaxes no run did; three runs instead marked as a guess whether `pure` works in an optional block.
+- Every run marked as a guess whether `List` has a `Show` instance, and nine of sixteen whether a step that cannot fail fits in a block that can (ADR 0006 says it does).
 
 Surveyed: [Blood](https://blood-lang.org/), [Zero](https://zerolang.ai/docs), [Rattle](https://github.com/anthropics/rattle).
 

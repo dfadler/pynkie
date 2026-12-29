@@ -1,0 +1,94 @@
+// Task 1: Shapes
+type Shape {
+  Circle(radius: Float)
+  Rectangle(width: Float, height: Float)
+  Triangle(a: Float, b: Float, c: Float)
+}
+
+fn area(shape: Shape): Float =
+  match shape {
+    Circle(r) -> Float.pi * r * r
+    Rectangle(w, h) -> w * h
+    Triangle(a, b, c) -> {
+      let s = (a + b + c) / 2.0
+      Float.sqrt(s * (s - a) * (s - b) * (s - c))
+    }
+  }
+
+fn describe(shape: Option<Shape>): String =
+  match shape {
+    None -> "nothing"
+    Some(Circle(r)) if r > 100.0 -> "a big circle"
+    Some(Rectangle(w, h)) if w == h -> "a square"
+    Some(_) -> "some other shape"
+  }
+
+// Task 2: Orders
+type Order = { id: Int, customer: String, total: Float, paid: Bool }
+
+fn discount(order: Order, percent: Float): Order =
+  order with { total: order.total * (1.0 - percent / 100.0) }
+
+fn revenue(orders: List<Order>): Float =
+  orders |> List.filter(o -> o.paid) |> List.map(o -> discount(o, 10.0).total) |> List.sum
+
+// GUESS: no annotation, so the type of order is inferred from the field access.
+fn isLarge(order) = order.total > 1000.0
+
+// Task 3: Line counter
+type CountError {
+  NoPath
+  Unreadable(path: String, reason: String)
+}
+
+fn readText(path: String): Effect<String, CountError> =
+  File.read(path) |> Effect.mapError(e -> Unreadable(path, e.message))
+
+// GUESS: String.lines on text ending in a newline may count one extra empty line.
+fn countLines(text: String): Int = List.length(String.lines(text))
+
+pub let main: Effect<Unit, CountError> = do {
+  args <- Process.args
+  path <- args |> List.head |> Effect.fromOption(NoPath)
+  text <- readText(path)
+  Console.log("${path}: ${show(countLines(text))} lines")
+}
+
+// Task 4: Manager name
+type User = { name: String, managerId: Option<Int> }
+
+// GUESS: pure(v) is assumed to work as the final step of a do block over Option, as the guide only shows it for Effect.
+fn managerName(users: Map<Int, User>, id: Int): Option<String> = do {
+  user <- Map.get(id, users)
+  managerId <- user.managerId
+  manager <- Map.get(managerId, users)
+  pure(manager.name)
+}
+
+// Task 5: Pretty
+type Suit { Hearts, Spades }
+derive Eq, Ord, Show for Suit
+
+type Card = { rank: Int, suit: Suit }
+derive Eq, Ord, Show for Card
+
+class Pretty<T> where Show<T> {
+  fn pretty(value: T): String
+}
+
+instance Pretty<Card> {
+  fn pretty(c) = "${show(c.rank)} of ${show(c.suit)}"
+}
+
+// GUESS: assumes Show is available for List<T> when T has Show, which the guide does not state.
+instance Pretty<List<T>> where Pretty<T> {
+  fn pretty(xs) = xs |> List.map(x -> pretty(x)) |> String.join(", ")
+}
+
+fn announce<T>(value: T): Effect<Unit> where Pretty<T> =
+  Console.log("Dealt: ${pretty(value)}")
+
+let sevenA = { rank: 7, suit: Hearts }
+let sevenB = { rank: 7, suit: Hearts }
+
+fn same(): Bool = sevenA == sevenB

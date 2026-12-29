@@ -1,0 +1,104 @@
+// Task 1: Shapes
+type Shape {
+  Circle(radius: Float)
+  Rectangle(width: Float, height: Float)
+  Triangle(a: Float, b: Float, c: Float)
+}
+
+fn area(shape: Shape): Float =
+  match shape {
+    Circle(r) -> Float.pi * r * r
+    Rectangle(w, h) -> w * h
+    Triangle(a, b, c) -> {
+      let s = (a + b + c) / 2.0
+      Float.sqrt(s * (s - a) * (s - b) * (s - c))
+    }
+  }
+
+fn describe(shape: Option<Shape>): String =
+  match shape {
+    None -> "nothing"
+    Some(Circle(r)) if r > 100.0 -> "a big circle"
+    Some(Rectangle(w, h)) if w == h -> "a square"
+    Some(_) -> "some other shape"
+  }
+
+// Task 2: Orders
+type Order = { id: Int, customer: String, total: Float, paid: Bool }
+
+// data last, so `order |> discount(10.0)` works in pipelines
+fn discount(percent: Float, order: Order): Order =
+  order with { total: order.total * (1.0 - percent / 100.0) }
+
+fn revenue(orders: List<Order>): Float =
+  // GUESS: List.sum is assumed to accept List<Float>
+  orders
+    |> List.filter(o -> o.paid)
+    |> List.map(o -> discount(10.0, o).total)
+    |> List.sum
+
+// no annotation on purpose
+fn isLarge(order) = order.total > 1000.0
+
+// Task 3: Line counter
+type CountError {
+  NoPath
+  Unreadable(path: String, reason: String)
+}
+
+fn readText(path: String): Effect<String, CountError> =
+  File.read(path) |> Effect.mapError(e -> Unreadable(path, e.message))
+
+// GUESS: String.lines on a trailing newline may yield an extra empty line
+fn countLines(text: String): Int = String.lines(text) |> List.length
+
+pub let main: Effect<Unit, CountError> = do {
+  args <- Process.args
+  path <- args |> List.head |> Effect.fromOption(NoPath)
+  text <- readText(path)
+  Console.log("${path}: ${countLines(text)} lines")
+}
+
+// Task 4: Manager name
+type User = { name: String, managerId: Option<Int> }
+
+// GUESS: the final step uses Some(...) rather than pure(...), since the guide
+// only says pure(v) for Effect and does not name it for Option
+fn managerName(users: Map<Int, User>, id: Int): Option<String> = do {
+  user <- Map.get(id, users)
+  managerId <- user.managerId
+  manager <- Map.get(managerId, users)
+  Some(manager.name)
+}
+
+// Task 5: Pretty
+type Suit {
+  Hearts
+  Spades
+}
+derive Eq, Ord, Show for Suit
+
+type Card = { rank: Int, suit: Suit }
+// GUESS: derive on a record type is assumed to work like on a sum type
+derive Eq, Ord, Show for Card
+
+class Pretty<T> where Show<T> {
+  fn pretty(value: T): String
+}
+
+instance Pretty<Card> {
+  // GUESS: show(Hearts) gives "Hearts" from the derived Show
+  fn pretty(c) = "${c.rank} of ${show(c.suit)}"
+}
+
+// GUESS: Show<List<T>> is assumed to come from the library given Show<T>
+instance Pretty<List<T>> where Pretty<T> {
+  fn pretty(xs) = xs |> List.map(x -> pretty(x)) |> String.join(", ")
+}
+
+fn announce<T>(value: T): Effect<Unit> where Pretty<T> =
+  Console.log("Dealt: ${pretty(value)}")
+
+let sevenOfHearts: Card = { rank: 7, suit: Hearts }
+
+fn same(): Bool = sevenOfHearts == { rank: 7, suit: Hearts }

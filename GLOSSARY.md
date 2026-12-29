@@ -31,3 +31,15 @@ _Avoid_: trait, interface, typeclass, protocol
 **Instance**:
 The implementation of a **type class** for one type. A type has at most one instance of a given type class in a whole program.
 _Avoid_: implementation, impl
+
+**Foreign declaration**:
+A typed statement, written in Pynkie, of a function or value that exists outside Pynkie. Calling a foreign function produces an **Effect** unless the declaration carries a **trust marker**.
+_Avoid_: FFI, binding, port, extern
+
+**Trust marker**:
+An explicit mark on a **foreign declaration** asserting something the compiler cannot check, such as that a foreign function is pure. Every trust marker in a program can be listed.
+_Avoid_: unsafe, escape hatch
+
+**Output target**:
+What the compiler produces for a given platform. JavaScript is the first output target; others are added without changing the language.
+_Avoid_: backend, compile target

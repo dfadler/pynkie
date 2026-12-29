@@ -1,8 +1,8 @@
 # Two surface syntaxes over one language, and whitespace is never significant
 
-Pynkie has exactly two surface syntaxes, chosen per file by extension, and both are views of the same language. One is a starter syntax that keeps TypeScript's braces and `<T>` generics but is expression-based with no `return`. The other is a Haskell-leaning syntax with curried functions, `f x` application and `<-` sequencing, written with braces and separators. We chose two so that a TypeScript developer can start in something familiar and move to the more expressive notation when ready, without changing language.
+Pynkie has exactly two surface syntaxes, chosen per file by extension, and both are views of the same language. One, named Paren in ADR 0008, is a starter syntax that keeps TypeScript's braces and `<T>` generics but is expression-based with no `return`. The other, named Curry, is a Haskell-leaning syntax with curried functions, `f x` application and `<-` sequencing, written with braces. We chose two so that a TypeScript developer can start in something familiar and move to the more expressive notation when ready, without changing language.
 
-Whitespace is never significant in either. Taste is handled by the formatter that ships with the compiler.
+Indentation is never significant in either. A line break ends a statement; this was first recorded as "whitespace is never significant" and amended by ADR 0008. Taste is handled by the formatter that ships with the compiler.
 
 ## Considered Options
 

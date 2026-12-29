@@ -1,0 +1,105 @@
+// Task 1: Shapes
+type Shape {
+  Circle(radius: Float)
+  Rectangle(width: Float, height: Float)
+  Triangle(a: Float, b: Float, c: Float)
+}
+
+// GUESS: the guide only shows `*` and `+`; assuming `-` and `/` exist as the usual arithmetic operators.
+fn heron(a: Float, b: Float, c: Float): Float = {
+  let s = (a + b + c) / 2.0
+  Float.sqrt(s * (s - a) * (s - b) * (s - c))
+}
+
+fn area(shape: Shape): Float =
+  match shape {
+    Circle(r) -> Float.pi * r * r
+    Rectangle(w, h) -> w * h
+    Triangle(a, b, c) -> heron(a, b, c)
+  }
+
+fn describe(shape: Option<Shape>): String =
+  match shape {
+    None -> "nothing"
+    Some(Circle(r)) if r > 100.0 -> "a big circle"
+    Some(Rectangle(w, h)) if w == h -> "a square"
+    Some(_) -> "some other shape"
+  }
+
+// Task 2: Orders
+type Order = { id: Int, customer: String, total: Float, paid: Bool }
+
+fn discount(percent: Float, order: Order): Order =
+  order with { total: order.total * (1.0 - percent / 100.0) }
+
+fn revenue(orders: List<Order>): Float =
+  orders
+    |> List.filter(o -> o.paid)
+    |> List.map(o -> discount(10.0, o))
+    |> List.map(o -> o.total)
+    |> List.sum
+
+fn isLarge(order) = order.total > 1000.0
+
+// Task 3: Line counter
+type CountError {
+  NoArgument
+  Unreadable(path: String, reason: String)
+}
+
+fn readText(path: String): Effect<String, CountError> =
+  File.read(path) |> Effect.mapError(e -> Unreadable(path, e.message))
+
+fn countLines(text: String): Int =
+  text |> String.lines |> List.length
+
+// GUESS: assuming Process.args holds only the user's arguments (no program name), so the first one is the path.
+// GUESS: assuming a step that cannot fail (Effect<List<String>>) may be used in a do block whose failure type is CountError.
+pub let main: Effect<Unit, CountError> = do {
+  args <- Process.args
+  path <- List.head(args) |> Effect.fromOption(NoArgument)
+  text <- readText(path)
+  Console.log("${path}: ${countLines(text)} lines")
+}
+
+// Task 4: Manager name
+type User = { name: String, managerId: Option<Int> }
+
+fn managerName(id: Int, users: Map<Int, User>): Option<String> = do {
+  user <- Map.get(id, users)
+  managerId <- user.managerId
+  manager <- Map.get(managerId, users)
+  pure(manager.name)
+}
+
+// Task 5: Pretty
+type Suit {
+  Hearts
+  Spades
+}
+
+type Card = { rank: Int, suit: Suit }
+
+derive Eq, Ord, Show for Suit
+derive Eq, Ord, Show for Card
+
+class Pretty<T> where Show<T> {
+  fn pretty(value: T): String
+}
+
+// GUESS: assuming the derived Show for Suit gives the case name, e.g. "Hearts".
+instance Pretty<Card> {
+  fn pretty(c) = "${show(c.rank)} of ${show(c.suit)}"
+}
+
+// GUESS: Pretty requires Show; assuming List<T> already has a built-in Show instance when T has one.
+instance Pretty<List<T>> where Pretty<T> {
+  fn pretty(xs) = xs |> List.map(x -> pretty(x)) |> String.join(", ")
+}
+
+fn announce<T>(value: T): Effect<Unit> where Pretty<T> =
+  Console.log("Dealt: ${pretty(value)}")
+
+let sevenOfHearts: Card = { rank: 7, suit: Hearts }
+let anotherSeven: Card = { rank: 7, suit: Hearts }
+let same = sevenOfHearts == anotherSeven

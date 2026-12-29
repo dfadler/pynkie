@@ -1,0 +1,111 @@
+module Main exposing (main);
+
+-- Task 1: Shapes
+type Shape
+  = Circle Float
+  | Rectangle Float Float
+  | Triangle Float Float Float;
+
+area : Shape -> Float;
+area shape =
+  case shape of {
+    Circle r -> Float.pi * r * r;
+    Rectangle w h -> w * h;
+    Triangle a b c ->
+      let { s = (a + b + c) / 2.0 } in
+      Float.sqrt (s * (s - a) * (s - b) * (s - c));
+  };
+
+describe : Maybe Shape -> String;
+describe shape =
+  case shape of {
+    Nothing -> "nothing";
+    Just (Circle r) | r > 100.0 -> "a big circle";
+    Just (Rectangle w h) | w == h -> "a square";
+    Just _ -> "some other shape";
+  };
+
+-- Task 2: Orders
+type alias Order = { id : Int, customer : String, total : Float, paid : Bool };
+
+-- GUESS: percent is a Float such as 10.0 for ten percent.
+discount : Float -> Order -> Order;
+discount percent order = { order | total = order.total * (1.0 - percent / 100.0) };
+
+revenue : List Order -> Float;
+revenue orders =
+  orders
+    |> List.filter (\o -> o.paid)
+    |> List.map (discount 10.0)
+    |> List.map (\o -> o.total)
+    |> List.sum;
+
+isLarge order = order.total > 1000.0;
+
+-- Task 3: Line counter
+type LineError
+  = NoPath
+  | Unreadable String String;   -- path, reason
+
+-- GUESS: File.read failure is an IoError with a message field, as the guide's
+-- library table says; the path is kept alongside the reason.
+readText : String -> Effect LineError String;
+readText path = File.read path |> Effect.mapError (\e -> Unreadable path e.message);
+
+-- GUESS: String.lines on a trailing newline may yield an extra empty line;
+-- the guide does not say how it treats a final newline.
+countLines : String -> Int;
+countLines text = List.length (String.lines text);
+
+-- GUESS: Process.args is Effect Never, and it is assumed to be usable inside
+-- an Effect LineError block (Never is taken to widen to any failure type).
+-- GUESS: the runtime is assumed to report a LineError from main on its own;
+-- the guide does not say how a failed main is shown.
+-- GUESS: interpolation of a call expression, ${show (countLines text)}, is assumed
+-- to be allowed; the guide only shows ${name} with a plain name.
+main : Effect LineError ();
+main = do {
+  args <- Process.args;
+  path <- List.head args |> Effect.fromMaybe NoPath;
+  text <- readText path;
+  Console.log "${path}: ${show (countLines text)} lines";
+};
+
+-- Task 4: Manager name
+type alias User = { name : String, managerId : Maybe Int };
+
+-- GUESS: the guide shows do for Maybe but not pure for Maybe, so the last
+-- item uses Just to build the result.
+managerName : Map Int User -> Int -> Maybe String;
+managerName users id = do {
+  user <- Map.get id users;
+  managerId <- user.managerId;
+  manager <- Map.get managerId users;
+  Just manager.name;
+};
+
+-- Task 5: Pretty
+type Suit = Hearts | Spades deriving (Eq, Ord, Show);
+
+type Card = Card Int Suit deriving (Eq, Ord, Show);
+
+class Show a => Pretty a where {
+  pretty : a -> String;
+};
+
+-- GUESS: show on Int gives "7" and show on Suit gives "Hearts" (the derived Show).
+instance Pretty Card where {
+  pretty card = case card of { Card rank suit -> "${show rank} of ${show suit}" };
+};
+
+-- GUESS: a Show instance for List a is assumed to come from Show a, so that
+-- Show (List a) holds as the superclass requires.
+instance Pretty a => Pretty (List a) where {
+  pretty xs = String.join ", " (List.map pretty xs);
+};
+
+announce : Pretty a => a -> Effect Never ();
+announce value = Console.log "Dealt: ${pretty value}";
+
+same : Bool;
+same = Card 7 Hearts == Card 7 Hearts;

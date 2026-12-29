@@ -1,0 +1,97 @@
+// Task 1: Shapes
+type Shape {
+  Circle(radius: Float);
+  Rectangle(width: Float, height: Float);
+  Triangle(a: Float, b: Float, c: Float);
+}
+
+fn area(shape: Shape): Float =
+  match shape {
+    Circle(r) -> Float.pi * r * r;
+    Rectangle(w, h) -> w * h;
+    Triangle(a, b, c) -> {
+      let s = (a + b + c) / 2.0;
+      Float.sqrt(s * (s - a) * (s - b) * (s - c))
+    };
+  }
+
+fn describe(shape: Maybe<Shape>): String =
+  match shape {
+    Nothing -> "nothing";
+    Just(Circle(r)) if r > 100.0 -> "a big circle";
+    Just(Rectangle(w, h)) if w == h -> "a square";
+    Just(_) -> "some other shape";
+  }
+
+// Task 2: Orders
+type Order = { id: Int, customer: String, total: Float, paid: Bool }
+
+fn discount(order: Order, percent: Float): Order =
+  { ..order, total: order.total * (1.0 - percent / 100.0) }
+
+fn revenue(orders: List<Order>): Float =
+  orders
+    |> List.filter(_, o -> o.paid)
+    |> List.map(_, o -> discount(o, 10.0).total)
+    |> List.sum
+
+// GUESS: with no annotation, the record type is inferred from the `.total` field access.
+fn isLarge(order) = order.total > 1000.0
+
+// Task 3: Line counter
+type CountError {
+  NoArgument;
+  Unreadable(path: String, reason: String);
+}
+
+fn readText(path: String): Effect<String, CountError> =
+  File.read(path) |> Effect.mapError(_, e -> Unreadable(path, e.message))
+
+fn countLines(text: String): Int =
+  text |> String.lines |> List.length
+
+// GUESS: `?` on an Effect whose failure is `Never` is allowed in a block that fails with CountError.
+// GUESS: Process.args holds only the user's arguments, so the first one is the head of the list.
+pub let main: Effect<Unit, CountError> = do {
+  let args = Process.args?;
+  let path = Effect.fromMaybe(List.head(args), NoArgument)?;
+  let text = readText(path)?;
+  Console.log("${path}: ${countLines(text)} lines")?
+}
+
+// Task 4: Manager name
+type User = { name: String, managerId: Maybe<Int> }
+
+fn managerName(users: Map<Int, User>, id: Int): Maybe<String> = do {
+  let user = Map.get(users, id)?;
+  let managerId = user.managerId?;
+  let manager = Map.get(users, managerId)?;
+  manager.name
+}
+
+// Task 5: Pretty
+type Suit { Hearts; Spades }
+type Card = { rank: Int, suit: Suit }
+
+derive Eq, Ord, Show for Suit
+// GUESS: `derive` also works for a record type; the guide only shows it for a sum type.
+derive Eq, Ord, Show for Card
+
+class Pretty<T> where Show<T> {
+  fn pretty(value: T): String
+}
+
+instance Pretty<Card> {
+  fn pretty(c) = "${c.rank} of ${show(c.suit)}"
+}
+
+// GUESS: List<T> already has a Show instance when T does, which Pretty's Show requirement needs.
+instance Pretty<List<T>> where Pretty<T> {
+  fn pretty(xs) = xs |> List.map(_, x -> pretty(x)) |> String.join(_, ", ")
+}
+
+fn announce<T>(value: T): Effect<Unit, Never> where Pretty<T> =
+  Console.log("Dealt: ${pretty(value)}")
+
+let sevenOfHearts: Card = { rank: 7, suit: Hearts }
+let same = sevenOfHearts == { rank: 7, suit: Hearts }

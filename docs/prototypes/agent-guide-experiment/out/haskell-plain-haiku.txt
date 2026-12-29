@@ -1,0 +1,109 @@
+module Main exposing (main);
+
+-- Task 1: shapes
+type Shape
+  = Circle Float
+  | Rectangle Float Float
+  | Triangle Float Float Float;
+
+area : Shape -> Float;
+area shape =
+  case shape of {
+    Circle r -> Float.pi * r * r;
+    Rectangle w h -> w * h;
+    Triangle a b c ->
+      let { s = (a + b + c) / 2.0 } in
+      Float.sqrt (s * (s - a) * (s - b) * (s - c));
+  };
+
+describe : Maybe Shape -> String;
+describe shape =
+  case shape of {
+    Nothing -> "nothing";
+    Just (Circle r) | r > 100.0 -> "a big circle";
+    Just (Rectangle w h) | w == h -> "a square";
+    Just _ -> "some other shape";
+  };
+
+-- Task 2: orders
+type alias Order = { id : Int, customer : String, total : Float, paid : Bool };
+
+discount : Float -> Order -> Order;
+discount percent order = { order | total = order.total * (1.0 - percent / 100.0) };
+
+revenue : List Order -> Float;
+revenue orders =
+  orders
+    |> List.filter .paid
+    |> List.map (discount 10.0)
+    |> List.map .total
+    |> List.sum;
+
+isLarge order = order.total > 1000.0;
+
+-- Task 3: line counter
+type LineError
+  = NoPath
+  | Unreadable String String;
+
+readText : String -> Effect LineError String;
+readText path =
+  File.read path |> Effect.mapError (\e -> Unreadable path e.message);
+
+countLines : String -> Int;
+countLines text = List.length (String.lines text);
+
+-- GUESS: interpolating a function call inside "${...}" is assumed to work;
+-- the guide only shows variables there.
+summary : String -> String -> String;
+summary path text = "${path}: ${show (countLines text)} lines";
+
+-- GUESS: Process.args has failure type Never; assumed to widen to LineError
+-- inside this do block.
+main : Effect LineError ();
+main = do {
+  args <- Process.args;
+  path <- List.head args |> Effect.fromMaybe NoPath;
+  text <- readText path;
+  Console.log (summary path text);
+};
+
+-- Task 4: manager name
+type alias User = { name : String, managerId : Maybe Int };
+
+managerName : Map Int User -> Int -> Maybe String;
+managerName users id = do {
+  user <- Map.get id users;
+  managerKey <- user.managerId;
+  manager <- Map.get managerKey users;
+  Just manager.name;
+};
+
+-- Task 5: pretty
+type Suit = Hearts | Spades
+  deriving (Eq, Ord, Show);
+
+type Card = Card Int Suit
+  deriving (Eq, Ord, Show);
+
+class Show a => Pretty a where {
+  pretty : a -> String;
+};
+
+instance Pretty Card where {
+  pretty card = case card of {
+    Card rank suit -> String.join " of " [show rank, show suit];
+  };
+};
+
+-- GUESS: assumes Show (List a) comes for free from Show a, since Pretty
+-- requires Show as a superclass.
+instance Pretty a => Pretty (List a) where {
+  pretty items = String.join ", " (List.map pretty items);
+};
+
+announce : Pretty a => a -> Effect Never ();
+announce value = Console.log (String.join "" ["Dealt: ", pretty value]);
+
+same : Bool;
+same = Card 7 Hearts == Card 7 Hearts;

@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PROTOTYPE: Stack safety</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --accent: #c2185b; --ink: #1c1c1e; --muted: #6b6b70; --line: #e3e3e6; --bg: #fafafa; --ok: #1b7f3b; --bad: #b3261e; }
+  * { box-sizing: border-box; }
+  body { font: 16px/1.5 system-ui, sans-serif; color: var(--ink); background: var(--bg); margin: 0; }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  h2 { font-size: 1.05rem; margin: 32px 0 8px; }
+  .tag { display: inline-block; background: var(--accent); color: #fff; font-size: .7rem; padding: 2px 8px; border-radius: 4px; letter-spacing: .05em; }
+  p { margin: 8px 0; } .muted { color: var(--muted); }
+  .panel { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); }
+  button, select { font: inherit; padding: 6px 12px; margin: 0 6px 6px 0; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.next { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button:disabled { opacity: .4; cursor: default; }
+  .tabs button.active { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  ol.steps { padding-left: 20px; } ol.steps li { margin: 4px 0; } li.done { color: var(--muted); }
+  ul { margin: 8px 0; padding-left: 20px; }
+</style>
+</head>
+<body>
+<main>
+  <span class="tag">PROTOTYPE, THROWAWAY</span>
+  <h1>Stack safety: deep recursion without overflowing</h1>
+  <p><strong>Question.</strong> Pynkie has no loops, so recursion is how everything repeats, and JavaScript gives each program a small call stack. Can the compiler emit code that runs at full speed while recursion is shallow and never overflows when it is deep, including when the recursion goes through a callback handed to a library function such as <code>map</code>?</p>
+  <p class="muted">The numbers are measured in <em>this</em> browser when you press a button. Each run is the best of three.</p>
+  <ul class="muted">
+    <li><strong>Plain</strong>: ordinary recursive JavaScript. The baseline.</li>
+    <li><strong>Depth counter</strong>: plain code that counts how deep it is and switches to the heap-based version past a limit.</li>
+    <li><strong>Retry on overflow</strong>: plain code with no counter. If the stack overflows, the call is run again in the heap-based version. Safe only because Pynkie code is pure.</li>
+    <li><strong>Always on the heap</strong>: every call goes through the heap-based version (JavaScript generators driven by a loop).</li>
+    <li><strong>Hand-tuned loop</strong>: what a specialising compiler could emit for this exact function. The speed ceiling.</li>
+  </ul>
+
+  <h2>Results so far</h2>
+  <div class="panel"><table id="log"></table></div>
+
+  <h2>Free play</h2>
+  <label>Depth counter limit <select id="limit"></select></label>
+  <div id="freeplay"></div>
+
+  <h2>Guided walkthroughs</h2>
+  <div class="tabs" id="tabs"></div>
+  <div class="panel" id="scenario"></div>
+</main>
+
+<script id="logic">
+// PROTOTYPE. Pure module: no DOM. Each function below stands for what the
+// Pynkie compiler would emit for one source function, in each strategy.
+const StackSafety = (() => {
+  // ---------- heap-based calling convention ----------
+  // A function compiled for the heap is a generator. It yields a request to
+  // call something and receives the result. `run` keeps the pending callers
+  // in an array, so native stack depth stays constant however deep it goes.
+  const known = (g, ...args) => ({ g, args });          // callee known at compile time
+  const unknown = (fn, ...args) => ({ fn, args });      // a callback: look for its heap version
+  function run(gen) {
+    const pending = [];
+    let cur = gen, input;
+    for (;;) {
+      const { value, done } = cur.next(input);
+      if (done) {
+        if (!pending.length) return value;
+        cur = pending.pop(); input = value;
+      } else {
+        const g = value.g || value.fn.$heap;
+        if (g) { pending.push(cur); cur = g(...value.args); input = undefined; }
+        else input = value.fn(...value.args);            // foreign function: call it directly
+      }
+    }
+  }
+  const isOverflow = e => e instanceof RangeError || (e && e.name === 'InternalError');
+
+  // ---------- source functions ----------
+  // length(list) = list is empty ? 0 : 1 + length(rest)
+  // size(tree)   = 1 + sum(map(tree.children, size))        (recursion through a callback)
+  // fib(n)       = n < 2 ? n : fib(n - 1) + fib(n - 2)      (hot, shallow)
+  const sum = xs => { let s = 0; for (let i = 0; i < xs.length; i++) s += xs[i]; return s; };
+
+  // Heap versions (shared by every strategy that falls back to the heap).
+  function* gLength(l) { return l === null ? 0 : 1 + (yield known(gLength, l.next)); }
+  function* gMap(xs, f) { const out = new Array(xs.length); for (let i = 0; i < xs.length; i++) out[i] = yield unknown(f, xs[i]); return out; }
+  function* gSize(t) { return 1 + sum(yield known(gMap, t.children, sizeCounter)); }
+  function* gFib(n) { return n < 2 ? n : (yield known(gFib, n - 1)) + (yield known(gFib, n - 2)); }
+
+  // Plain.
+  const lengthPlain = l => l === null ? 0 : 1 + lengthPlain(l.next);
+  const mapPlain = (xs, f) => { const out = new Array(xs.length); for (let i = 0; i < xs.length; i++) out[i] = f(xs[i]); return out; };
+  const sizePlain = t => 1 + sum(mapPlain(t.children, sizePlain));
+  const fibPlain = n => n < 2 ? n : fibPlain(n - 1) + fibPlain(n - 2);
+
+  // Depth counter. Pure code cannot throw, so the counter needs no try/finally.
+  let depth = 0, LIMIT = 1000;
+  function lengthCounter(l) {
+    if (l === null) return 0;
+    if (depth >= LIMIT) return run(gLength(l));
+    depth++; const r = 1 + lengthCounter(l.next); depth--; return r;
+  }
+  const mapDual = (xs, f) => { const out = new Array(xs.length); for (let i = 0; i < xs.length; i++) out[i] = f(xs[i]); return out; };
+  mapDual.$heap = gMap;                                   // library functions carry both entry points
+  function sizeCounter(t) {
+    if (depth >= LIMIT) return run(gSize(t));
+    depth++; const r = 1 + sum(mapDual(t.children, sizeCounter)); depth--; return r;
+  }
+  sizeCounter.$heap = gSize;
+  function fibCounter(n) {
+    if (n < 2) return n;
+    if (depth >= LIMIT) return run(gFib(n));
+    depth++; const r = fibCounter(n - 1) + fibCounter(n - 2); depth--; return r;
+  }
+
+  // Retry on overflow. No bookkeeping on the fast path at all.
+  function lengthRetry(l) {
+    if (l === null) return 0;
+    try { return 1 + lengthRetry(l.next); }
+    catch (e) { if (!isOverflow(e)) throw e; return run(gLength(l)); }
+  }
+  function sizeRetry(t) {
+    try { return 1 + sum(mapDual(t.children, sizeRetry)); }
+    catch (e) { if (!isOverflow(e)) throw e; return run(gSize(t)); }
+  }
+  sizeRetry.$heap = gSize;
+  function fibRetry(n) {
+    if (n < 2) return n;
+    try { return fibRetry(n - 1) + fibRetry(n - 2); }
+    catch (e) { if (!isOverflow(e)) throw e; return run(gFib(n)); }
+  }
+
+  // Hand-tuned loops with an explicit stack.
+  function lengthLoop(l) { let n = 0; while (l !== null) { n++; l = l.next; } return n; }
+  function sizeLoop(root) {
+    const frames = [{ t: root, i: 0, acc: 1 }];
+    for (;;) {
+      const f = frames[frames.length - 1];
+      if (f.i < f.t.children.length) frames.push({ t: f.t.children[f.i++], i: 0, acc: 1 });
+      else { frames.pop(); if (!frames.length) return f.acc; frames[frames.length - 1].acc += f.acc; }
+    }
+  }
+  function fibLoop(n) {                                    // explicit stack, same call tree as fib
+    const st = [n]; let total = 0;
+    while (st.length) { const k = st.pop(); if (k < 2) total += k; else { st.push(k - 1); st.push(k - 2); } }
+    return total;
+  }
+
+  // ---------- inputs ----------
+  const cache = new Map();
+  const memo = (key, make) => { if (!cache.has(key)) cache.set(key, make()); return cache.get(key); };
+  const chain = n => memo('chain' + n, () => { let l = null; for (let i = 0; i < n; i++) l = { next: l }; return l; });
+  const spine = n => memo('spine' + n, () => { let t = { children: [] }; for (let i = 1; i < n; i++) t = { children: [t] }; return t; });
+  const bushy = (branch, levels) => memo(`bushy${branch}x${levels}`, () => {
+    const make = d => ({ children: d === 0 ? [] : Array.from({ length: branch }, () => make(d - 1)) });
+    return make(levels);
+  });
+
+  const strategies = {
+    plain: 'Plain', counter: 'Depth counter', retry: 'Retry on overflow', heap: 'Always on the heap', loop: 'Hand-tuned loop',
+  };
+  const workloads = {
+    length: { label: 'Count a list', deep: true, input: n => chain(n),
+      fns: { plain: lengthPlain, counter: lengthCounter, retry: lengthRetry, heap: l => run(gLength(l)), loop: lengthLoop } },
+    size: { label: 'Count a tree through map and a callback', deep: true, input: n => spine(n),
+      fns: { plain: sizePlain, counter: sizeCounter, retry: sizeRetry, heap: t => run(gSize(t)), loop: sizeLoop } },
+    bushy: { label: 'Count a wide, shallow tree (349,525 items, 9 deep)', deep: false, input: () => bushy(4, 9),
+      fns: { plain: sizePlain, counter: sizeCounter, retry: sizeRetry, heap: t => run(gSize(t)), loop: sizeLoop } },
+    fib: { label: 'fib(30): 1.6 million shallow calls', deep: false, input: () => 30,
+      fns: { plain: fibPlain, counter: fibCounter, retry: fibRetry, heap: n => run(gFib(n)), loop: fibLoop } },
+  };
+
+  const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  function runCase(workload, strategy, n, limit = 1000) {
+    const w = workloads[workload], fn = w.fns[strategy], input = w.input(n);
+    LIMIT = limit;
+    let best = Infinity, value;
+    try {
+      for (let i = 0; i < 3; i++) { depth = 0; const t0 = now(); value = fn(input); best = Math.min(best, now() - t0); }
+    } catch (e) {
+      depth = 0;
+      if (!isOverflow(e)) throw e;
+      return { workload, strategy, n: w.deep ? n : null, limit, ok: false };
+    }
+    return { workload, strategy, n: w.deep ? n : null, limit, ok: true, value, ms: best };
+  }
+
+  // The page's state is just the list of runs so far.
+  const reduce = (log, action) => action.type === 'reset' ? [] : [...log, ...action.cases.map(c => runCase(c.workload, c.strategy, c.n, action.limit))];
+  const all = (workload, n) => Object.keys(strategies).map(strategy => ({ workload, strategy, n }));
+
+  const scenarios = [
+    { title: 'The problem', about: 'Plain recursion is fine at a thousand deep and overflows at a hundred thousand. This is what every strict functional language on JavaScript has to answer.',
+      steps: [['Count a list of 1,000 the plain way', [{ workload: 'length', strategy: 'plain', n: 1e3 }]], ['Count a list of 100,000 the plain way', [{ workload: 'length', strategy: 'plain', n: 1e5 }]]] },
+    { title: 'Deep, first-order', about: 'A function that calls only itself, a million deep. Every strategy except plain should finish. Compare the times.',
+      steps: [['Count a list of 1,000,000, every strategy', all('length', 1e6)]] },
+    { title: 'Deep, through a callback', about: 'The awkward case: the function hands itself to map, so the recursion passes through library code that knows nothing about it. It works because every compiled function carries a second, heap-based entry point that the loop can find.',
+      steps: [['Count a tree 1,000 deep, every strategy', all('size', 1e3)], ['Count a tree 1,000,000 deep, every strategy', all('size', 1e6)]] },
+    { title: 'What it costs when shallow', about: 'Most recursion is shallow. The fast path must cost almost nothing. Compare the counter and retry columns against plain.',
+      steps: [['fib(30), every strategy', all('fib', 0)], ['Wide shallow tree, every strategy', all('bushy', 0)]] },
+    { title: 'A limit that is too high', about: 'The depth counter only counts its own calls, not the library frames in between, and how many frames fit depends on the browser and on whether it has optimised the code yet. A limit that is too high overflows before it ever switches; the same limit can pass on a second try. Retry on overflow has no limit to get wrong.',
+      steps: [['Tree 1,000,000 deep, counter limit 1,000', [{ workload: 'size', strategy: 'counter', n: 1e6 }], 1000], ['Same, counter limit 8,000', [{ workload: 'size', strategy: 'counter', n: 1e6 }], 8000], ['Same, retry on overflow', [{ workload: 'size', strategy: 'retry', n: 1e6 }]]] },
+  ];
+
+  return { run, runCase, reduce, strategies, workloads, scenarios, all };
+})();
+if (typeof module !== 'undefined') module.exports = StackSafety;
+</script>
+
+<script>
+// Throwaway page shell.
+const S = StackSafety;
+let log = [], tab = 0, stepAt = 0;
+const $ = id => document.getElementById(id);
+const fmt = n => n == null ? '' : n.toLocaleString('en-US');
+
+function render() {
+  $('log').innerHTML = '<tr><th>What ran</th><th>Depth</th><th>Strategy</th><th>Outcome</th><th>Time</th></tr>' +
+    (log.length ? log.map(r => `<tr><td>${S.workloads[r.workload].label}</td><td class="num">${fmt(r.n)}</td>
+      <td>${S.strategies[r.strategy]}${r.strategy === 'counter' ? ` (limit ${fmt(r.limit)})` : ''}</td>
+      <td class="${r.ok ? 'ok' : 'bad'}">${r.ok ? 'Finished: ' + fmt(r.value) : 'Stack overflow'}</td>
+      <td class="num">${r.ok ? r.ms.toFixed(1) + ' ms' : ''}</td></tr>`).join('') : '<tr><td colspan="5" class="muted">Nothing run yet.</td></tr>');
+  renderScenario();
+}
+const act = (cases, limit) => { log = S.reduce(log, { type: 'run', cases, limit: limit || +$('limit').value }); render(); };
+
+[500, 1000, 2000, 4000, 8000].forEach(n => { const o = document.createElement('option'); o.value = n; o.textContent = fmt(n); if (n === 1000) o.selected = true; $('limit').appendChild(o); });
+const free = [
+  ['List, 1,000 deep', S.all('length', 1e3)], ['List, 100,000 deep', S.all('length', 1e5)], ['List, 1,000,000 deep', S.all('length', 1e6)],
+  ['Tree via callback, 1,000 deep', S.all('size', 1e3)], ['Tree via callback, 100,000 deep', S.all('size', 1e5)], ['Tree via callback, 1,000,000 deep', S.all('size', 1e6)],
+  ['fib(30)', S.all('fib', 0)], ['Wide shallow tree', S.all('bushy', 0)],
+];
+free.forEach(([label, cases]) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => act(cases); $('freeplay').appendChild(b); });
+const clear = document.createElement('button'); clear.textContent = 'Clear results'; clear.onclick = () => { log = []; render(); }; $('freeplay').appendChild(clear);
+
+S.scenarios.forEach((s, i) => { const b = document.createElement('button'); b.textContent = s.title; b.onclick = () => { tab = i; stepAt = 0; log = []; render(); }; $('tabs').appendChild(b); });
+function renderScenario() {
+  [...$('tabs').children].forEach((b, i) => b.classList.toggle('active', i === tab));
+  const s = S.scenarios[tab];
+  $('scenario').innerHTML = `<p>${s.about}</p><ol class="steps">${s.steps.map(([label], i) =>
+    `<li class="${i < stepAt ? 'done' : ''}"><button class="${i === stepAt ? 'next' : ''}" ${i === stepAt ? '' : 'disabled'} data-i="${i}">${label}</button></li>`).join('')}</ol>`;
+  $('scenario').querySelectorAll('button').forEach(b => b.onclick = () => { const step = s.steps[+b.dataset.i]; stepAt++; act(step[1], step[2]); });
+}
+render();
+</script>
+</body>
+</html>

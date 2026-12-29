@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PROTOTYPE: Effect rows</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --accent: #c2185b; --ink: #1c1c1e; --muted: #6b6b70; --line: #e3e3e6; --bg: #fafafa; --ok: #1b7f3b; --bad: #b3261e; }
+  * { box-sizing: border-box; }
+  body { font: 16px/1.5 system-ui, sans-serif; color: var(--ink); background: var(--bg); margin: 0; }
+  main { max-width: 900px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  h2 { font-size: 1.05rem; margin: 32px 0 8px; }
+  .tag { display: inline-block; background: var(--accent); color: #fff; font-size: .7rem; padding: 2px 8px; border-radius: 4px; letter-spacing: .05em; }
+  p { margin: 8px 0; }
+  .muted { color: var(--muted); }
+  .panel { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+  pre { font: 13px/1.5 ui-monospace, Menlo, monospace; margin: 0; white-space: pre-wrap; }
+  dl { display: grid; grid-template-columns: 150px 1fr; gap: 6px 16px; margin: 12px 0 0; }
+  dt { color: var(--muted); }
+  dd { margin: 0; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); }
+  button { font: inherit; padding: 6px 12px; margin: 0 6px 6px 0; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.next { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button:disabled { opacity: .4; cursor: default; }
+  .tabs button.active { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  ol.steps { padding-left: 20px; } ol.steps li { margin: 4px 0; }
+  li.done { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <span class="tag">PROTOTYPE, THROWAWAY</span>
+  <h1>Effect rows: what a program needs and how it can fail</h1>
+  <p><strong>Question.</strong> If an effect's type is <code>Effect&lt;Env, Err, A&gt;</code>, where <code>Env</code> is a row of the services it needs and <code>Err</code> a row of the ways it can fail, can ordinary type inference (unification, no subtyping) work all of this out with no annotations: sequencing merges what is needed, providing a service removes it, handling a failure removes it, and <code>main</code> is accepted only when nothing is left over?</p>
+  <p class="muted">Everything below is inferred by a small type checker running in this page. The platform is assumed to supply a <code>log</code> and a <code>clock</code> to <code>main</code>; a database and HTTP client must be provided by the program.</p>
+
+  <h2>Current program</h2>
+  <div class="panel">
+    <pre id="program"></pre>
+    <dl id="state"></dl>
+  </div>
+
+  <h2>Free play</h2>
+  <p class="muted">Each button changes the program above. "Provide" and "handle" wrap everything written so far.</p>
+  <div id="freeplay"></div>
+
+  <h2>Guided walkthroughs</h2>
+  <div class="tabs" id="tabs"></div>
+  <div class="panel" id="scenario"></div>
+</main>
+
+<script id="logic">
+// PROTOTYPE. Pure module: no DOM. A Hindley-Milner checker with row types
+// (Remy / Leijen style row rewriting). Liftable; the page below is a shell.
+const EffectRows = (() => {
+  // ---------- types ----------
+  let nextId = 0;
+  const tvar = () => ({ tag: 'var', id: nextId++, ref: null });
+  const tcon = (name, args = []) => ({ tag: 'con', name, args });
+  const tfun = (params, ret) => ({ tag: 'fun', params, ret });
+  const rempty = { tag: 'empty' };
+  const rext = (label, type, rest) => ({ tag: 'ext', label, type, rest });
+  const teff = (env, err, a) => tcon('Effect', [env, err, a]);
+  const prune = t => { while (t.tag === 'var' && t.ref) t = t.ref; return t; };
+
+  class Problem extends Error {}
+
+  const occurs = (v, t) => {
+    t = prune(t);
+    if (t === v) return true;
+    if (t.tag === 'con') return t.args.some(a => occurs(v, a));
+    if (t.tag === 'fun') return t.params.some(p => occurs(v, p)) || occurs(v, t.ret);
+    if (t.tag === 'ext') return occurs(v, t.type) || occurs(v, t.rest);
+    return false;
+  };
+  const bind = (v, t) => { if (occurs(v, t)) throw new Problem('one value is used both where a service or failure is still outstanding and where it has been dealt with; it needs a type annotation saying it works in any context'); v.ref = t; };
+
+  const missing = (label, kind) => new Problem(
+    kind === 'env' ? `the service "${label}" is needed but nothing provides it here`
+    : kind === 'err' ? `the failure "${label}" can happen but nothing handles it here`
+    : `the record has no field "${label}"`);
+
+  const tailOf = row => { row = prune(row); while (row.tag === 'ext') row = prune(row.rest); return row.tag === 'var' ? row : null; };
+
+  // Find `label` in `row`, returning its type and the row without it.
+  function rewrite(row, label, forbiddenTail, kind) {
+    row = prune(row);
+    if (row.tag === 'empty') throw missing(label, kind);
+    if (row.tag === 'ext') {
+      if (row.label === label) return { type: row.type, rest: row.rest };
+      const r = rewrite(row.rest, label, forbiddenTail, kind);
+      return { type: r.type, rest: rext(row.label, row.type, r.rest) };
+    }
+    if (row === forbiddenTail) throw new Problem('a row would have to contain itself');
+    const type = tvar(), rest = tvar();
+    bind(row, rext(label, type, rest));
+    return { type, rest };
+  }
+
+  const argKinds = { Effect: ['env', 'err', null], Record: ['record'] };
+
+  function unify(a, b, kind = null) {
+    a = prune(a); b = prune(b);
+    if (a === b) return;
+    if (a.tag === 'var') return bind(a, b);
+    if (b.tag === 'var') return bind(b, a);
+    if (a.tag === 'con' && b.tag === 'con') {
+      if (a.name !== b.name || a.args.length !== b.args.length)
+        throw new Problem(`expected ${show(a)} but found ${show(b)}`);
+      const kinds = argKinds[a.name] || [];
+      a.args.forEach((x, i) => unify(x, b.args[i], kinds[i] || null));
+      return;
+    }
+    if (a.tag === 'fun' && b.tag === 'fun') {
+      if (a.params.length !== b.params.length) throw new Problem('wrong number of arguments');
+      a.params.forEach((p, i) => unify(p, b.params[i]));
+      return unify(a.ret, b.ret);
+    }
+    if (a.tag === 'empty' && b.tag === 'empty') return;
+    if (a.tag === 'empty' && b.tag === 'ext') throw missing(b.label, kind);
+    if (a.tag === 'ext' && (b.tag === 'ext' || b.tag === 'empty')) {
+      const found = rewrite(b, a.label, tailOf(a.rest), kind);
+      unify(a.type, found.type);
+      return unify(a.rest, found.rest, kind);
+    }
+    throw new Problem(`expected ${show(a)} but found ${show(b)}`);
+  }
+
+  // ---------- schemes ----------
+  const ftv = (t, acc = new Set()) => {
+    t = prune(t);
+    if (t.tag === 'var') acc.add(t);
+    else if (t.tag === 'con') t.args.forEach(a => ftv(a, acc));
+    else if (t.tag === 'fun') { t.params.forEach(p => ftv(p, acc)); ftv(t.ret, acc); }
+    else if (t.tag === 'ext') { ftv(t.type, acc); ftv(t.rest, acc); }
+    return acc;
+  };
+  const generalize = (env, t) => {
+    const inEnv = new Set();
+    for (const s of env.values()) if (s.type) ftv(s.type, inEnv);
+    return { vars: [...ftv(t)].filter(v => !inEnv.has(v) || false), type: t };
+  };
+  const instantiate = s => {
+    if (s.make) return s.make();
+    const map = new Map(s.vars.map(v => [v, tvar()]));
+    const copy = t => {
+      t = prune(t);
+      if (t.tag === 'var') return map.get(t) || t;
+      if (t.tag === 'con') return tcon(t.name, t.args.map(copy));
+      if (t.tag === 'fun') return tfun(t.params.map(copy), copy(t.ret));
+      if (t.tag === 'ext') return rext(t.label, copy(t.type), copy(t.rest));
+      return t;
+    };
+    return copy(s.type);
+  };
+
+  // ---------- printing types ----------
+  function show(t, names = new Map()) {
+    const name = v => { if (!names.has(v)) names.set(v, String.fromCharCode(97 + names.size)); return names.get(v); };
+    const row = (r, open, close) => {
+      const parts = [];
+      r = prune(r);
+      while (r.tag === 'ext') { parts.push(`${r.label}: ${go(r.type)}`); r = prune(r.rest); }
+      if (r.tag === 'var') parts.push(`..${name(r)}`);
+      return parts.length ? `${open} ${parts.join(', ')} ${close}` : open + close;
+    };
+    const go = t => {
+      t = prune(t);
+      if (t.tag === 'var') return name(t);
+      if (t.tag === 'fun') return `(${t.params.map(go).join(', ')}) => ${go(t.ret)}`;
+      if (t.tag === 'empty' || t.tag === 'ext') return row(t, '{', '}');
+      if (t.name === 'Record') return row(t.args[0], '{', '}');
+      if (t.name === 'Effect') return `Effect<${row(t.args[0], '{', '}')}, ${row(t.args[1], '[', ']')}, ${go(t.args[2])}>`;
+      return t.args.length ? `${t.name}<${t.args.map(go).join(', ')}>` : t.name;
+    };
+    return go(t);
+  }
+  const labels = row => { const out = []; row = prune(row); while (row.tag === 'ext') { out.push(row.label); row = prune(row.rest); } return out; };
+  const effectParts = t => { t = prune(t); return t.tag === 'con' && t.name === 'Effect' ? { needs: labels(t.args[0]), fails: labels(t.args[1]), returns: show(t.args[2]) } : null; };
+
+  // ---------- the standard library this prototype assumes ----------
+  const Text = tcon('Text'), Unit = tcon('Unit');
+  const needs = (label, service) => rext(label, tcon(service), tvar());
+  const prelude = new Map(Object.entries({
+    'Effect.succeed': { make: () => { const a = tvar(); return tfun([a], teff(tvar(), tvar(), a)); } },
+    'Db.find': { make: () => tfun([Text], teff(needs('db', 'Db'), rext('NotFound', Text, tvar()), tcon('User'))) },
+    'Log.info': { make: () => tfun([Text], teff(needs('log', 'Log'), tvar(), Unit)) },
+    'Clock.now': { make: () => teff(needs('clock', 'Clock'), tvar(), tcon('Int')) },
+    'Http.get': { make: () => tfun([Text], teff(needs('http', 'Http'), rext('Timeout', Unit, tvar()), Text)) },
+    fakeDb: { make: () => tcon('Db') },
+    consoleLog: { make: () => tcon('Log') },
+    systemClock: { make: () => tcon('Clock') },
+    fetchHttp: { make: () => tcon('Http') },
+  }));
+  const platform = () => rext('log', tcon('Log'), rext('clock', tcon('Clock'), rempty));
+
+  // ---------- expressions ----------
+  const v = name => ({ e: 'var', name });
+  const text = value => ({ e: 'text', value });
+  const unit = { e: 'unit' };
+  const app = (fn, ...args) => ({ e: 'app', fn: typeof fn === 'string' ? v(fn) : fn, args });
+  const lam = (params, body) => ({ e: 'lam', params, body });
+  const letIn = (name, value, body) => ({ e: 'let', name, value, body });
+  const record = fields => ({ e: 'record', fields });
+  const get = (rec, name) => ({ e: 'get', record: rec, name });
+  const block = (...steps) => ({ e: 'do', steps });
+  const provide = (rec, body) => ({ e: 'provide', record: rec, body });
+  const fail = (tag, value) => ({ e: 'fail', tag, value });
+  const handle = (tag, body, handler) => ({ e: 'catch', tag, body, handler });
+  const done = app('Effect.succeed', unit);
+
+  // ---------- inference ----------
+  function infer(env, x, notes) {
+    const go = (y, e = env) => infer(e, y, notes);
+    switch (x.e) {
+      case 'var': { const s = env.get(x.name); if (!s) throw new Problem(`unknown name ${x.name}`); return instantiate(s); }
+      case 'text': return Text;
+      case 'unit': return Unit;
+      case 'app': { const f = go(x.fn), args = x.args.map(a => go(a)), r = tvar(); unify(f, tfun(args, r)); return r; }
+      case 'lam': {
+        const ps = x.params.map(() => tvar()), e2 = new Map(env);
+        x.params.forEach((p, i) => e2.set(p, { vars: [], type: ps[i] }));
+        return tfun(ps, go(x.body, e2));
+      }
+      case 'let': { const t = go(x.value), e2 = new Map(env); e2.set(x.name, generalize(env, t)); return go(x.body, e2); }
+      case 'record': {
+        let row = rempty;
+        for (const [l, val] of Object.entries(x.fields).reverse()) row = rext(l, go(val), row);
+        return tcon('Record', [row]);
+      }
+      case 'get': { const t = tvar(); unify(go(x.record), tcon('Record', [rext(x.name, t, tvar())])); return t; }
+      case 'do': {
+        // Plain monadic sequencing: every step shares ONE Env row and ONE Err row.
+        const env0 = tvar(), err0 = tvar();
+        let last = Unit;
+        for (const step of x.steps) { last = tvar(); unify(go(step), teff(env0, err0, last)); }
+        return teff(env0, err0, last);
+      }
+      case 'provide': {
+        // The record's fields must be known here; each one is removed in turn.
+        const rt = prune(go(x.record));
+        if (rt.tag !== 'con' || rt.name !== 'Record' || tailOf(rt.args[0]))
+          throw new Problem('cannot tell which services this record holds at this point; it needs a type annotation');
+        let t = go(x.body);
+        let row = prune(rt.args[0]);
+        while (row.tag === 'ext') {
+          const before = effectParts(t);
+          if (before && !before.needs.includes(row.label)) notes.push(`"${row.label}" is provided but nothing inside needs it`);
+          const rest = tvar(), err = tvar(), a = tvar();
+          unify(t, teff(rext(row.label, row.type, rest), err, a));
+          t = teff(rest, err, a);
+          row = prune(row.rest);
+        }
+        return t;
+      }
+      case 'fail': return teff(tvar(), rext(x.tag, go(x.value), tvar()), tvar());
+      case 'catch': {
+        const env0 = tvar(), err0 = tvar(), a = tvar(), payload = tvar();
+        const bt = go(x.body), before = effectParts(bt);
+        if (before && !before.fails.includes(x.tag)) notes.push(`"${x.tag}" is handled but nothing inside can fail that way`);
+        unify(bt, teff(env0, rext(x.tag, payload, err0), a));
+        unify(go(x.handler), tfun([payload], teff(env0, err0, a)));
+        return teff(env0, err0, a);
+      }
+    }
+    throw new Problem('unknown expression');
+  }
+
+  // Check a program and say whether it could be `main`.
+  function check(expr) {
+    const notes = [];
+    try {
+      const type = infer(prelude, expr, notes);
+      const result = { ok: true, type: show(type), parts: effectParts(type), notes };
+      try { unify(infer(prelude, expr, []), teff(platform(), rempty, tvar())); result.main = { ok: true }; }
+      catch (e) { if (!(e instanceof Problem)) throw e; result.main = { ok: false, why: e.message }; }
+      return result;
+    } catch (e) {
+      if (!(e instanceof Problem)) throw e;
+      return { ok: false, error: e.message, notes };
+    }
+  }
+
+  // ---------- printing programs ----------
+  function print(x, ind = '') {
+    const p = y => print(y, ind);
+    switch (x.e) {
+      case 'var': return x.name;
+      case 'text': return JSON.stringify(x.value);
+      case 'unit': return 'unit';
+      case 'app': return `${p(x.fn)}(${x.args.map(p).join(', ')})`;
+      case 'lam': return `(${x.params.join(', ')}) => ${p(x.body)}`;
+      case 'let': return `let ${x.name} = ${p(x.value)}\n${ind}${p(x.body)}`;
+      case 'record': return `{ ${Object.entries(x.fields).map(([l, val]) => `${l}: ${p(val)}`).join(', ')} }`;
+      case 'get': return `${p(x.record)}.${x.name}`;
+      case 'do': return `do {\n${x.steps.map(s => `${ind}  ${print(s, ind + '  ')}`).join('\n')}\n${ind}}`;
+      case 'provide': return `provide(${p(x.record)}, ${p(x.body)})`;
+      case 'fail': return `fail.${x.tag}(${p(x.value)})`;
+      case 'catch': return `handle.${x.tag}(${p(x.body)}, ${p(x.handler)})`;
+    }
+  }
+
+  // ---------- reducer for the page ----------
+  const uses = {
+    db: { label: 'Look up a user in the database', expr: app('Db.find', text('ada')) },
+    log: { label: 'Write a log line', expr: app('Log.info', text('hello')) },
+    clock: { label: 'Read the clock', expr: v('Clock.now') },
+    http: { label: 'Fetch a web page', expr: app('Http.get', text('https://example.com')) },
+  };
+  const serviceValues = { db: v('fakeDb'), log: v('consoleLog'), clock: v('systemClock'), http: v('fetchHttp') };
+  const initial = block(done);
+
+  function reduce(expr, action) {
+    switch (action.type) {
+      case 'reset': return initial;
+      case 'load': return action.expr;
+      case 'use': {
+        const step = uses[action.what].expr;
+        if (expr.e === 'do') return block(...expr.steps.slice(0, -1), step, done);
+        return block(expr, step, done);
+      }
+      case 'provide': return provide(record(Object.fromEntries(action.services.map(s => [s, serviceValues[s]]))), expr);
+      case 'handle': return handle(action.tag, expr, lam(['_'], done));
+    }
+    return expr;
+  }
+
+  // ---------- walkthroughs ----------
+  const program = block(app('Db.find', text('ada')), app('Log.info', text('found')), done);
+  const scenarios = [
+    { title: 'Needs add up', about: 'Two steps that need different services are sequenced. Watch "needs" grow with no annotation anywhere.',
+      steps: [['Look up a user', { type: 'use', what: 'db' }], ['Write a log line', { type: 'use', what: 'log' }], ['Read the clock', { type: 'use', what: 'clock' }]] },
+    { title: 'Providing removes', about: 'The program needs a database, which the platform does not supply, so it cannot be main. Providing one removes it from the type.',
+      steps: [['Look up a user', { type: 'use', what: 'db' }], ['Write a log line', { type: 'use', what: 'log' }], ['Handle "not found"', { type: 'handle', tag: 'NotFound' }], ['Provide a database', { type: 'provide', services: ['db'] }]] },
+    { title: 'Provide several at once', about: 'A record holding two services is provided in one step. Both leave the type.',
+      steps: [['Look up a user', { type: 'use', what: 'db' }], ['Fetch a web page', { type: 'use', what: 'http' }], ['Provide database and HTTP together', { type: 'provide', services: ['db', 'http'] }]] },
+    { title: 'Failures add up, handling removes', about: 'Two steps fail in different ways. Each handler removes exactly one failure; main is refused until none remain.',
+      steps: [['Look up a user', { type: 'use', what: 'db' }], ['Fetch a web page', { type: 'use', what: 'http' }], ['Provide database and HTTP', { type: 'provide', services: ['db', 'http'] }], ['Handle "not found"', { type: 'handle', tag: 'NotFound' }], ['Handle "timeout"', { type: 'handle', tag: 'Timeout' }]] },
+    { title: 'Providing is scoped', about: 'A database is provided to the first part only. Using the database again afterwards needs one again.',
+      steps: [['Look up a user', { type: 'use', what: 'db' }], ['Provide a database to what is written so far', { type: 'provide', services: ['db'] }], ['Look up a user again, outside', { type: 'use', what: 'db' }]] },
+    { title: 'Wrong service', about: 'A clock is provided where a database is needed. This should be refused.',
+      steps: [['Load the program', { type: 'load', expr: provide(record({ db: v('systemClock') }), program) }]] },
+    { title: 'Unused provide and handler', about: 'Providing a service nothing needs, or handling a failure that cannot happen, is accepted by the types. The checker can still notice and warn.',
+      steps: [['Write a log line', { type: 'use', what: 'log' }], ['Provide an HTTP client nobody uses', { type: 'provide', services: ['http'] }], ['Handle a timeout that cannot happen', { type: 'handle', tag: 'Timeout' }]] },
+    { title: 'Effects passed around', about: 'A helper takes two effects as arguments and runs both. Inside the helper they are ordinary values, yet the needs of both still add up at the call.',
+      steps: [['Load the program', { type: 'load', expr: letIn('both', lam(['first', 'second'], block(v('first'), v('second'))), app('both', app('Db.find', text('ada')), app('Log.info', text('hi')))) }]] },
+    { title: 'The awkward case', about: 'A helper receives a services record it knows nothing about and provides all of it. The checker cannot tell which fields to remove. Naming the field fixes it.',
+      steps: [
+        ['Provide a record of unknown shape', { type: 'load', expr: lam(['services'], provide(v('services'), program)) }],
+        ['Name the field instead', { type: 'load', expr: lam(['services'], provide(record({ db: get(v('services'), 'db') }), program)) }]] },
+    { title: 'One effect, two scopes', about: 'A helper receives an effect, runs it once with a database provided and once without. Written as a helper parameter this is refused; the same thing with the effect named by a let is accepted. This is the known limit of inference without annotations.',
+      steps: [
+        ['As a helper parameter', { type: 'load', expr: lam(['step'], block(provide(record({ db: v('fakeDb') }), v('step')), v('step'))) }],
+        ['Named with let instead', { type: 'load', expr: letIn('step', app('Db.find', text('ada')), block(provide(record({ db: v('fakeDb') }), v('step')), v('step'))) }]] },
+  ];
+
+  return { check, print, reduce, initial, uses, scenarios };
+})();
+if (typeof module !== 'undefined') module.exports = EffectRows;
+</script>
+
+<script>
+// Throwaway page shell.
+const E = EffectRows;
+let expr = E.initial, tab = 0, stepAt = 0;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const list = xs => xs.length ? xs.map(esc).join(', ') : 'nothing';
+
+function render() {
+  $('program').textContent = E.print(expr);
+  const r = E.check(expr);
+  const rows = [];
+  if (!r.ok) rows.push(['Verdict', `<span class="bad">Refused: ${esc(r.error)}</span>`]);
+  else {
+    if (r.parts) rows.push(['Needs', list(r.parts.needs)], ['Can fail with', list(r.parts.fails)], ['Returns', esc(r.parts.returns)]);
+    rows.push(['Inferred type', `<code>${esc(r.type)}</code>`]);
+    rows.push(['Can be main?', r.main.ok ? '<span class="ok">Yes</span>' : `<span class="bad">No: ${esc(r.main.why)}</span>`]);
+  }
+  for (const n of r.notes) rows.push(['Warning', esc(n)]);
+  $('state').innerHTML = rows.map(([k, val]) => `<dt>${k}</dt><dd>${val}</dd>`).join('');
+  renderScenario();
+}
+const act = a => { expr = E.reduce(expr, a); render(); };
+
+const free = [
+  ...Object.entries(E.uses).map(([what, u]) => [u.label, { type: 'use', what }]),
+  ...['db', 'log', 'clock', 'http'].map(s => [`Provide ${s}`, { type: 'provide', services: [s] }]),
+  ['Handle "not found"', { type: 'handle', tag: 'NotFound' }], ['Handle "timeout"', { type: 'handle', tag: 'Timeout' }],
+  ['Start over', { type: 'reset' }],
+];
+free.forEach(([label, a]) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => act(a); $('freeplay').appendChild(b); });
+
+E.scenarios.forEach((s, i) => {
+  const b = document.createElement('button'); b.textContent = s.title;
+  b.onclick = () => { tab = i; stepAt = 0; expr = E.initial; render(); };
+  $('tabs').appendChild(b);
+});
+function renderScenario() {
+  [...$('tabs').children].forEach((b, i) => b.classList.toggle('active', i === tab));
+  const s = E.scenarios[tab];
+  $('scenario').innerHTML = `<p>${esc(s.about)}</p><ol class="steps">${s.steps.map(([label], i) =>
+    `<li class="${i < stepAt ? 'done' : ''}"><button class="${i === stepAt ? 'next' : ''}" ${i === stepAt ? '' : 'disabled'} data-i="${i}">${esc(label)}</button></li>`).join('')}</ol>`;
+  $('scenario').querySelectorAll('button').forEach(b => b.onclick = () => { stepAt++; act(s.steps[+b.dataset.i][1]); });
+}
+render();
+</script>
+</body>
+</html>

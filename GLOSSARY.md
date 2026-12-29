@@ -11,3 +11,7 @@ _Avoid_: variant of TypeScript, TypeScript dialect, TypeScript subset, TypeScrip
 **TypeScript-flavoured**:
 Readable by a TypeScript developer on first sight because the surface syntax is familiar, while the rules underneath differ. It describes how **Pynkie** reads, and says nothing about how far Pynkie interoperates with TypeScript.
 _Avoid_: TypeScript-compatible, TypeScript-based
+
+**Effect**:
+A value that describes a computation which may interact with the world, saying what it produces and what it can fail with. Building an Effect does nothing; only the runtime performs it, starting from the program's `main`.
+_Avoid_: IO, Task, side effect, monad

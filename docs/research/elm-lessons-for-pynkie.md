@@ -1,6 +1,6 @@
 # Elm lessons for Pynkie
 
-This maps the findings in [Elm pain points and criticism](elm-pain-points-and-criticism.md) onto Pynkie's recorded decisions (ADRs 0001 to 0005, the glossary). It adds to [Haskell lessons for Pynkie](haskell-lessons-for-pynkie.md) and [PureScript lessons for Pynkie](purescript-lessons-for-pynkie.md) and does not repeat them; where they overlap, this file says only what the Elm evidence changes.
+This maps the findings in [Elm pain points and criticism](../../reports/Elm%20pain%20points%20and%20criticism.md) onto Pynkie's recorded decisions (ADRs 0001 to 0005, the glossary). It adds to [Haskell lessons for Pynkie](haskell-lessons-for-pynkie.md) and [PureScript lessons for Pynkie](purescript-lessons-for-pynkie.md) and does not repeat them; where they overlap, this file says only what the Elm evidence changes.
 
 The Elm side is sourced in that report, which says its quotations were relayed through a summarising tool and lists what it could not verify. The Pynkie side is my reasoning from the ADRs, not researched or prototyped. Nothing here proposes cutting a feature; every exposure is answered with a requirement or a decision to make early.
 

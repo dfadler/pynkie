@@ -1,0 +1,149 @@
+# PureScript pain points: library ecosystem, JavaScript interop (FFI), UI frameworks and documentation
+
+Notes compiled 2026-12-29. Every criticism is dated. "Status" remarks say whether it still looks current.
+Source-quality note: almost all evidence is forum posts, blog posts and READMEs (anecdote, not survey). I found no State-of-PureScript survey. Quotes are short excerpts as returned by page fetches; a writer quoting them verbatim should re-check the linked page.
+
+## 1. Ecosystem size and health (missing libraries, unmaintained packages, bus factor, bit-rot)
+
+### Takeaway
+The recurring complaint is not that core libraries are bad, but that the ecosystem is thin outside the frontend core (backend, GraphQL, databases), depends on very few maintainers, and that breaking compiler/library releases leave libraries stale. As of late 2026 the core repos still receive pushes, but the flagship UI library's own maintainer calls it "barely maintained".
+
+### Cited Findings
+- Justin Woo (author of simple-json and many other libs), 2021-12-14: "In PureScript, there is a tendency to change libraries in backwards-incompatible ways for no useful reason." Example given: `fromLeft` changed from a `Partial`-constrained function to one taking a default, instead of adding a new function. — [Problems with updating PureScript libraries](https://github.com/justinwoo/my-blog-posts/blob/master/posts/2021-12-14-problems-with-updating-purescript-libraries.md)
+- Same post: users "often choose to stop using PureScript rather than attempt to update their libraries and projects"; "there is no tooling to make AST changes easy"; kind errors from the polykinds change (0.14) are "absolute road blocks" for less experienced users; he complains of "lack of fixes and newer features that would improve interoperability with JavaScript"; he stopped updating his own libraries and says he gave up "not because of the technical problems, but because of the social ones." — [same](https://github.com/justinwoo/my-blog-posts/blob/master/posts/2021-12-14-problems-with-updating-purescript-libraries.md)
+- razcore-rad, 2021-01-21: "If you can't find the libraries you need in order to build something it's low chance" [of adoption]; ajnsit (Concur author), same day: PureScript "does not have a large ecosystem of JS library support". — [What PureScript needs](https://discourse.purescript.org/t/what-purescript-needs/2042)
+- shinzui, 2021-01-23: "it's impossible to use client-side GraphQL or Relay with PureScript for production apps". — [What PureScript needs](https://discourse.purescript.org/t/what-purescript-needs/2042)
+- natefaubion (core team), 2021-01-23, gives the counter-position: wants "more stuff written in PureScript, not just more bindings to existing JavaScript"; typing any JS API as-is is not a core goal. — [What PureScript needs](https://discourse.purescript.org/t/what-purescript-needs/2042)
+- ntwilson, 2022-07-28: "the backend libraries are a bit lacking (for like connecting to databases, or message queues, or whatever)", so "you have to use FFI with Node.js more often"; and "parts of the ecosystem might lose maintainers and require you to switch to something else". monoidmusician, same day: "the libraries are less established and it might require some more legwork to get what you need from the FFI". — [How is PureScript doing?](https://discourse.purescript.org/t/how-is-purescript-doing-want-to-see-if-ml-family-is-doing-well/3096)
+- sorenh, 2022-12-30, on Flame: "it's more or less also just 1 guy maintaining it" (bus-factor worry). — [Front-end frameworks thread](https://discourse.purescript.org/t/front-end-frameworks-flame-concur-halogen-or-something-else/3311)
+- shmish111, 2026-01-30: Halogen and purescript-react "seem to be unmaintained now"; the Halogen repo "hasn't had a commit in 2 years" despite open PRs. garyb (Halogen maintainer), 2026-02-01: Halogen is "barely maintained". — [PSA: stop recommending Halogen](https://discourse.purescript.org/t/psa-stop-recommending-halogen-we-have-react/4920)
+- purescript-contrib describes itself as donated libraries maintained "to varying degrees". — [search result summary of purescript-contrib](https://discourse.purescript.org/c/ecosystem/16) (weak sourcing: wording came from a search snippet, not a fetched page)
+- GitHub API `pushed_at` snapshot taken 2026-12-29 (push to any branch, so it can be a bot/PR branch rather than a release): purescript/purescript 2026-12-29; halogen 2026-10-11 (75 open issues+PRs); react-basic-hooks 2026-11-10; react-basic 2025-04-27; deku 2026-11-05; flame 2026-12-15; elmish 2026-12-17; concur-react 2024-12-09; affjax 2026-10-11; argonaut-codecs 2026-10-11; web-html 2026-12-06; codec-argonaut 2025-10-13; simple-json 2026-11-08; purescript-book 2026-04-25; pursuit 2026-07-07; ts-bridge 2025-11-22; spork 2021-08-12; pux 2023-01-12; thermite 2022-12-02. — [GitHub API, e.g. halogen](https://api.github.com/repos/purescript-halogen/purescript-halogen)
+- Hacker News comments (search-snippet level only, not fetched): 2023 "maintenance/activity appear sporadic at best"; 2017 "they break things all the time" (disputed in-thread); 2016 "its community is just too small, its updates too sporadic". — [HN 37755526](https://news.ycombinator.com/item?id=37755526), [HN 14890730](https://news.ycombinator.com/item?id=14890730), [HN 10838239](https://news.ycombinator.com/item?id=10838239)
+
+### Inferences
+- The ecosystem's failure mode is "slow, thin maintenance by a handful of people" rather than outright abandonment: core/contrib/web repos all show 2026 pushes, yet Halogen's maintainer concedes it is barely maintained and a user saw no commit for two years. The Oct 2026 `pushed_at` cluster (halogen, affjax, argonaut-codecs within ~1 day) looks like a batch maintenance sweep, not feature work — unverified.
+- Spork, Pux and Thermite are dead in practice (last pushes 2021-2023) but not archived, so newcomers can still land on them. Concur-react has been quiet since Dec 2024.
+- Justin Woo's 2021 complaint (breaking changes strand libraries) refers to the 0.14/0.15 era (polykinds, ES modules). Compiler churn has been low since 0.15 (2022), so the cause is less active now, but the stranded-library effect he described persists.
+
+### Gaps
+- No quantitative data found (package counts, share of registry packages that build on the current compiler, maintainer counts). No State-of-PureScript survey located.
+- Did not verify default-branch commit dates or release dates per repo; `pushed_at` overstates activity.
+- No primary source fetched on purescript-contrib / purescript-web maintainer shortages specifically.
+
+## 2. FFI and JavaScript interop
+
+### Takeaway
+The FFI is simple to start with but unchecked and labour-intensive at scale: the compiler verifies only that a foreign export exists, bindings must be written by hand, and there is no tool that turns TypeScript `.d.ts` files into PureScript. Core team members have said repeatedly that such a tool is unlikely because the type systems and purity model do not line up. This is still current in 2026.
+
+### Cited Findings
+- m-bock (ts-bridge author), 2023-11-11: for foreign imports "There's no way to check if the given type matches on both sides"; the compiler only checks the JS file exists and exports the name. — [PureScript's foreign Functions less foreign](https://m-bock.github.io/blog/purescript-ffi)
+- Same post: "PureScript data types, like Maybe, Either, Tuple or some others that you define yourself, don't have this guarantee" [of a stable runtime representation], and representation differs between the standard backend and the optimised one, so they cannot safely cross the FFI. With `EffectFn` wrappers "it's easy to make some mistakes in the body of the function". — [same](https://m-bock.github.io/blog/purescript-ffi)
+- Same post, on the workaround (JSDoc + `tsc --allowJs` + ts-bridge generating TS types from PureScript): it is "not as safe as code that has been written natively in PureScript", needs hand-written instances and boilerplate, and the direction is PureScript -> TypeScript only; a TS -> PureScript generator "doesn't exist yet" (per search summary of the same post). — [same](https://m-bock.github.io/blog/purescript-ffi)
+- mattjacobus, 2019-08-31 (SPA using d3, react-dnd): spends "too much time writing typed wrappers for javascript libraries"; "I have to write all these sum types"; "Wrapping these functions to convert Nullable to Maybe is another layer of work." — [Wrapping javascript libraries is all consuming](https://discourse.purescript.org/t/wrapping-javascript-libraries-is-all-consuming/935)
+- natefaubion (core team), 2019-08-31, in reply: no reusable tool exists for translating non-trivial TypeScript definitions; "The type systems aren't very compatible"; "Trying to handle all cases of JavaScript semantics is very tedious and error prone" (especially `this`). Advice: write "minimal and opinionated bindings according to your use case", or write that part in TypeScript. He notes BuckleScript and ClojureScript are more forgiving because they do not assume purity. — [same thread](https://discourse.purescript.org/t/wrapping-javascript-libraries-is-all-consuming/935)
+- afc, 2019-08-31: typing D3 callbacks precisely "bought me nothing"; their team uses a strict translation layer to JS-shaped records and plain `Effect`. — [same thread](https://discourse.purescript.org/t/wrapping-javascript-libraries-is-all-consuming/935)
+- ajnsit, 2021-01-21: PureScript "does not easily interface with external JS code"; "Lack of good JS interop means that it is that much harder to interface with external libraries"; asks for use of "type definitions for major JS packages like Typescript". garyb (core team) calls a TS-to-PureScript generator "very dubious" because of type-system mismatch and effects. ntwilson wants "canonical solutions for stuff like untagged unions, JS objects with optional fields". — [What PureScript needs](https://discourse.purescript.org/t/what-purescript-needs/2042)
+- Null handling is the developer's job: PureScript types are not inhabited by null, so bindings must convert explicitly (`Nullable` -> `Maybe`). — [PureScript by Example, ch. 10](https://book.purescript.org/chapter10.html)
+- Community threads exist purely on recurring FFI hazards: curried vs uncurried JS for FFI, and a request for a linter that spots PureScript data being passed raw to the FFI. — [Curried vs Uncurried JavaScript for FFI](https://discourse.purescript.org/t/curried-vs-uncurried-javascript-for-ffi/1250), [Linter that spots passing PS objects to the FFI](https://discourse.purescript.org/t/linter-that-spots-passing-ps-objects-to-the-ffi/2202)
+- Hasura, 2020-03-18, choosing a console language: ReasonML and PureScript "both require that the boundary between them and the existing JavaScript code is explicitly defined"; migration "requires more effort" than TypeScript; they did not want to "force developers to learn a new and completely different language". PureScript was credited with "a decent ecosystem". — [Why we chose TypeScript for the Hasura Console](https://hasura.io/blog/why-we-chose-typescript-for-hasura-console)
+- Counterpoint, ntwilson 2022-07-28: finds "the PureScript FFI to JavaScript much less intimidating than the Haskell FFI to C code". A 2016 HN commenter who moved from Elm praised the FFI (snippet-level). — [How is PureScript doing?](https://discourse.purescript.org/t/how-is-purescript-doing-want-to-see-if-ml-family-is-doing-well/3096), [HN 10838239](https://news.ycombinator.com/item?id=10838239)
+
+### Inferences
+- The FFI complaint has two layers: (a) safety — a wrong foreign type signature is silently accepted and fails at runtime, often far from the binding; (b) cost — every npm library needs a hand-written, opinionated wrapper, which scales with API surface (d3, react-dnd). Neither has changed since 2019; the 2023 ts-bridge approach mitigates (a) for people willing to run `tsc` over their foreign modules, and that repo was last pushed Nov 2025.
+- The core team's stance (bindings are not the goal; write more in PureScript) is itself a source of friction with users who chose PureScript to reach the npm ecosystem.
+- Calling PureScript from JS/TS has the mirror problem: ADTs have no guaranteed representation, so exported APIs must be restricted to primitives, records, arrays and `Fn`/`EffectFn` types.
+
+### Gaps
+- Not researched to source: specific stalled binding generators (e.g. purescript-read-dts / tsd-gen histories), Promise-to-Aff ergonomics (aff-promise, js-promise), JS class/`this` wrapping complaints beyond natefaubion's remark, and ES-module migration (0.15) fallout for foreign modules.
+- No first-hand postmortem found of a team leaving PureScript for TypeScript citing FFI; Hasura evaluated and rejected it rather than migrating off it.
+
+## 3. UI frameworks
+
+### Takeaway
+There is no single blessed UI path. Halogen is the most-used pure-PureScript option but is criticised for ceremony, heavy type signatures and poor error messages, and its maintainer described it as "barely maintained" in Feb 2026; professional users mostly use React bindings; smaller alternatives (Flame, Concur, Deku, Elmish) each carry bus-factor or "not production ready" concerns, and Spork, Pux and Thermite are dead.
+
+### Cited Findings
+- Hi-Angel, 2025-05-06 (thread and mirrored blog post), after building an app in Halogen then moving to React: "Halogen is considerably weaker compared to" React Hooks; "the excessive and error-prone abstractions provided by Halogen"; "Halogen adds little to no type-safety over React Hooks"; "Halogen almost killing my project". — [PSA: stop recommending Halogen (we have React)](https://discourse.purescript.org/t/psa-stop-recommending-halogen-we-have-react/4920), [blog mirror](https://hi-angel.github.io/halogen-vs-react.html)
+- His specifics: a single `handleAction` ends up handling unrelated events, and "This whole `data Action` indirection creates no benefits compared to a callback"; `RefLabel` is a string so clashes are unchecked ("Less compile-time safety for Halogen"); passing a value to a child needs a `Proxy`, a `Slots` type, `slot_`, a receive action and init — "The amount of complexity compared to React is insane"; forgetting `receive` compiles but silently does not work; components must render "a meaningless and excess 'initial state'"; no runtime check for invalid DOM nesting, which React reports. — [blog mirror](https://hi-angel.github.io/halogen-vs-react.html)
+- Replies in that thread: bklaric (maintains a Halogen app), 2025-05-22: "hot damn does it love ceremony", and with Halogen Hooks "meaningless initial states are still an issue". marioolofo, 2025-06-17: Halogen's type errors are "worse than ones I see in ancient C++". Kato-Dax, 2025-05-22: type arguments are hard to learn and docs are missing (e.g. how to use Refs). bigos (from Elm), 2025-07-20: Flame and Halogen have "insufficient examples and documentation"; later "I had so many contradicting opinions that my head hurts." josef7 defends Halogen and disputes the type-safety claim. — [PSA thread](https://discourse.purescript.org/t/psa-stop-recommending-halogen-we-have-react/4920)
+- Same thread, 2026: harryprayiv says Deku is "far more malleable than Halogen had been" but "requires a roll-your-own mindset". wclr calls React "a bloated pile of javascript" and recommends TEA. — [PSA thread](https://discourse.purescript.org/t/psa-stop-recommending-halogen-we-have-react/4920)
+- Chris Krycho, 2021-03-21, comparing the minimal Halogen hello-world with Elm: "There's no _progressive_ disclosure of complexity with PureScript"; the PureScript version "massively outweighs both"; Halogen's signatures force a monad type parameter on users who need no effects. — [Progressive Disclosure of Complexity and Typed FP Languages](https://v5.chriskrycho.com/journal/progressive-disclosure-of-complexity-and-typed-fp-languages/)
+- 2022-12/2023-01 framework thread: JeevesBond: "the type signatures involved in making a Halogen app felt complex and confusing"; bklaric: "defining components feels ceremonious"; natefaubion: Halogen is "as close to 'pure OOP' in a typed setting as you can get" (not meant as criticism) and "still the only 100% PS UI library used by companies to make money", but "the vast majority of people using PureScript professionally are using React bindings of some kind" (his company still on the older purescript-react); "there's no one-size-fits-all here". — [Front-end frameworks: Flame, Concur, Halogen or something else?](https://discourse.purescript.org/t/front-end-frameworks-flame-concur-halogen-or-something-else/3311)
+- Same thread on alternatives: Concur — sorenh: "It doesn't seem like it's production ready just yet"; JeevesBond (uses it in production): "a bit of a not-production-ready vibe", and "no obvious way to have widgets communicate across the app". Flame — "just 1 guy maintaining it". Spork — natefaubion: "I don't really maintain this anymore." — [same thread](https://discourse.purescript.org/t/front-end-frameworks-flame-concur-halogen-or-something-else/3311)
+- shinzui, 2021-01-23: "The React story in PureScript has gotten better, but it's still missing pieces"; wants "first-class React and GraphQL support". — [What PureScript needs](https://discourse.purescript.org/t/what-purescript-needs/2042)
+- Performance: a 2016-17 benchmark put Halogen about 3x slower than React/Angular (old Halogen version; snippet-level, not re-fetched). — [Benchmarks: GHCJS & PureScript](https://medium.com/@saurabhnanda/benchmarks-fp-languages-libraries-for-front-end-development-a11af0542f7e)
+- A Sept 2026 comparison article claims "the primary UI library, Halogen, has seen no push since September 2024" and calls it "a stalled-library risk". Low-quality source (anonymous, templated, likely AI-assisted, contains an unrelated referral promo); its claim conflicts with GitHub's `pushed_at` of 2026-10-11 only because it predates that push. — [pistack.xyz](https://www.pistack.xyz/posts/2026-09-12-elm-vs-purescript-vs-rescript-2026-comparison/); [GitHub API](https://api.github.com/repos/purescript-halogen/purescript-halogen)
+
+### Inferences
+- Maintenance signals for Halogen are consistent once dated: no commits for roughly two years up to early 2026 (shmish111, pistack), maintainer admits "barely maintained" (Feb 2026), then some push in Oct 2026 of unknown substance. A writer should say "minimally maintained", not "abandoned".
+- Fragmentation is real and unresolved: a newcomer in 2025 got Halogen, React, Deku and "use Elm's TEA" recommended in one thread. The practical split is Halogen (pure PS, heavy) vs React bindings (pragmatic, what most paid users run) vs single-maintainer experiments.
+- Halogen criticism is stable across 2021-2025 and targets design (component/slot/query/action ceremony, type-parameter count, initial-state requirement), so it is not fixed by maintenance; Halogen Hooks is the usual suggested mitigation and is reported as only partial.
+
+### Gaps
+- No sourced criticism found of react-basic-hooks' typed-hook machinery (`Render`/`Hook` indexed types, `coerceHook`), though it is commonly said to produce opaque errors — unverified.
+- Nothing found on SSR / Next-style frameworks, routing, forms or state management beyond a passing positive mention of halogen-formless; absence of discussion suggests little first-class story, but that is inference.
+- No sourced complaints located for Deku (beyond "roll-your-own"), Elmish or Jelly; no current performance benchmarks.
+
+## 4. JSON, HTTP, backend/Node and other library areas
+
+### Takeaway
+JSON is the best-documented sore spot: three or more competing approaches (argonaut-codecs type classes, simple-json, codec-argonaut value-level codecs, plus newer json-codecs), each with complaints about error quality or inflexible instances. Backend/Node libraries are described as lacking, pushing users to hand-rolled FFI.
+
+### Cited Findings
+- JordanMartinez's purescript-json-codecs README lists gripes motivating yet another JSON library. On simple-json: "I don't want to have to fork or copy the repo to benefit from it / change various type class instances" and "I don't want to use your information-poor error type, `NonEmptyList ForeignError`". On argonaut: "I don't want to use your "does not allow custom error messages" type, `JsonDecodeError`"; also wants control over encode ordering and field renaming. (README date not shown.) — [purescript-json-codecs](https://github.com/JordanMartinez/purescript-json-codecs)
+- purescript-tolerant-argonaut exists because `decodeJson` fails by design when a JSON object lacks a field (optional fields are awkward with type-class decoding). — [tolerant-argonaut on Pursuit](https://pursuit.purescript.org/packages/purescript-tolerant-argonaut/1.0.1)
+- codec-argonaut drops type classes for explicit codec values (bidirectional, hand-written per record). — [purescript-codec-argonaut](https://github.com/garyb/purescript-codec-argonaut)
+- Backend: "the backend libraries are a bit lacking (for like connecting to databases, or message queues, or whatever)" (ntwilson, 2022-07-28); a positive counter-anecdote from CarstenKoenig about a simple web server with MongoDB. — [How is PureScript doing?](https://discourse.purescript.org/t/how-is-purescript-doing-want-to-see-if-ml-family-is-doing-well/3096)
+- GraphQL/Relay client support described as impossible for production in Jan 2021. — [What PureScript needs](https://discourse.purescript.org/t/what-purescript-needs/2042)
+
+### Inferences
+- JSON shows the "many competing alternatives" pattern in miniature: no generic-deriving default comparable to Aeson, so each team picks between boilerplate-heavy explicit codecs and type-class decoding with weak errors.
+
+### Gaps
+- No sourced complaints gathered on affjax (though it carries 19 open issues), date/time (datetime, formatters), strings/unicode (code units vs code points), Aff ergonomics, testing libraries (spec, quickcheck), HTTPure/payload, or database libraries. These need a further pass if the report wants them.
+- GraphQL status after 2021 not checked (purescript-graphql-client exists; maturity unknown).
+
+## 5. Documentation and learning materials
+
+### Takeaway
+Users describe documentation as uneven and scattered across the book, Pursuit, Jordan's Reference, a cookbook and chat; library docs are often bare type signatures; material presumes FP/Haskell background; and old tutorials rot after breaking releases. The book has been community-maintained since about 2020 so the "outdated book" complaint is largely historical, but library-level example scarcity is still reported in 2025.
+
+### Cited Findings
+- bigos (Elm background), 2025-07-20: Flame and Halogen have "insufficient examples and documentation". Kato-Dax, 2025-05-22: Halogen docs missing for things like Refs. — [PSA thread](https://discourse.purescript.org/t/psa-stop-recommending-halogen-we-have-react/4920)
+- razcore-rad, 2021-01-21: even the Halogen RealWorld example is "really off-limits" to readers without FP background. afc: "I think one almost can't overstate the importance of something like the Cookbook". hdgarrood (core team) lists "documentation, resources, and other similar things" as where effort should go. — [What PureScript needs](https://discourse.purescript.org/t/what-purescript-needs/2042)
+- a-robu, 2020-08-23, beginner working through PureScript by Example: wanted "a nudge in the right direction" on ch. 4 exercises; ambiguous exercise wording (factorisations vs prime factorisation); confusing compiler messages such as "Cannot import type Just from module Data.Maybe"; wondered whether the language should be advertised mainly to people with Haskell experience. The suggested answer to one question was to read the source of `guard` via Pursuit. Fix: a PR (#207) for the exercise wording; hdgarrood agreed the import error should be improved. — [My experience as a PS beginner learning from the PureScript by Example book](https://discourse.purescript.org/t/my-experience-as-a-ps-beginner-learning-from-the-purescript-by-example-book/1667)
+- Book staleness (historical): an issue on the website repo said linking the book misleads beginners because its code is outdated, giving "an initially-frustrating learning experience"; Jordan's Reference noted the book was outdated for 0.11.x after 0.12's breaking changes. The book is now community-maintained at book.purescript.org (repo last pushed 2026-04-25, 43 open issues). — [purescript.github.io issue #133](https://github.com/purescript/purescript.github.io/issues/133), [Jordan's Reference: Other Important Info](https://jordanmartinez.github.io/purescript-jordans-reference-site/content/01-Getting-Started/06-Other-Important-Info.html), [GitHub API](https://api.github.com/repos/purescript-contrib/purescript-book)
+- Jordan's Reference itself says library documentation is "good in some areas and lacking in others", that web searches for docs/examples often return little (it recommends GitHub code search), and that some packages have not uploaded current docs to Pursuit (use `spago docs` locally). — [Jordan's Reference FAQ](https://jordanmartinez.github.io/purescript-jordans-reference-site/content/01-Getting-Started/03-FAQs-on-PureScript.html), [Other Important Info](https://jordanmartinez.github.io/purescript-jordans-reference-site/content/01-Getting-Started/06-Other-Important-Info.html)
+- The official documentation repo acknowledges some of its pages are outdated or stale (search-snippet level). — [purescript/documentation](https://github.com/purescript/documentation)
+- HN (snippet-level): "many of the libraries have little traditional documentation". — [HN 20111199](https://news.ycombinator.com/item?id=20111199)
+- JordanMartinez warned in 2020 that part of his own monad article was outdated — an example of community tutorials drifting. — [beginner thread](https://discourse.purescript.org/t/my-experience-as-a-ps-beginner-learning-from-the-purescript-by-example-book/1667)
+
+### Inferences
+- "Read the source on Pursuit" being the standard answer to a beginner question illustrates the type-signatures-as-documentation culture the complaints target.
+- Documentation burden falls on a few individuals (book maintainers, Jordan Martinez, cookbook contributors), which mirrors the library bus-factor problem.
+
+### Gaps
+- I found no primary source stating in so many words that Pursuit pages lack examples; it is implied by the above but not directly quoted.
+- Currency of Jordan's Reference and the Cookbook against compiler 0.15.x in 2026 not verified.
+
+## 6. Perceived comparison with TypeScript, Elm, ReScript, Gleam, GHCJS, Scala.js
+
+### Takeaway
+PureScript is seen as sitting between Elm (narrow, safe ports, beginner-friendly, one blessed architecture) and ReScript/TypeScript (cheap or zero-cost interop with npm): more interop freedom than Elm, but an explicit, hand-typed boundary that costs more than ReScript bindings and far more than TypeScript's reuse of `.d.ts` files.
+
+### Cited Findings
+- Hasura, 2020-03-18: Elm's limited interop "leaves Elm behind its competitors when it comes to JavaScript interop experience"; PureScript and ReasonML need an explicitly defined boundary; TypeScript won on gradual adoption and no new-language cost. — [Hasura blog](https://hasura.io/blog/why-we-chose-typescript-for-hasura-console)
+- natefaubion, 2019-08-31: BuckleScript (now ReScript) and ClojureScript are more forgiving for bindings because they do not assume purity. — [Wrapping JS libraries thread](https://discourse.purescript.org/t/wrapping-javascript-libraries-is-all-consuming/935)
+- Krycho, 2021-03-21: Elm "does a very good job of minimizing unnecessary complexity"; PureScript discloses it all up front. — [Krycho](https://v5.chriskrycho.com/journal/progressive-disclosure-of-complexity-and-typed-fp-languages/)
+- Elm's own guide defends ports as guaranteeing all packages are written in Elm; a ReScript forum post contrasts ReScript binding syntax ("specifically designed to allow seamless interop") with Elm's ports (search-snippet level). — [Elm guide: limits of interop](https://guide.elm-lang.org/interop/limits), [ReScript forum](https://forum.rescript-lang.org/t/learn-how-to-write-rescript-bindings-for-a-react-library/2249)
+- ntwilson, 2022-07-28: versus Haskell, PureScript's JS FFI is "much less intimidating" than Haskell's C FFI, but Haskell has far more backend libraries. — [How is PureScript doing?](https://discourse.purescript.org/t/how-is-purescript-doing-want-to-see-if-ml-family-is-doing-well/3096)
+- marioolofo, 2025-07-23, counter-view: prefers PureScript+React over TypeScript+React because TS users fall back on `any`/`unknown`. — [PSA thread](https://discourse.purescript.org/t/psa-stop-recommending-halogen-we-have-react/4920)
+- 2026 comparison article labels ecosystems: Elm "Small", PureScript "Smaller", ReScript "Growing, npm-compatible"; interop: PureScript "FFI per module, explicit", ReScript "Direct and zero-cost". Low-quality source, see section 3. — [pistack.xyz](https://www.pistack.xyz/posts/2026-09-12-elm-vs-purescript-vs-rescript-2026-comparison/)
+
+### Inferences
+- The purity assumption is the root of the interop gap versus ReScript/TypeScript: every foreign function must be classified as pure or `Effect` by hand, which is exactly what makes automatic `.d.ts` consumption "very dubious" in the core team's words.
+
+### Gaps
+- No sourced user comparisons found for Gleam (externals), GHCJS/GHC JS backend, or Scala.js (ScalablyTyped's automatic `.d.ts` conversion is the obvious contrast but I have no user quote tying it to PureScript).
+- No first-hand migration postmortems (PureScript to/from Elm, ReScript, TypeScript) were retrieved in this pass; Reddit and Lobsters were not searched successfully.

@@ -1,0 +1,52 @@
+# node v24.21.0 (v8 13.6.233.17-node.53) arm64, depth limit 2000
+
+Tree sum, balanced, 1,048,575 nodes, depth 20 (never spills)
+  plain recursion                                     5.6 ns/op      5.9 ms
+  depth as parameter                                  5.5 ns/op      5.7 ms
+  global depth counter                                6.2 ns/op      6.6 ms
+  twin only: closures                                39.9 ns/op     41.8 ms
+  twin only: frame records                           23.4 ns/op     24.5 ms
+  twin only: flat stack                              15.8 ns/op     16.6 ms
+  reference: hand-written loop                        4.2 ns/op      4.4 ms
+
+Tree map, balanced, 1,048,575 nodes, depth 20 (allocates a new tree)
+  plain recursion                                    20.8 ns/op     21.8 ms
+  depth as parameter                                 13.8 ns/op     14.5 ms
+  global depth counter                               13.2 ns/op     13.8 ms
+  twin only: closures                                67.6 ns/op     70.9 ms
+  twin only: frame records                           38.2 ns/op     40.1 ms
+  twin only: flat stack                              24.9 ns/op     26.1 ms
+
+fib(30), 2,692,537 calls, depth 30 (never spills)
+  plain recursion                                     2.1 ns/op      5.7 ms
+  depth as parameter                                  2.4 ns/op      6.3 ms
+  global depth counter                                2.5 ns/op      6.6 ms
+  twin only: closures                                19.9 ns/op     53.6 ms
+  twin only: frame records                           12.7 ns/op     34.2 ms
+  twin only: flat stack                               8.5 ns/op     22.8 ms
+
+foldr over a 1,000-element list, 1,000 times (never spills)
+  plain recursion                                     9.2 ns/op      9.2 ms
+  depth as parameter                                  9.0 ns/op      9.0 ms
+  global depth counter                                9.4 ns/op      9.4 ms
+  twin only: closures                                20.9 ns/op     20.9 ms
+  twin only: frame records                           15.8 ns/op     15.8 ms
+  twin only: flat stack                               7.6 ns/op      7.6 ms
+  restart on overflow                                 8.9 ns/op      8.9 ms
+  reference: reverse then fold left                   4.7 ns/op      4.7 ms
+
+foldr over a 1,000,000-element list (spills past the limit)
+  plain recursion                                     fails: RangeError
+  depth parameter, then closure twin                 47.4 ns/op     47.4 ms
+  depth parameter, then frame-record twin            23.3 ns/op     23.3 ms
+  depth parameter, then flat-stack twin               9.2 ns/op      9.2 ms
+  restart on overflow, flat-stack twin                9.8 ns/op      9.8 ms
+  reference: reverse then fold left                  12.4 ns/op     12.4 ms
+
+Tree sum, right-leaning chain, depth 1,000,000 (spills past the limit)
+  plain recursion                                     fails: RangeError
+  depth parameter, then closure twin                 99.1 ns/op     99.1 ms
+  depth parameter, then frame-record twin            22.9 ns/op     22.9 ms
+  depth parameter, then flat-stack twin              10.8 ns/op     10.8 ms
+  restart on overflow, flat-stack twin               11.5 ns/op     11.5 ms
+  reference: hand-written loop                        3.1 ns/op      3.1 ms

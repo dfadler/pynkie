@@ -16,7 +16,7 @@ Pynkie has its own type system, designed for inference and only resembling TypeS
 - Absence is an explicit optional type. Its name is decided in [Syntax feel: the same programs in candidate syntaxes](https://github.com/dfadler/pynkie/issues/10).
 - A type has one instance per type class across the whole program, defined beside the type or the class. Different behaviour needs a wrapper type.
 - Type classes may take several type parameters, with functional dependencies to keep inference working.
-- The compiler derives instances on request for equality, ordering, printing and mapping.
+- Deriving is a mechanism, not a fixed list: the compiler exposes a generic description of any type, and a library can derive instances of its own type class from it. Equality, ordering, printing and mapping are built in; JSON encoding and decoding, matching fields by name, is the first use outside them (amended with ADR 0005).
 - The sequencing syntax works for any type with the right type class, not only `Effect`.
 - The costs of this design are answered by requirements, not by removing features:
   - Error messages are a design requirement with their own test corpus, and never mention kinds the user did not write.

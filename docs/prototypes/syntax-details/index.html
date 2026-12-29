@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pynkie syntax details: option sheets</title>
+<style>
+:root{color-scheme:light dark;--bg:#fbfaf8;--fg:#1d1c1a;--mute:#5d5a55;--line:#d9d5cd;--code:#f1eee8;--s:#b4326b;--h:#2b5fa8;--link:#1f55a5}
+@media (prefers-color-scheme:dark){:root{--bg:#161718;--fg:#e6e3de;--mute:#a09c95;--line:#3a3b3d;--code:#212325;--s:#f08bb8;--h:#8db6f2;--link:#8db6f2}}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:2rem 1.25rem 4rem;max-width:76rem;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+h1{font-size:1.9rem;line-height:1.2;margin:0 0 1rem}
+h2{font-size:1.45rem;margin:3rem 0 .75rem;padding-top:1rem;border-top:1px solid var(--line)}
+h3{font-size:1.15rem;margin:2rem 0 .5rem}
+p,ul,ol{max-width:54rem}
+li{margin:.25rem 0}
+a{color:var(--link)}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.86em}
+:not(pre)>code{background:var(--code);padding:.08em .3em;border-radius:3px}
+pre{margin:0;padding:.8rem 1rem;background:var(--code);overflow-x:auto;line-height:1.45;tab-size:2}
+pre.solo{margin:1rem 0;border:1px solid var(--line);border-radius:6px;max-width:54rem}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr));gap:1rem;margin:1rem 0}
+figure{margin:0;border:1px solid var(--line);border-radius:6px;overflow:hidden;min-width:0;display:flex;flex-direction:column}
+figure pre{flex:1}
+figcaption{padding:.3rem 1rem;font-size:.78rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;border-bottom:1px solid var(--line)}
+figure.s{border-top:3px solid var(--s)} figure.s figcaption{color:var(--s)}
+figure.h{border-top:3px solid var(--h)} figure.h figcaption{color:var(--h)}
+.tw{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;font-size:.92rem;width:100%}
+th,td{border:1px solid var(--line);padding:.45rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--code)}
+nav ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:.35rem .5rem;max-width:none}
+nav li{margin:0}
+nav a{display:block;padding:.2rem .6rem;border:1px solid var(--line);border-radius:999px;text-decoration:none;font-size:.85rem}
+</style>
+</head>
+<body>
+<h1 id="syntax-details-option-sheets-for-the-two-syntaxes">Syntax details: option sheets for the two syntaxes</h1>
+<nav><ul><li><a href="#how-to-read-this">How to read this</a></li><li><a href="#1-names-and-file-extensions">1. Names and file extensions</a></li><li><a href="#2-sequencing-in-the-starter-syntax">2. Sequencing in the starter syntax</a></li><li><a href="#3-the-optional-type-s-name">3. The optional type's name</a></li><li><a href="#4-user-defined-operators">4. User-defined operators</a></li><li><a href="#5-record-update-and-nested-update">5. Record update and nested update</a></li><li><a href="#6-list-and-tuple-literals-and-a-call-site-type-argument">6. List and tuple literals, and a call-site type argument</a></li><li><a href="#7-the-parameter-order-of-effect">7. The parameter order of <code>Effect</code></a></li><li><a href="#8-round-tripping">8. Round-tripping</a></li><li><a href="#9-spelling-of-provide-and-handle-depends-on-issue-19">9. Spelling of <code>provide</code> and <code>handle</code> (depends on issue 19)</a></li><li><a href="#sources">Sources</a></li><li><a href="#summary">Summary</a></li><li><a href="#found-while-preparing-outside-the-eight-decisions">Found while preparing, outside the eight decisions</a></li></ul></nav>
+<p><strong>Throwaway design prototype</strong> for <a href="https://github.com/dfadler/pynkie/issues/22">Syntax details: names, sequencing, operators and literals in the two syntaxes</a>. No compiler exists; nothing here has been parsed or type-checked. It is syntax on paper, so each open spelling can be judged with both syntaxes side by side.</p>
+<p>Decisions 1 to 8 are the ticket's. Decision 9 was added on request and is conditional on another open ticket.</p>
+<p>No winner is picked. Each option says what it optimises, what it costs, where a parser would trip, and whether the formatter can convert it between the two syntaxes without loss (<a href="../../adr/0004-two-surface-syntaxes-no-significant-whitespace.md">ADR 0004</a> requires that it can).</p>
+<p>The same content as <a href="README.md">README.md</a>, with the two syntaxes side by side.</p>
+<h2 id="how-to-read-this">How to read this</h2>
+<ul><li><strong>Starter</strong> is the working label for ADR 0004's starter syntax (the earlier prototype's "Middle"). <strong>Haskell-leaning</strong> is the other (that prototype's "Far", rewritten here with braces and <code>;</code> because layout is ruled out). The real names are decision 1.</li><li>Every comparison to another language is marked <strong>checked</strong> (with a link to the page that was read) or <strong>from memory</strong> (not verified).</li><li>Type-class names (<code>Monad</code>, <code>Add</code>), library functions and module names are placeholders.</li></ul>
+<h3 id="assumptions-this-sheet-had-to-make">Assumptions this sheet had to make</h3>
+<p>These are not among the eight decisions, but every code sample depends on them. Each is a reading of the ADRs, stated so it can be overruled.</p>
+<div class="tw"><table><thead><tr><th>#</th><th>Assumption</th><th>Why</th><th>If overruled</th></tr></thead><tbody><tr><td>A1</td><td><code>;</code> separates items inside braces in both syntaxes. Haskell-leaning also ends each top-level declaration with <code>;</code>. Starter top-level declarations all begin with a keyword (<code>fn</code>, <code>let</code>, <code>type</code>, <code>class</code>, <code>instance</code>, <code>infix</code>) and need none.</td><td>ADR 0004: whitespace is never significant. The earlier prototype's Middle ended lines with a newline, which that rule excludes. Juxtaposition (<code>f x</code>) makes a separator unavoidable in Haskell-leaning.</td><td>Starter could drop <code>;</code> only with a grammar where no expression can start with <code>(</code>, <code>[</code>, <code>-</code> or <code>&lt;</code> after another expression; decisions 2, 4 and 6 all add such starts.</td></tr><tr><td>A2</td><td>A function has one parameter order, fixed by its declaration, and both syntaxes show it. Library samples take the data last, as the earlier Far did. Starter pipelines mark the piped position with <code>_</code>.</td><td>One language, one standard library. The earlier prototype wrote <code>List.map(_, f)</code> in Middle and <code>List.map f xs</code> in Far, which cannot both be the same function.</td><td>See decision 8, rule G2, for the other ways to settle it.</td></tr><tr><td>A3</td><td>Outside decision 3 the optional type is written <code>Maybe</code>; outside decision 7 no <code>Effect</code> type is written out.</td><td>Keeps each sheet about one decision.</td><td>Nothing else changes.</td></tr></tbody></table></div>
+<h3 id="baseline-the-same-small-program-in-both">Baseline: the same small program in both</h3>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>type Shape {
+  Circle(radius: Float);
+  Rect(width: Float, height: Float);
+}
+
+fn area(shape: Shape): Float =
+  match shape {
+    Circle(r) -&gt; Float.pi * r * r;
+    Rect(w, h) -&gt; w * h;
+  }
+
+fn total(shapes: List&lt;Shape&gt;): Float =
+  shapes |&gt; List.map(area, _) |&gt; List.sum</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>type Shape
+  = Circle Float
+  | Rect Float Float;
+
+area : Shape -&gt; Float;
+area shape =
+  case shape of {
+    Circle r -&gt; Float.pi * r * r;
+    Rect w h -&gt; w * h;
+  };
+
+total : List Shape -&gt; Float;
+total shapes =
+  shapes |&gt; List.map area |&gt; List.sum;</code></pre></figure></div>
+<h2 id="1-names-and-file-extensions">1. Names and file extensions</h2>
+<p>ADR 0004 says the syntax is "chosen per file by extension". Two things are open: what the syntaxes are called, and what the files end in. The two axes combine freely.</p>
+<h3 id="what-was-checked">What was checked</h3>
+<p>Each candidate was looked up in <a href="https://github.com/github-linguist/linguist/blob/main/lib/linguist/languages.yml">GitHub Linguist's <code>languages.yml</code></a> (the list GitHub and many editors use), and the two floated ones also in two extension databases. Linguist has no entry for <code>.pnk</code>, <code>.pynk</code>, <code>.pyn</code>, <code>.pk</code>, <code>.pink</code>, <code>.pie</code>, <code>.pnkh</code>, <code>.pnks</code>, <code>.pnkt</code>, <code>.pnkc</code> or <code>.pynkie</code>.</p>
+<div class="tw"><table><thead><tr><th>Extension</th><th>Clash found</th><th>Source (checked unless noted)</th></tr></thead><tbody><tr><td><code>.pnk</code></td><td>No language or tool found. One database lists it as unrecognised; another has no entry. A third site (seen only in a search result; the page refused the fetch) lists "PN-editor Petri Net Key Data". One keystroke from <code>.png</code>.</td><td><a href="https://www.file-extensions.org/extension/pnk">file-extensions.org</a>, <a href="https://fileinfo.com/extension/pnk">fileinfo.com</a>, <a href="https://www.filesuffix.com/en/extension/pnk">filesuffix.com</a></td></tr><tr><td><code>.pynk</code></td><td>No extension entry anywhere checked. The name <code>pynk</code> is taken on PyPI by a Python binding for the nuklear GUI library, and the <code>py</code> prefix reads as Python (<code>.pyc</code>, <code>.pyi</code>, <code>.pyx</code>).</td><td><a href="https://fileinfo.com/extension/pynk">fileinfo.com</a>, <a href="https://pypi.org/project/pynk/">PyPI: pynk</a> (search result)</td></tr><tr><td><code>.pk</code></td><td><strong>Clash.</strong> GNU poke uses <code>.pk</code> for Poke programs; TeX uses PK for packed bitmap fonts.</td><td><a href="https://www.jemarch.net/poke-4.0-manual/html_node/Pickles.html">GNU poke manual</a>, <a href="https://texfaq.org/FAQ-pk">TeX FAQ</a></td></tr><tr><td><code>.pks</code>, <code>.pkb</code></td><td><strong>Clash.</strong> PL/SQL package specification and body.</td><td><a href="https://github.com/github-linguist/linguist/blob/main/lib/linguist/languages.yml">Linguist</a> (PLSQL)</td></tr><tr><td><code>.pkl</code></td><td><strong>Clash.</strong> Python pickle files, and the Pkl configuration language.</td><td><a href="https://github.com/github-linguist/linguist/blob/main/lib/linguist/languages.yml">Linguist</a> (Pickle, Pkl)</td></tr><tr><td><code>.pie</code></td><td><strong>Clash.</strong> ProtoPie and GlovePIE files; also the name of the language in <em>The Little Typer</em>.</td><td><a href="https://fileinfo.com/extension/pie">fileinfo.com</a>, <a href="https://docs.racket-lang.org/pie/index.html">Pie reference</a> (both from search results, not fetched)</td></tr><tr><td><code>.pink</code></td><td>No extension entry found, but several languages are already named Pink.</td><td><a href="https://github.com/pink-lang/pink">pink-lang</a> (search result)</td></tr><tr><td><code>.pnkh</code>, <code>.pnks</code>, <code>.pnkt</code>, <code>.pnkc</code>, <code>.pynkie</code></td><td>None in Linguist. Not searched further.</td><td><a href="https://github.com/github-linguist/linguist/blob/main/lib/linguist/languages.yml">Linguist</a></td></tr></tbody></table></div>
+<h3 id="options-for-the-extensions">Options for the extensions</h3>
+<p><strong>Option 1A: the two floated extensions, one each.</strong> <code>.pnk</code> and <code>.pynk</code>.</p>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>src/
+  Main.pnk
+  Geometry.pnk</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>src/
+  Main.pynk
+  Geometry.pynk</code></pre></figure></div>
+<ul><li>Optimises: no new invention; both are free of clashes.</li><li>Costs: they differ by one letter, so they are easy to mistype and neither says which syntax it is. <code>*.p*nk</code> is the only glob that covers both.</li><li>Hazard: a module <code>Geometry</code> could exist as both <code>Geometry.pnk</code> and <code>Geometry.pynk</code>; the compiler needs a rule (an error).</li></ul>
+<p><strong>Option 1B: one stem, one suffix letter per syntax.</strong> <code>.pnks</code> and <code>.pnkh</code> (or <code>.pnkt</code> and <code>.pnkh</code> if named by lineage).</p>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>src/
+  Main.pnks
+  Geometry.pnks</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>src/
+  Main.pnkh
+  Geometry.pnkh</code></pre></figure></div>
+<ul><li>Optimises: symmetry (neither syntax is "the" Pynkie extension), and <code>*.pnk?</code> covers both.</li><li>Costs: the suffix letter has to track the names chosen below; four-letter extensions that look alike in a file list.</li><li>Hazard: <code>.pnks</code> is one letter from PL/SQL's <code>.pks</code>.</li></ul>
+<p><strong>Option 1C: one extension, the syntax in a second dot.</strong> <code>.s.pnk</code> and <code>.h.pnk</code>, in the manner of TypeScript's <code>.d.ts</code> (from memory).</p>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>src/
+  Main.s.pnk
+  Geometry.s.pnk</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>src/
+  Main.h.pnk
+  Geometry.h.pnk</code></pre></figure></div>
+<ul><li>Optimises: one language to every tool that keys on the last extension (language statistics, search filters, bundler loaders), which matches "one language, two views".</li><li>Costs: editors must pick a grammar from a two-part suffix; support varies by editor (from memory). Module names must not contain dots.</li><li>Hazard: a bare <code>Main.pnk</code> is then meaningless or needs a default, which would make one syntax primary.</li></ul>
+<p><strong>Option 1D: plain for one, marked for the other.</strong> <code>.pnk</code> for Starter and <code>.pnkh</code> for Haskell-leaning.</p>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>src/
+  Main.pnk
+  Geometry.pnk</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>src/
+  Main.pnkh
+  Geometry.pnkh</code></pre></figure></div>
+<ul><li>Optimises: the shortest extension goes to the syntax newcomers meet first.</li><li>Costs: it makes Starter the default and the other a variant, which sits badly with ADR 0004's "neither is a subset".</li></ul>
+<h3 id="options-for-the-names">Options for the names</h3>
+<div class="tw"><table><thead><tr><th>Option</th><th>Starter is called</th><th>Haskell-leaning is called</th><th>Optimises</th><th>Costs</th></tr></thead><tbody><tr><td>1N-a, by audience</td><td>Starter</td><td>Full, or Advanced</td><td>Tells a newcomer where to begin.</td><td>Implies a subset and a graduation, which ADR 0004 denies. A team that stays in it writes "starter" code forever.</td></tr><tr><td>1N-b, by lineage</td><td>TS-style</td><td>Haskell-style (or ML-style)</td><td>Honest about what each looks like.</td><td>Ties the names to other languages; the glossary already steers away from "TypeScript-based".</td></tr><tr><td>1N-c, by a visible trait</td><td>Call syntax (<code>f(a, b)</code>)</td><td>Curry syntax (<code>f a b</code>)</td><td>Self-describing, no rank, nothing borrowed.</td><td>Both begin with C, so they cannot abbreviate to one letter. "Paren" and "Curry" would.</td></tr><tr><td>1N-d, invented pair</td><td>A brand name</td><td>A brand name</td><td>Memorable, no rank, room for a mascot.</td><td>Carries no information; both must be learned.</td></tr></tbody></table></div>
+<p>Round trip: file names are outside the tree, so every option is lossless. The formatter needs one rule: converting a file changes its extension and nothing else in its name.</p>
+<h2 id="2-sequencing-in-the-starter-syntax">2. Sequencing in the starter syntax</h2>
+<p>Haskell-leaning is fixed by ADR 0004: <code>x &lt;- e</code> inside <code>do { }</code>, with <code>pure</code> for a plain final value. The open question is what Starter writes. The earlier prototype used a postfix <code>?</code>, which the ticket calls easy to miss and awkward in pipelines.</p>
+<p>Each option below is shown twice: a step fed by a <strong>pipeline</strong> (<code>path</code>), and a step <strong>nested</strong> inside another expression (<code>managerId</code> inside the <code>Map.get</code> call). The Haskell-leaning column is what the formatter would have to print for the same tree.</p>
+<p>A sub-question runs through all four: <strong>does a nested step exist at all?</strong> Haskell-leaning has no nested form today. If Starter has one, lossless conversion needs one of:</p>
+<ul><li><strong>N1.</strong> Haskell-leaning gains an inline step, written <code>(&lt;- e)</code> here, after Lean 4's nested actions (from memory). Idris 2 has the same idea as <code>!expr</code> (<a href="https://idris2.readthedocs.io/en/latest/tutorial/interfaces.html">checked</a>).</li><li><strong>N2.</strong> Neither syntax has one; every step gets a name.</li><li><strong>N3.</strong> The formatter invents a name going one way and keeps a marker to fold it back. This is the only lossy-by-default route.</li></ul>
+<h3 id="option-2a-postfix">Option 2A: postfix <code>?</code></h3>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>let main = do {
+  let args = Process.args?;
+  let path =
+    (List.head(args) |&gt; Effect.fromMaybe(MissingArg, _))?;
+  let count = countLines(path)?;
+  Console.log(&quot;${path}: ${count} lines&quot;)?
+}
+
+fn managerName(users, id) = do {
+  let user = Map.get(id, users)?;
+  let manager = Map.get(user.managerId?, users)?;
+  manager.name
+}</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>main = do {
+  args &lt;- Process.args;
+  path &lt;- List.head args |&gt; Effect.fromMaybe MissingArg;
+  count &lt;- countLines path;
+  Console.log &quot;${path}: ${count} lines&quot;;
+};
+
+managerName users id = do {
+  user &lt;- Map.get id users;
+  manager &lt;- Map.get (&lt;- user.managerId) users;  -- needs N1
+  pure manager.name;
+};</code></pre></figure></div>
+<ul><li>Optimises: the least ink, and steps compose inside any expression. Close to Rust's <code>?</code> (<a href="https://doc.rust-lang.org/reference/expressions/operator-expr.html">checked</a>), widened from early return to any type with the sequencing type class.</li><li>Costs: easy to miss at the end of a long line. In TypeScript <code>?</code> means optional or ternary (from memory). A step run only for its effect still needs <code>?</code>; without it the block silently builds an unused value, so a warning is required.</li><li>Pipeline: <code>?</code> binds tighter than <code>|&gt;</code>, so <code>a |&gt; f(_)?</code> applies <code>?</code> to the last stage alone. The whole pipeline needs parentheses, as <code>path</code> shows.</li><li>Parsing hazards: <code>?</code> must be kept out of operator names (decision 4), or <code>x ?- 1</code> and <code>x? - 1</code> differ by a space. Evaluation order of several <code>?</code> in one expression must be defined (left to right). Which <code>do</code> a <code>?</code> inside a lambda belongs to needs a rule. A <code>?</code> inside one branch of a conditional must not be hoisted above the condition.</li></ul>
+<h3 id="option-2b-a-prefix-keyword-yield-shown">Option 2B: a prefix keyword (<code>yield</code> shown)</h3>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>let main = do {
+  let args = yield Process.args;
+  let path =
+    yield List.head(args) |&gt; Effect.fromMaybe(MissingArg, _);
+  let count = yield countLines(path);
+  yield Console.log(&quot;${path}: ${count} lines&quot;)
+}
+
+fn managerName(users, id) = do {
+  let user = yield Map.get(id, users);
+  let manager = Map.get(yield user.managerId, users);
+  manager.name
+}</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>main = do {
+  args &lt;- Process.args;
+  path &lt;- List.head args |&gt; Effect.fromMaybe MissingArg;
+  count &lt;- countLines path;
+  Console.log &quot;${path}: ${count} lines&quot;;
+};
+
+managerName users id = do {
+  user &lt;- Map.get id users;
+  manager &lt;- Map.get (&lt;- user.managerId) users;  -- needs N1
+  pure manager.name;
+};</code></pre></figure></div>
+<ul><li>Optimises: visibility. The step is announced before the expression, where the eye starts. Effect-TS users already write <code>yield*</code> in generator code (from memory), and <code>await</code> is the same shape.</li><li>Costs: the longest spelling. <code>yield</code> suggests generators and resuming, which is not what happens; ADR 0005 says sequencing does not compile to generators. Other keywords carry other baggage: <code>await</code> suggests async only, <code>try</code> suggests exceptions, <code>use</code> and <code>bind</code> are neutral but unfamiliar.</li><li>Pipeline: reads well if the keyword binds looser than <code>|&gt;</code>, so <code>yield a |&gt; f(_)</code> takes the whole pipeline.</li><li>Parsing hazards: that same loose binding makes nesting need parentheses in operator position: <code>(yield a) + (yield b)</code>. Inside call arguments (as above) the comma ends it. The keyword becomes reserved in both syntaxes, since a name legal in one file must be legal in the other.</li></ul>
+<h3 id="option-2c-the-arrow-as-in-haskell-leaning">Option 2C: the arrow, as in Haskell-leaning</h3>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>let main = do {
+  args &lt;- Process.args;
+  path &lt;- List.head(args) |&gt; Effect.fromMaybe(MissingArg, _);
+  count &lt;- countLines(path);
+  Console.log(&quot;${path}: ${count} lines&quot;)
+}
+
+fn managerName(users, id) = do {
+  user &lt;- Map.get(id, users);
+  managerId &lt;- user.managerId;
+  manager &lt;- Map.get(managerId, users);
+  pure(manager.name)
+}</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>main = do {
+  args &lt;- Process.args;
+  path &lt;- List.head args |&gt; Effect.fromMaybe MissingArg;
+  count &lt;- countLines path;
+  Console.log &quot;${path}: ${count} lines&quot;;
+};
+
+managerName users id = do {
+  user &lt;- Map.get id users;
+  managerId &lt;- user.managerId;
+  manager &lt;- Map.get managerId users;
+  pure manager.name;
+};</code></pre></figure></div>
+<ul><li>Optimises: one sequencing form across both syntaxes. A <code>do</code> block converts line for line, and learning it in Starter is learning it for good. The form Haskell and PureScript use (from memory).</li><li>Costs: no nested step unless N1 is adopted in both (<code>Map.get((&lt;- user.managerId), users)</code>). The block then holds two kinds of line (<code>let x = e</code> and <code>x &lt;- e</code>) that differ by one token. The last line is a step, so a plain final value needs <code>pure(...)</code>, a word the <code>?</code> form avoided.</li><li>Pipeline: no problem; the arrow takes everything to its right.</li><li>Parsing hazards: <code>x &lt;- e</code> against <code>x &lt; -e</code>. Whitespace cannot decide it (ADR 0004), so <code>&lt;-</code> is always the arrow and a negative right operand of <code>&lt;</code> needs parentheses. Haskell-leaning has the same hazard already. A pattern on the left (<code>(a, b) &lt;- e</code>) looks like an expression until the arrow.</li></ul>
+<h3 id="option-2d-a-let-bang-form">Option 2D: a <code>let</code>-bang form</h3>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>let main = do {
+  let! args = Process.args;
+  let! path =
+    List.head(args) |&gt; Effect.fromMaybe(MissingArg, _);
+  let! count = countLines(path);
+  do! Console.log(&quot;${path}: ${count} lines&quot;)
+}
+
+fn managerName(users, id) = do {
+  let! user = Map.get(id, users);
+  let! managerId = user.managerId;
+  let! manager = Map.get(managerId, users);
+  manager.name
+}</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>main = do {
+  args &lt;- Process.args;
+  path &lt;- List.head args |&gt; Effect.fromMaybe MissingArg;
+  count &lt;- countLines path;
+  Console.log &quot;${path}: ${count} lines&quot;;
+};
+
+managerName users id = do {
+  user &lt;- Map.get id users;
+  managerId &lt;- user.managerId;
+  manager &lt;- Map.get managerId users;
+  pure manager.name;
+};</code></pre></figure></div>
+<ul><li>Optimises: every line still starts with <code>let</code>, so a block reads as bindings, with the mark at the start of the line where it is hard to miss. F# computation expressions use <code>let!</code> and <code>do!</code> (<a href="https://learn.microsoft.com/en-us/dotnet/fsharp/language-reference/computation-expressions">checked</a>); OCaml's <code>let*</code> is the same idea through user-defined binding operators (<a href="https://ocaml.org/manual/5.2/bindingops.html">checked</a>).</li><li>Costs: statement-only, so no nested step (N2 by construction). A step run for its effect needs its own form: <code>do!</code> inside <code>do { }</code> reads doubled; <code>let! _ = e</code> is the alternative.</li><li>Pipeline: no problem; the binding takes the whole right-hand side.</li><li>Parsing hazards: <code>let!</code> must be one token, or <code>let !x</code> collides with any future prefix <code>!</code>. If <code>!</code> is ever an operator character (decision 4), <code>let!</code> has to be carved out of it.</li></ul>
+<h3 id="what-differs-between-2a-to-2d">What differs between 2A to 2D</h3>
+<div class="tw"><table><thead><tr><th></th><th>2A <code>?</code></th><th>2B keyword</th><th>2C arrow</th><th>2D <code>let!</code></th></tr></thead><tbody><tr><td>Mark sits</td><td>End of the step</td><td>Start of the step</td><td>Between name and step</td><td>Start of the line</td></tr><tr><td>Whole pipeline as a step</td><td>Needs parentheses</td><td>Natural</td><td>Natural</td><td>Natural</td></tr><tr><td>Nested step</td><td>Natural</td><td>Natural in arguments, parentheses elsewhere</td><td>Only with <code>(&lt;- e)</code></td><td>None</td></tr><tr><td>Step for its effect only</td><td><code>e?</code></td><td><code>yield e</code></td><td><code>e</code></td><td><code>do! e</code></td></tr><tr><td>Plain final value</td><td>Last expression</td><td>Last expression</td><td><code>pure(e)</code></td><td>Last expression</td></tr><tr><td>Same as Haskell-leaning</td><td>No</td><td>No</td><td>Yes</td><td>No</td></tr></tbody></table></div>
+<h2 id="3-the-optional-type-s-name">3. The optional type's name</h2>
+<p>One type, two candidate names. This is a library name, not grammar, so both syntaxes spell it the same way apart from application.</p>
+<h3 id="option-3a-option-with-some-and-none">Option 3A: <code>Option</code>, with <code>Some</code> and <code>None</code></h3>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>type User = { name: String, managerId: Option&lt;Int&gt; }
+
+fn label(m: Option&lt;String&gt;): String =
+  match m {
+    Some(name) -&gt; name;
+    None -&gt; &quot;nobody&quot;;
+  }
+
+let first = List.head(users) |&gt; Option.withDefault(guest, _)</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>type alias User = { name : String, managerId : Option Int };
+
+label : Option String -&gt; String;
+label m =
+  case m of {
+    Some name -&gt; name;
+    None -&gt; &quot;nobody&quot;;
+  };
+
+first = List.head users |&gt; Option.withDefault guest;</code></pre></figure></div>
+<ul><li>Optimises: familiarity for the TypeScript audience. Rust, Scala, OCaml, fp-ts and Effect-TS use this name (from memory).</li><li>Costs: <code>None</code> sits close to <code>Never</code> and to a TypeScript developer's <code>null</code>/<code>undefined</code> instincts. It is the name the Haskell-leaning reader does not expect.</li></ul>
+<h3 id="option-3b-maybe-with-just-and-nothing">Option 3B: <code>Maybe</code>, with <code>Just</code> and <code>Nothing</code></h3>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>type User = { name: String, managerId: Maybe&lt;Int&gt; }
+
+fn label(m: Maybe&lt;String&gt;): String =
+  match m {
+    Just(name) -&gt; name;
+    Nothing -&gt; &quot;nobody&quot;;
+  }
+
+let first = List.head(users) |&gt; Maybe.withDefault(guest, _)</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>type alias User = { name : String, managerId : Maybe Int };
+
+label : Maybe String -&gt; String;
+label m =
+  case m of {
+    Just name -&gt; name;
+    Nothing -&gt; &quot;nobody&quot;;
+  };
+
+first = List.head users |&gt; Maybe.withDefault guest;</code></pre></figure></div>
+<ul><li>Optimises: the type reads as English in a field (<code>managerId: Maybe&lt;Int&gt;</code>), and it is the name in Haskell, Elm and PureScript (from memory), whose documentation Pynkie's style draws on. Both candidates chosen in ADR 0004 already used it.</li><li>Costs: <code>Just</code> means nothing to a newcomer until explained.</li></ul>
+<h3 id="option-3c-a-name-per-syntax">Option 3C: a name per syntax</h3>
+<p><code>Option</code>/<code>Some</code>/<code>None</code> in Starter files and <code>Maybe</code>/<code>Just</code>/<code>Nothing</code> in Haskell-leaning files, mapped by the formatter.</p>
+<ul><li>Optimises: each reader sees the name their background expects.</li><li>Costs: one type with two names. Search, error messages and documentation fork, and it invites the same treatment for every other name.</li></ul>
+<h3 id="notes-for-all-three">Notes for all three</h3>
+<ul><li>The case names leave the language. ADR 0005 exports sum types to JavaScript as discriminated unions with <code>.d.ts</code> types, so <code>Some</code> or <code>Just</code> is what a TypeScript caller will see and match on. Under 3C the compiler must pick one for output.</li><li>Parsing hazards: none. They are ordinary identifiers in every option.</li></ul>
+<h2 id="4-user-defined-operators">4. User-defined operators</h2>
+<p>Whatever is chosen, both syntaxes must be able to write it. The examples use a two-dimensional vector with <code>add</code> and <code>scale</code>.</p>
+<h3 id="option-4a-user-defined-operators-in-both-syntaxes">Option 4A: user-defined operators in both syntaxes</h3>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>fn add(a: Vec, b: Vec): Vec = Vec(a.x + b.x, a.y + b.y)
+fn scale(k: Float, v: Vec): Vec = Vec(k * v.x, k * v.y)
+
+infix left 6 &lt;+&gt; = add
+infix left 7 *^ = scale
+
+fn centroid(a: Vec, b: Vec, c: Vec): Vec =
+  (1 / 3) *^ (a &lt;+&gt; b &lt;+&gt; c)
+
+// A section, and the operator as a plain function.
+let moved = List.map(_ &lt;+&gt; offset, points)
+let sum = List.fold((&lt;+&gt;), zero, points)</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>add : Vec -&gt; Vec -&gt; Vec;
+add (Vec ax ay) (Vec bx by) = Vec (ax + bx) (ay + by);
+scale : Float -&gt; Vec -&gt; Vec;
+scale k (Vec x y) = Vec (k * x) (k * y);
+
+infixl 6 &lt;+&gt; = add;
+infixl 7 *^ = scale;
+
+centroid : Vec -&gt; Vec -&gt; Vec -&gt; Vec;
+centroid a b c = (1 / 3) *^ (a &lt;+&gt; b &lt;+&gt; c);
+
+-- A section, and the operator as a plain function.
+moved = List.map (&lt;+&gt; offset) points;
+sum = List.fold (&lt;+&gt;) zero points;</code></pre></figure></div>
+<ul><li>Optimises: the Haskell style ADR 0003 asks for. Parser, lens and algebra libraries read as their authors intend.</li><li>Costs: readers meet symbols they cannot pronounce or search for. Elm removed user-defined operators in 0.19 for this reason (<a href="https://github.com/elm/compiler/blob/master/docs/upgrade-instructions/0.19.0.md">checked</a>).</li><li>The declarations above define an operator only as an alias of a named function, as PureScript does (<a href="https://github.com/purescript/documentation/blob/master/language/Syntax.md">checked</a>). That gives every operator a name for error messages, documentation, search, and for the JavaScript export, which ADR 0005 says is an ordinary function and so needs a legal JavaScript name.</li></ul>
+<p><strong>How <code>&lt;+&gt;</code> avoids <code>&lt;T&gt;</code> in Starter.</strong> The collision has three parts, each with a rule:</p>
+<pre class="solo"><code>let p: Parser&lt;List&lt;Int&gt;&gt;= q     // 1. type position: `&gt;&gt;=` must be `&gt;`, `&gt;`, `=`
+let v = a &lt;+&gt; (b)               // 2. expression: `&lt;+&gt;` is one operator token
+let n = max&lt;Int&gt;(a, b)          // 3. expression: a call-site type argument</code></pre>
+<ol><li><strong>Types and expressions are lexed differently.</strong> A type position is always announced by what precedes it (<code>:</code>, <code>type</code>, <code>class</code>, <code>instance</code>, <code>where</code>, the name after <code>fn</code>). There the parser takes <code>&lt;</code>, <code>&gt;</code> and <code>,</code> one character at a time; operators do not exist in types. Rust, Java and C++ split <code>&gt;&gt;</code> this way (from memory).</li><li><strong>In expressions, an operator is the longest run of operator characters.</strong> <code>&lt;+&gt;</code>, <code>&lt;|&gt;</code>, <code>&gt;&gt;=</code> are single tokens and never open a type argument list, because no type starts with <code>+</code> or <code>|</code>.</li><li><strong>The call-site type argument is the only <code>&lt;T&gt;</code> inside an expression,</strong> and decision 6 decides its form. If it stays <code>f&lt;T&gt;(x)</code>, the rule is TypeScript's: read <code>&lt;</code> ... <code>&gt;</code> as type arguments only when the contents parse as types and <code>(</code> follows (from memory). If it becomes <code>f::&lt;T&gt;(x)</code> or <code>f(@T, x)</code>, part 3 disappears.</li></ol>
+<p>Further rules this option needs in both syntaxes:</p>
+<ul><li>Reserved, never operator characters or names: <code>=</code>, <code>-&gt;</code>, <code>&lt;-</code>, <code>|</code>, <code>..</code>, <code>.</code>, <code>:</code>, <code>_</code>, <code>@</code>, <code>\</code>, and <code>?</code> if decision 2 picks it.</li><li>Precedence comes from declarations that may be in another file, so the parser keeps a chain like <code>a &lt;+&gt; b *^ c</code> flat and the compiler resolves it after imports. The formatter never needs to: it keeps chains and parentheses as written.</li><li>Starter needs spellings for sections and for an operator as a value. <code>_ &lt;+&gt; b</code>, <code>a &lt;+&gt; _</code> and <code>(&lt;+&gt;)</code> reuse the pipeline hole.</li></ul>
+<p>Parsing hazards: <code>a &lt;-b</code> is always the arrow (decision 2C). An operator beginning with <code>-</code> meets negative literals. An operator may begin a line, which is one reason A1 keeps <code>;</code>.</p>
+<h3 id="option-4b-a-fixed-operator-set-backed-by-type-classes-plus-named-functions">Option 4B: a fixed operator set backed by type classes, plus named functions</h3>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>instance Add&lt;Vec&gt; {
+  fn add(a, b) = Vec(a.x + b.x, a.y + b.y);
+}
+
+fn scale(k: Float, v: Vec): Vec = Vec(k * v.x, k * v.y)
+
+fn centroid(a: Vec, b: Vec, c: Vec): Vec =
+  scale(1 / 3, a + b + c)
+
+let moved = List.map(_ + offset, points)</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>instance Add Vec where {
+  add (Vec ax ay) (Vec bx by) = Vec (ax + bx) (ay + by);
+};
+
+scale : Float -&gt; Vec -&gt; Vec;
+scale k (Vec x y) = Vec (k * x) (k * y);
+
+centroid : Vec -&gt; Vec -&gt; Vec -&gt; Vec;
+centroid a b c = scale (1 / 3) (a + b + c);
+
+moved = List.map (+ offset) points;</code></pre></figure></div>
+<ul><li>Optimises: every symbol in any Pynkie file is in the language reference. The lexer's operator set is closed, so the <code>&lt;</code>/<code>&gt;</code> rules above shrink to the well-known <code>&gt;&gt;</code> split. Gleam has no user-defined operators (from memory) and does not overload the built-in ones (<a href="https://tour.gleam.run/everything/">checked</a>).</li><li>Costs: the set has to be chosen up front, and it decides how much Haskell-style code is possible. If it stops at arithmetic and comparison, <code>&lt;$&gt;</code>, <code>&lt;*&gt;</code>, <code>&gt;&gt;=</code>, <code>&lt;&gt;</code> and <code>&lt;|&gt;</code> become named functions. If it includes them, they are in the language for everyone. Mixed-type operations (<code>Float * Vec</code>) need a type class with several parameters or a named function.</li><li>Parsing hazards: none new. The fixed set still needs the section and operator-as-value spellings if those exist.</li></ul>
+<h3 id="option-4c-a-fixed-set-plus-any-named-function-infix-between-backticks">Option 4C: a fixed set, plus any named function infix between backticks</h3>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>fn centroid(a: Vec, b: Vec, c: Vec): Vec =
+  scale(1 / 3, a `add` b `add` c)
+
+let moved = List.map(_ `add` offset, points)
+let both = parserA `Parser.or` parserB</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>centroid : Vec -&gt; Vec -&gt; Vec -&gt; Vec;
+centroid a b c = scale (1 / 3) (a `add` b `add` c);
+
+moved = List.map (`add` offset) points;
+both = parserA `Parser.or` parserB;</code></pre></figure></div>
+<ul><li>Optimises: infix reading without new symbols; every infix use is a searchable name. Haskell has this form (<a href="https://www.haskell.org/onlinereport/haskell2010/haskellch3.html">checked</a>).</li><li>Costs: one precedence for every backtick use (or fixity declarations for names, which brings back 4A's flat-chain rule). A TypeScript developer reads backticks as a template string. Backticks are awkward to quote in Markdown documentation.</li><li>Parsing hazards: none in either syntax if strings never use backticks. The token between backticks must be a possibly qualified name, not an expression.</li></ul>
+<p>4B and 4C combine; 4A can include 4C.</p>
+<h2 id="5-record-update-and-nested-update">5. Record update and nested update</h2>
+<p>An update builds a new record; nothing changes in place. Options 5A and 5B are two ways to write a flat update. Options 5C and 5D are two ways to reach a nested field, and either can sit on top of 5A or 5B.</p>
+<p>The records used throughout:</p>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>type Address = { street: String, city: String }
+type Customer = { name: String, address: Address, visits: Int }</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>type alias Address = { street : String, city : String };
+type alias Customer = { name : String, address : Address, visits : Int };</code></pre></figure></div>
+<h3 id="option-5a-copy-inside-the-literal-spread">Option 5A: copy inside the literal (spread)</h3>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>fn visit(c: Customer): Customer =
+  { ..c, visits: c.visits + 1 }
+
+fn rename(name: String, c: Customer): Customer =
+  { ..c, name }
+
+// Nested, one level at a time.
+fn move(city: String, c: Customer): Customer =
+  { ..c, address: { ..c.address, city } }</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>visit : Customer -&gt; Customer;
+visit c = { c | visits = c.visits + 1 };
+
+rename : String -&gt; Customer -&gt; Customer;
+rename name c = { c | name };
+
+-- Nested, one level at a time.
+move : String -&gt; Customer -&gt; Customer;
+move city c = { c | address = { c.address | city } };</code></pre></figure></div>
+<ul><li>Optimises: Starter is one dot away from what TypeScript developers write daily (<code>...c</code>, from memory), and matches Rust's <code>..base</code> (<a href="https://doc.rust-lang.org/reference/expressions/struct-expr.html">checked</a>). Haskell-leaning is Elm's form (<a href="https://guide.elm-lang.org/core_language.html">checked</a>).</li><li>Costs: <code>..c</code> against TypeScript's <code>...c</code> is easy to mistype both ways. Nested update repeats the path (<code>c.address</code>) at every level.</li><li>Semantics to settle: a spread can add a field (<code>{ ..c, vip: True }</code>); Elm's update cannot (from memory). The two spellings must mean the same tree node, so the language has to say whether an update may add fields or change a field's type.</li><li>Parsing hazards: Starter's <code>{</code> also opens a block; <code>..</code> as the first token settles it, but <code>{ name }</code> alone is a one-field record or a block. In Haskell-leaning the base before <code>|</code> must be allowed to be an expression (<code>c.address</code>); Elm allows only a name there (from memory), which is why the earlier Far needed a <code>let</code>.</li></ul>
+<h3 id="option-5b-a-with-form">Option 5B: a <code>with</code> form</h3>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>fn visit(c: Customer): Customer =
+  c with { visits: c.visits + 1 }
+
+fn rename(name: String, c: Customer): Customer =
+  c with { name }
+
+// Nested, one level at a time.
+fn move(city: String, c: Customer): Customer =
+  c with { address: c.address with { city } }</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>visit : Customer -&gt; Customer;
+visit c = c with { visits = c.visits + 1 };
+
+rename : String -&gt; Customer -&gt; Customer;
+rename name c = c with { name };
+
+-- Nested, one level at a time.
+move : String -&gt; Customer -&gt; Customer;
+move city c = c with { address = c.address with { city } };</code></pre></figure></div>
+<ul><li>Optimises: the same shape in both syntaxes, and the base is any expression with no ambiguity. It reads as a sentence. C# has <code>with</code> expressions in this position (<a href="https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/with-expression">checked</a>); OCaml puts the word inside the braces, <code>{ c with visits = 0 }</code> (<a href="https://ocaml.org/manual/5.2/expr.html">checked</a>).</li><li>Costs: a new reserved word in both syntaxes. Unfamiliar to both audiences' main reference languages.</li><li>Parsing hazards: precedence against application in Haskell-leaning: <code>f c with { ... }</code> is <code>(f c) with</code> or <code>f (c with ...)</code>, and a rule must say which. A <code>with</code> form naturally means "update existing fields only", which answers 5A's semantic question differently from spread.</li></ul>
+<h3 id="option-5c-update-by-field-path">Option 5C: update by field path</h3>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>fn move(city: String, c: Customer): Customer =
+  { ..c, address.city: city }
+
+fn reset(c: Customer): Customer =
+  { ..c, visits: 0, address.street: &quot;&quot;, address.city: &quot;&quot; }</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>move : String -&gt; Customer -&gt; Customer;
+move city c = { c | address.city = city };
+
+reset : Customer -&gt; Customer;
+reset c = { c | visits = 0, address.street = &quot;&quot;, address.city = &quot;&quot; };</code></pre></figure></div>
+<ul><li>Optimises: nested update at the cost of a flat one, with no lens library. The earlier prototype invented this form; no language checked for this sheet has it in this spelling.</li><li>Costs: a field key becomes a path, so three kinds of key exist (name, shorthand name, path). Rules are needed for overlapping keys (<code>address: a, address.city: x</code>), and for whether a path may pass through anything but a record.</li><li>Parsing hazards: <code>address.city</code> where a field name is expected looks like field access or a qualified name. Shorthand must not apply to paths.</li></ul>
+<h3 id="option-5d-nested-braces">Option 5D: nested braces</h3>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>fn move(city: String, c: Customer): Customer =
+  c with { address with { city } }
+
+fn reset(c: Customer): Customer =
+  c with { visits: 0, address with { street: &quot;&quot;, city: &quot;&quot; } }</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>move : String -&gt; Customer -&gt; Customer;
+move city c = c with { address with { city } };
+
+reset : Customer -&gt; Customer;
+reset c = c with { visits = 0, address with { street = &quot;&quot;, city = &quot;&quot; } };</code></pre></figure></div>
+<ul><li>Optimises: nested update without paths and without repeating the base; the nesting of the update mirrors the nesting of the data. PureScript does this as <code>p { address { postCode = pc } }</code> (<a href="https://github.com/purescript/documentation/blob/master/language/Records.md">checked</a>).</li><li>Costs: inside the braces, <code>address with { ... }</code> does not mean what it means outside them (there, <code>address</code> would be a variable). It needs <code>with</code> or another marker; under 5A's spread it would be <code>address: { .., city }</code>, a spread with no base.</li><li>Parsing hazards: a field followed by <code>with</code> or <code>{</code> instead of <code>:</code> or <code>=</code>; one token of lookahead.</li></ul>
+<p>In every form, "set a field from its old value" still names the base twice (<code>visits: c.visits + 1</code>). None of the four addresses that.</p>
+<h2 id="6-list-and-tuple-literals-and-a-call-site-type-argument">6. List and tuple literals, and a call-site type argument</h2>
+<h3 id="literals">Literals</h3>
+<p>List literals are <code>[1, 2, 3]</code> in every option. The options differ on tuples.</p>
+<p><strong>Option 6A: parentheses for tuples in both.</strong></p>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>let primes: List&lt;Int&gt; = [2, 3, 5]
+let entry: (String, Int) = (&quot;ada&quot;, 36)
+let unit: () = ()
+
+fn swap&lt;A, B&gt;(p: (A, B)): (B, A) =
+  match p { (a, b) -&gt; (b, a) }
+
+let d = distance((0, 0), (3, 4))</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>primes : List Int;
+primes = [2, 3, 5];
+entry : (String, Int);
+entry = (&quot;ada&quot;, 36);
+unit : ();
+unit = ();
+
+swap : (a, b) -&gt; (b, a);
+swap (a, b) = (b, a);
+
+d = distance (0, 0) (3, 4);</code></pre></figure></div>
+<ul><li>Optimises: one spelling in both syntaxes; the form Haskell, Elm, Rust and Python use (from memory).</li><li>Costs: a false friend between the two syntaxes. Starter's <code>f(a, b)</code> is a call with two arguments; Haskell-leaning's <code>f (a, b)</code> is a call with one tuple. The formatter converts correctly (<code>f(a, b)</code> to <code>f a b</code>, <code>f((a, b))</code> to <code>f (a, b)</code>), but a reader moving between them will misread.</li><li>Parsing hazards in Starter: <code>(a, b) -&gt; e</code> is a two-parameter lambda or the start of a tuple until the arrow; <code>(A, B) -&gt; C</code> is a two-parameter function type or a function from a tuple.</li></ul>
+<p><strong>Option 6B: TypeScript's square brackets for tuples in Starter.</strong></p>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>let primes: List&lt;Int&gt; = [2, 3, 5]
+let entry: [String, Int] = [&quot;ada&quot;, 36]
+
+fn swap&lt;A, B&gt;(p: [A, B]): [B, A] =
+  match p { [a, b] -&gt; [b, a] }
+
+let d = distance([0, 0], [3, 4])</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>primes : List Int;
+primes = [2, 3, 5];
+entry : (String, Int);
+entry = (&quot;ada&quot;, 36);
+
+swap : (a, b) -&gt; (b, a);
+swap (a, b) = (b, a);
+
+d = distance (0, 0) (3, 4);</code></pre></figure></div>
+<ul><li>Optimises: what a TypeScript developer already writes for tuple types (from memory), and it frees parentheses from the lambda ambiguity.</li><li>Costs: <code>[1, 2]</code> is a list or a pair, and only the expected type says which. ADR 0003 wants every type inferable, so an unannotated <code>[1, 2]</code> needs a default (list) and a pair of same-typed values then needs an annotation.</li><li>Parsing hazards: none in the grammar; the ambiguity moves to the type checker and to the formatter, which cannot print <code>[a, b]</code> in Haskell-leaning without types.</li></ul>
+<p><strong>Option 6C: a marked tuple in Starter.</strong></p>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>let primes: List&lt;Int&gt; = [2, 3, 5]
+let entry: #(String, Int) = #(&quot;ada&quot;, 36)
+
+fn swap&lt;A, B&gt;(p: #(A, B)): #(B, A) =
+  match p { #(a, b) -&gt; #(b, a) }
+
+let d = distance(#(0, 0), #(3, 4))</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>primes : List Int;
+primes = [2, 3, 5];
+entry : (String, Int);
+entry = (&quot;ada&quot;, 36);
+
+swap : (a, b) -&gt; (b, a);
+swap (a, b) = (b, a);
+
+d = distance (0, 0) (3, 4);</code></pre></figure></div>
+<ul><li>Optimises: no ambiguity with calls, lambdas or lists, and no dependence on types. Gleam writes tuples as <code>#(1, 2.2, &quot;three&quot;)</code> (<a href="https://tour.gleam.run/everything/">checked</a>).</li><li>Costs: a sigil neither audience expects; <code>#</code> is spent.</li><li>Parsing hazards: none.</li></ul>
+<h3 id="call-site-type-argument">Call-site type argument</h3>
+<p>Types are inferred, so this is rare, but some calls have a type that nothing else fixes (decoding, <code>read</code>, an empty collection).</p>
+<p><strong>Option 6T-a: TypeScript's form in Starter, <code>@</code> in Haskell-leaning.</strong></p>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>let user = decode&lt;User&gt;(body)
+let none = List.empty&lt;Int&gt;()</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>user = decode @User body;
+none = List.empty @Int;</code></pre></figure></div>
+<ul><li>Optimises: each syntax uses its own tradition: TypeScript's <code>identity&lt;string&gt;(&quot;myString&quot;)</code> (<a href="https://www.typescriptlang.org/docs/handbook/2/generics.html">checked</a>) and GHC's <code>read @Int &quot;5&quot;</code> (<a href="https://ghc.gitlab.haskell.org/ghc/doc/users_guide/exts/type_applications.html">checked</a>).</li><li>Costs: it is the one place <code>&lt;</code> means a type inside an expression, which is the whole of decision 4's collision.</li><li>Parsing hazards: <code>f&lt;T&gt;(x)</code> against <code>a &lt; b &gt; (c)</code>; the parser must try the type reading and fall back. A type argument on a value that is not called (<code>List.empty&lt;Int&gt;</code> with no <code>()</code>) has no <code>(</code> to confirm it. In Haskell-leaning, <code>@</code> must not also be an operator character.</li></ul>
+<p><strong>Option 6T-b: Rust's turbofish in Starter.</strong></p>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>let user = decode::&lt;User&gt;(body)
+let none = List.empty::&lt;Int&gt;()</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>user = decode @User body;
+none = List.empty @Int;</code></pre></figure></div>
+<ul><li>Optimises: no ambiguity at all. Rust requires <code>::</code> before <code>&lt;</code> in expressions for exactly this reason (<a href="https://doc.rust-lang.org/reference/paths.html">checked</a>).</li><li>Costs: declarations say <code>fn decode&lt;T&gt;</code> and calls say <code>decode::&lt;User&gt;</code>, a difference TypeScript developers have never had to learn. <code>::</code> is spent.</li><li>Parsing hazards: none.</li></ul>
+<p><strong>Option 6T-c: <code>@</code> in both.</strong></p>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>let user = decode(@User, body)
+let none = List.empty(@Int)</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>user = decode @User body;
+none = List.empty @Int;</code></pre></figure></div>
+<ul><li>Optimises: one marker across both syntaxes and no <code>&lt;</code> in expressions, so decision 4's rule 3 disappears.</li><li>Costs: a type sits in an argument list, which suggests types are values. Declared with <code>&lt;T&gt;</code>, supplied with <code>@T</code>.</li><li>Parsing hazards: <code>@</code> is reserved in both. A function with no value parameters is called as <code>List.empty(@Int)</code>.</li></ul>
+<p>For all three: which type variable an argument fills is fixed in Starter by the <code>&lt;A, B&gt;</code> list, and in Haskell-leaning by nothing unless the signature says so. See decision 8, rule G5. Type ascription on an expression (<code>(decode(body) : Result&lt;User, E&gt;)</code>) can sit beside any of them and is not an alternative to them: it cannot name a variable that appears nowhere in the type.</p>
+<h2 id="7-the-parameter-order-of-effect">7. The parameter order of <code>Effect</code></h2>
+<p>The sequencing type class ranges over a type constructor with one open parameter: the produced value. Haskell-leaning leaves a parameter open by not writing the last one, so its instances want the value last and the failure first. The earlier prototype's Starter wrote <code>Effect&lt;_, E&gt;</code>, leaving any position open, and put the value first.</p>
+<p>Both syntaxes are views of one language, so the real question is what the language allows in an instance. Each option is shown for two parameters and for a possible <code>Effect&lt;Env, Err, A&gt;</code>.</p>
+<h3 id="option-7a-value-first-everywhere">Option 7A: value first everywhere</h3>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>fn readText(path: String): Effect&lt;String, AppError&gt;
+let main: Effect&lt;Unit, AppError&gt;
+instance Monad&lt;Effect&lt;_, E&gt;&gt; { ... }
+
+// Three parameters: appended, so nothing existing moves.
+fn readText(path: String): Effect&lt;String, AppError, FileSystem&gt;
+instance Monad&lt;Effect&lt;_, E, Env&gt;&gt; { ... }
+
+// With default type arguments.
+let tick: Effect&lt;Unit&gt;</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>readText : String -&gt; Effect String AppError;
+main : Effect () AppError;
+instance Monad (Effect _ err) where { ... };
+
+-- Three parameters: appended, so nothing existing moves.
+readText : String -&gt; Effect String AppError FileSystem;
+instance Monad (Effect _ err env) where { ... };
+
+-- With default type arguments.
+tick : Effect ();</code></pre></figure></div>
+<ul><li>Optimises: reading order. The glossary describes an Effect as "what it produces and what it can fail with", in that order. Later parameters can take defaults, so <code>Effect&lt;Unit&gt;</code> can mean "cannot fail, needs nothing", and adding a third parameter breaks no existing signature. Effect-TS orders its type <code>Effect&lt;Success, Error, Requirements&gt;</code> (<a href="https://effect.website/docs/getting-started/the-effect-type/">checked</a>).</li><li>Costs: the language must allow an instance for a type with a parameter other than the last left open, in both syntaxes, and Haskell-leaning needs a spelling for it (<code>Effect _ err</code>). Inference then has to solve <code>m a</code> against <code>Effect String AppError</code> by consulting instances, not by peeling off the last argument. This sheet has not checked that against the literature; it is the main risk of this option. Default type arguments are a further language feature.</li><li>Parsing hazards: <code>_</code> in a type becomes a third meaning of <code>_</code> (pattern wildcard, pipeline hole, open type slot). Haskell-leaning must tell <code>Effect ()</code> with defaults from a partial application of <code>Effect</code>.</li></ul>
+<h3 id="option-7b-failure-first-everywhere-value-last">Option 7B: failure first everywhere, value last</h3>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>fn readText(path: String): Effect&lt;AppError, String&gt;
+let main: Effect&lt;AppError, Unit&gt;
+instance Monad&lt;Effect&lt;E&gt;&gt; { ... }
+
+// Three parameters: the new one goes in front.
+fn readText(path: String): Effect&lt;FileSystem, AppError, String&gt;
+instance Monad&lt;Effect&lt;Env, E&gt;&gt; { ... }
+
+// No defaults are possible; an alias instead.
+type Task&lt;A&gt; = Effect&lt;Never, A&gt;
+let tick: Task&lt;Unit&gt;</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>readText : String -&gt; Effect AppError String;
+main : Effect AppError ();
+instance Monad (Effect err) where { ... };
+
+-- Three parameters: the new one goes in front.
+readText : String -&gt; Effect FileSystem AppError String;
+instance Monad (Effect env err) where { ... };
+
+-- No defaults are possible; an alias instead.
+type alias Task a = Effect Never a;
+tick : Task ();</code></pre></figure></div>
+<ul><li>Optimises: the type system. Instances are ordinary partial application, inference peels the last argument, and nothing new is needed. It is the order of Haskell's <code>Either e a</code> (from memory) and of ZIO's <code>ZIO[R, E, A]</code> (<a href="https://zio.dev/reference/core/zio/">checked</a>).</li><li>Costs: in Starter the type reads backwards from its description, and <code>Effect&lt;E&gt;</code> with one argument looks like a mistake to a TypeScript developer; <code>Effect&lt;E, _&gt;</code> is clearer but brings the <code>_</code> back. A third parameter has to go in front, which changes every signature already written. The result type (<code>Result&lt;E, A&gt;</code> or <code>Result&lt;A, E&gt;</code>) should follow the same order, and TypeScript developers who know Rust expect the value first there too (from memory).</li><li>Parsing hazards: none.</li></ul>
+<h3 id="option-7c-each-syntax-shows-its-own-order">Option 7C: each syntax shows its own order</h3>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>fn readText(path: String): Effect&lt;String, AppError&gt;
+let main: Effect&lt;Unit, AppError&gt;
+instance Monad&lt;Effect&lt;_, E&gt;&gt; { ... }
+
+fn readText(path: String): Effect&lt;String, AppError, FileSystem&gt;</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>readText : String -&gt; Effect AppError String;
+main : Effect AppError ();
+instance Monad (Effect err) where { ... };
+
+readText : String -&gt; Effect FileSystem AppError String;</code></pre></figure></div>
+<ul><li>Optimises: each reader sees the order their syntax makes natural, and the type system underneath stays as in 7B.</li><li>Costs: one type read two ways. Error messages, documentation and conversations have to say which view they are in. Done for <code>Effect</code> alone it is a special case; done properly it is a general feature in which a type declaration gives a display order per syntax, and user-defined types (<code>Parser&lt;A, E&gt;</code>) expect it too.</li><li>Parsing hazards: none in the grammar. Starter's <code>Effect&lt;_, E&gt;</code> becomes pure display and no longer needs open slots in the language.</li></ul>
+<h2 id="8-round-tripping">8. Round-tripping</h2>
+<p>ADR 0004: "The formatter converts any file between the two without loss." This sheet takes <strong>without loss</strong> to mean two things, and says which one each rule secures:</p>
+<ul><li><strong>Same tree.</strong> Converting does not change the program: every construct in one syntax has a construct in the other that means the same node of the shared tree.</li><li><strong>Stable text.</strong> Converting a formatted file to the other syntax and back gives the original file, byte for byte. This can only hold for formatted files, because the formatter owns whitespace in both directions.</li></ul>
+<h3 id="general-rules-needed-whatever-is-chosen-above">General rules, needed whatever is chosen above</h3>
+<div class="tw"><table><thead><tr><th>#</th><th>Trouble spot</th><th>Rule that makes it lossless</th><th>Secures</th></tr></thead><tbody><tr><td>G1</td><td><strong>Currying against all arguments at once.</strong> <code>f a b</code> and <code>f(a, b)</code>; <code>f a</code> is a partial application.</td><td>Functions have a declared number of parameters in the tree. Haskell-leaning <code>f a b</code> with all of them is the same node as <code>f(a, b)</code>. Fewer than all is a partial-application node, printed in Starter with holes: <code>add b</code> is <code>add(b, _)</code>. A function that returns a function is a different type from a two-parameter one, and prints as <code>f(a)(b)</code> and <code>(f a) b</code>.</td><td>Same tree, stable text</td></tr><tr><td>G2</td><td><strong>Argument order.</strong> Data-first reads well in Starter pipelines; data-last reads well curried.</td><td>One order per function, set by its declaration (A2). The formatter never reorders. Alternatives: Starter's <code>x |&gt; f(a)</code> could mean "supply the last argument", removing most holes; or the library could take data first and Haskell-leaning pipelines use holes.</td><td>Same tree</td></tr><tr><td>G3</td><td><strong>Partial application and holes.</strong> Starter <code>f(_, b)</code> leaves the first argument open; currying cannot say that.</td><td><code>_</code> holes exist in the tree for any argument position. Haskell-leaning prints the trailing case by omission (<code>f a</code>) and the others as a lambda with a formatter-chosen name, or gains the same hole (<code>f _ b</code>). Only the second is stable text.</td><td>Same tree; stable text only if both have holes</td></tr><tr><td>G4</td><td><strong>Operator sections and lambdas.</strong> <code>(+ 1)</code>, <code>(&lt;+&gt; b)</code>, <code>.total</code>, <code>\x -&gt; e</code>.</td><td>Each has a Starter spelling: <code>_ + 1</code>, <code>_ &lt;+&gt; b</code>, <code>_.total</code>, <code>x -&gt; e</code>. A hole reaches to the nearest enclosing call argument or parentheses, in both syntaxes.</td><td>Same tree, stable text</td></tr><tr><td>G5</td><td><strong>Signatures.</strong> Haskell-leaning writes the type on its own line; Starter annotates parameters one by one and may annotate only some. Type variables are listed in Starter (<code>&lt;A, B&gt;</code>) and implicit in Haskell-leaning.</td><td>A definition has one optional type per parameter and result in the tree. Haskell-leaning needs a way to leave part of a signature unstated (<code>_</code> in a signature) to print a partly annotated Starter function. Type-variable order is order of first appearance unless a <code>forall a b.</code> says otherwise, and Starter's <code>&lt;A, B&gt;</code> list prints as that <code>forall</code> when the orders differ.</td><td>Same tree, stable text</td></tr><tr><td>G6</td><td><strong>Comments.</strong> <code>//</code> and <code>--</code>, at line ends, between declarations, inside expressions.</td><td>Comments are attached to tree nodes (before, after, or inside), never dropped, and only the marker changes. A comment that contains code is text and is not converted; documentation comments use a fenced form with a syntax tag so examples can be.</td><td>Stable text</td></tr><tr><td>G7</td><td><strong>Redundant parentheses and blank lines.</strong> <code>f (x)</code> in Haskell-leaning, <code>(a + b)</code> anywhere.</td><td>The formatter removes parentheses that grouping does not need in the target syntax and adds the ones it does; it keeps at most one blank line. Both are part of "formatted", so stable text holds for formatted files only.</td><td>Stable text for formatted input</td></tr><tr><td>G8</td><td><strong>Definitions by clauses.</strong> Haskell-leaning can match in parameters (<code>add (Vec ax ay) (Vec bx by) = ...</code>) and split a function into several clauses.</td><td>Patterns are allowed in Starter parameters (<code>fn add(Vec(ax, ay), Vec(bx, by))</code>). Several clauses either stay unavailable in Haskell-leaning or exist in Starter as repeated <code>fn</code>. A single <code>match</code> is not the same text, so desugaring would lose the original.</td><td>Stable text only if both have the form</td></tr><tr><td>G9</td><td><strong>Names legal in one syntax only.</strong> Keywords differ (<code>fn</code>, <code>match</code>, <code>of</code>, <code>where</code>, a sequencing keyword).</td><td>One reserved-word list for the language, the union of both syntaxes. Upper-case type variables in Starter (<code>T</code>) and lower-case in Haskell-leaning (<code>a</code>) convert by a fixed case rule, so <code>T</code> and <code>t</code> cannot both be in scope.</td><td>Same tree, stable text</td></tr><tr><td>G10</td><td><strong>Local bindings.</strong> Starter <code>{ let s = e; body }</code>; the earlier Far used <code>let ... in</code>.</td><td>A block of bindings ending in an expression is one node; Haskell-leaning prints it as <code>let { s = e; } in body</code>.</td><td>Same tree, stable text</td></tr></tbody></table></div>
+<h3 id="per-option">Per option</h3>
+<div class="tw"><table><thead><tr><th>Option</th><th>Lossless?</th><th>Rule needed</th></tr></thead><tbody><tr><td>1A to 1D, 1N</td><td>Yes</td><td>Converting renames the extension only. Two files for one module name is an error.</td></tr><tr><td>2A <code>?</code></td><td>Line-level steps: yes. Nested steps: only with N1 or N2.</td><td>Tree has a "step" node. <code>let x = e?;</code> is <code>x &lt;- e;</code>. <code>e?;</code> alone is <code>e;</code>. A final plain <code>v</code> is <code>pure v</code>; a final <code>e?</code> is a final step <code>e</code>. Nested <code>e?</code> needs Haskell-leaning's <code>(&lt;- e)</code>, or is not allowed.</td></tr><tr><td>2B keyword</td><td>Same as 2A</td><td>Same as 2A with <code>yield e</code> for <code>e?</code>.</td></tr><tr><td>2C arrow</td><td>Yes, line for line</td><td>None beyond G1. With N1, <code>(&lt;- e)</code> is the same token in both.</td></tr><tr><td>2D <code>let!</code></td><td>Yes</td><td><code>let! x = e;</code> is <code>x &lt;- e;</code>. <code>do! e;</code> is <code>e;</code>. No nested form exists to lose.</td></tr><tr><td>3A, 3B</td><td>Yes</td><td>None; an identifier.</td></tr><tr><td>3C</td><td>Same tree: yes.</td><td>A fixed rename table in the formatter. A user type named <code>Option</code> in a Haskell-leaning file must be rejected, or the table is ambiguous.</td></tr><tr><td>4A user operators</td><td>Yes</td><td>Operators are aliases of named functions. The formatter keeps operator chains flat and keeps the author's parentheses, so it needs no precedence information. Sections by G4. One operator character set and one reserved list for both syntaxes.</td></tr><tr><td>4B fixed set</td><td>Yes</td><td>None beyond G4.</td></tr><tr><td>4C backticks</td><td>Yes</td><td>Backtick use is its own node, so <code>a `add` b</code> does not come back as <code>add(a, b)</code>.</td></tr><tr><td>5A spread</td><td>Yes, once the semantics are one</td><td><code>{ ..c, f: v }</code> and <code>{ c | f = v }</code> are one node. The language decides whether that node may add fields. Shorthand (<code>name</code> for <code>name: name</code>) either exists in both, or the formatter always uses it when it applies and never stores it.</td></tr><tr><td>5B <code>with</code></td><td>Yes</td><td>Same keyword and shape; only <code>:</code> against <code>=</code> differs.</td></tr><tr><td>5C paths</td><td>Yes</td><td>A path key is one node in both.</td></tr><tr><td>5D nested braces</td><td>Yes</td><td>Nested update is one node in both.</td></tr><tr><td>6A parentheses</td><td>Yes</td><td><code>f(a, b)</code> is two arguments, <code>f((a, b))</code> one tuple; G1 tells them apart by the declared parameter count.</td></tr><tr><td>6B <code>[ ]</code> tuples</td><td><strong>Not from syntax alone</strong></td><td>The formatter cannot tell a pair from a two-element list without types. It becomes lossless only if the formatter runs after type checking, or if <code>[a, b]</code> without an annotation is always a list.</td></tr><tr><td>6C <code>#( )</code> tuples</td><td>Yes</td><td>A fixed respelling.</td></tr><tr><td>6T-a, 6T-b, 6T-c</td><td>Yes</td><td>Type arguments are a list on the call node. Variable order by G5.</td></tr><tr><td>7A value first</td><td>Yes</td><td>Needs <code>_</code> in type position in both syntaxes. With defaults, omitted arguments are omitted in both.</td></tr><tr><td>7B failure first</td><td>Yes</td><td>Starter prints a partial type application either as <code>Effect&lt;E&gt;</code> or <code>Effect&lt;E, _&gt;</code>; pick one.</td></tr><tr><td>7C order per syntax</td><td>Same tree: yes.</td><td>A fixed permutation for <code>Effect</code>, or a declared one per type. Aliases of <code>Effect</code> and type variables standing for it (<code>m a</code>) are not permuted, so the rule must be about the named type only.</td></tr></tbody></table></div>
+<h2 id="9-spelling-of-provide-and-handle-depends-on-issue-19">9. Spelling of <code>provide</code> and <code>handle</code> (depends on issue 19)</h2>
+<p><strong>This section is conditional.</strong> Whether Pynkie has these two forms at all is undecided and belongs to <a href="https://github.com/dfadler/pynkie/issues/19">How failure types combine when effects are sequenced</a>. Nothing here argues for adopting them; it only shows how they would be spelled if they are.</p>
+<ul><li><strong><code>provide</code></strong> supplies a named service to an effect and removes it from the services the effect requires.</li><li><strong><code>handle</code></strong> deals with one named failure case and removes it from the effect's failure type. Cases it does not name pass through.</li></ul>
+<p>The <a href="https://github.com/dfadler/pynkie/blob/prototype/effect-failures/docs/prototypes/effect-failures/README.md">effect-failures prototype</a> wrote both as library functions (<code>Effect.provide</code>, <code>Effect.catch</code>) and notes that taking a field out of a record type needs something new. Another session's work suggests they must be language forms, because a function type cannot say "the same type minus this one name". This sheet takes that as given and has not re-derived it.</p>
+<p>Types are described in comments, not written out, so the samples do not depend on decision 7 or on issue 19's rule. An arm of <code>handle</code> is shown returning an effect; whether it may return a plain value is part of issue 19.</p>
+<h3 id="provide"><code>provide</code></h3>
+<p><strong>Option 9P-a: a postfix keyword taking a record.</strong></p>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>// loadConfig needs the service `fs`.
+let test = Test.effect(&quot;reads the port&quot;, do {
+  let config = (loadConfig(&quot;app.conf&quot;) provide { fs: fakeFs })?;
+  Test.equal(config.port, 8080)?
+})
+
+// Several at once, or a record that already exists.
+pub let main =
+  Server.start(&quot;app.conf&quot;) provide { fs: realFs, net: realNet }
+pub let main2 = Server.start(&quot;app.conf&quot;) provide Platform.services</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>-- loadConfig needs the service `fs`.
+test = Test.effect &quot;reads the port&quot; (do {
+  config &lt;- loadConfig &quot;app.conf&quot; provide { fs = fakeFs };
+  Test.equal config.port 8080;
+});
+
+-- Several at once, or a record that already exists.
+main = Server.start &quot;app.conf&quot; provide { fs = realFs, net = realNet };
+main2 = Server.start &quot;app.conf&quot; provide Platform.services;</code></pre></figure></div>
+<ul><li>Optimises: the same shape in both syntaxes, and the same shape as <code>with</code> (option 5B). The effect comes first and what is done to it follows, so it chains: <code>e provide { ... } handle { ... }</code>.</li><li>Costs: a postfix keyword is a new kind of thing unless 5B is also chosen. In a long expression the keyword is in the middle of the line.</li><li>Parsing hazards: its precedence against <code>|&gt;</code> and against application needs a rule: <code>a |&gt; f(_) provide { ... }</code> and <code>f x provide { ... }</code> each have two readings. With postfix <code>?</code> (option 2A) it needs parentheses, as <code>config</code> shows.</li></ul>
+<p><strong>Option 9P-b: a prefix form with a body, shaped like a scope.</strong></p>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>let test = Test.effect(&quot;reads the port&quot;,
+  provide { fs: fakeFs } in do {
+    let config = loadConfig(&quot;app.conf&quot;)?;
+    Test.equal(config.port, 8080)?
+  })
+
+pub let main =
+  provide { fs: realFs, net: realNet } in Server.start(&quot;app.conf&quot;)
+pub let main2 = provide Platform.services in Server.start(&quot;app.conf&quot;)</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>test = Test.effect &quot;reads the port&quot; (
+  provide { fs = fakeFs } in do {
+    config &lt;- loadConfig &quot;app.conf&quot;;
+    Test.equal config.port 8080;
+  });
+
+main = provide { fs = realFs, net = realNet } in Server.start &quot;app.conf&quot;;
+main2 = provide Platform.services in Server.start &quot;app.conf&quot;;</code></pre></figure></div>
+<ul><li>Optimises: it reads as what it is, a scope in which the services exist. One <code>provide</code> covers a whole <code>do</code> block, and it sits at the top where a reader looks for setup. It matches <code>let { ... } in body</code> (rule G10).</li><li>Costs: it cannot be a pipeline stage; the provided effect must be wrapped. <code>in</code> becomes a keyword in Starter, which has no <code>let ... in</code>.</li><li>Parsing hazards: where the body ends. It extends as far right as possible, like a lambda body, so <code>provide r in a |&gt; f(_)</code> provides to the whole pipeline.</li></ul>
+<p><strong>Option 9P-c: a keyword shaped like a function call.</strong></p>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>let test = Test.effect(&quot;reads the port&quot;, do {
+  let config =
+    (loadConfig(&quot;app.conf&quot;) |&gt; provide({ fs: fakeFs }, _))?;
+  Test.equal(config.port, 8080)?
+})
+
+pub let main =
+  provide({ fs: realFs, net: realNet }, Server.start(&quot;app.conf&quot;))
+pub let main2 = Server.start(&quot;app.conf&quot;) |&gt; provide(Platform.services, _)</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>test = Test.effect &quot;reads the port&quot; (do {
+  config &lt;- loadConfig &quot;app.conf&quot; |&gt; provide { fs = fakeFs };
+  Test.equal config.port 8080;
+});
+
+main = provide { fs = realFs, net = realNet } (Server.start &quot;app.conf&quot;);
+main2 = Server.start &quot;app.conf&quot; |&gt; provide Platform.services;</code></pre></figure></div>
+<ul><li>Optimises: nothing new to read. It is spelled like the library function the effect-failures prototype used, and it works as a pipeline stage in both syntaxes.</li><li>Costs: it looks like a function and is not one. Whether it can be passed as a value, stored, or partly applied must be answered, and each "no" is a surprise the spelling invited. Error messages have to explain a keyword that looks like a name.</li><li>Parsing hazards: none in the grammar; <code>provide</code> is reserved and parsed as a call. The hole in <code>provide(r, _)</code> is a hole in a language form, which rules G1 and G3 must either cover or forbid.</li></ul>
+<h3 id="handle"><code>handle</code></h3>
+<p><code>loadConfig</code> can fail with <code>NotFound</code>, <code>Denied</code> or <code>BadSyntax</code>. Each option handles <code>NotFound</code> and lets the other two through.</p>
+<p><strong>Option 9H-a: a postfix keyword with arms.</strong></p>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>fn loadConfigOrDefault(path) =
+  loadConfig(path) handle {
+    NotFound(_) -&gt; Effect.succeed(Config.default);
+  }
+// Can still fail with Denied or BadSyntax.
+
+// More than one case, and after a provide.
+let config =
+  loadConfig(path)
+    provide { fs: realFs }
+    handle {
+      NotFound(_) -&gt; Effect.succeed(Config.default);
+      Denied(p) -&gt; askForAccess(p);
+    }</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>loadConfigOrDefault path =
+  loadConfig path handle {
+    NotFound _ -&gt; pure Config.default;
+  };
+-- Can still fail with Denied or BadSyntax.
+
+-- More than one case, and after a provide.
+config =
+  loadConfig path
+    provide { fs = realFs }
+    handle {
+      NotFound _ -&gt; pure Config.default;
+      Denied p -&gt; askForAccess p;
+    };</code></pre></figure></div>
+<ul><li>Optimises: the effect first, then what happens if it fails, in the order it runs. The arms are the arms of <code>match</code> and <code>case</code>, so nothing new is learned inside the braces. Pairs with 9P-a.</li><li>Costs: the braces look like a <code>match</code> but need not be exhaustive, and leaving a case out is the point. A reader has to know that from the keyword alone.</li><li>Parsing hazards: the same precedence questions as 9P-a. <code>handle</code> is a common word; it becomes reserved in both syntaxes (rule G9), though <code>handleClick</code> and the like are unaffected.</li></ul>
+<p><strong>Option 9H-b: a <code>try</code> and <code>catch</code> pair.</strong></p>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>fn loadConfigOrDefault(path) =
+  try loadConfig(path) catch {
+    NotFound(_) -&gt; Effect.succeed(Config.default);
+  }
+
+let config =
+  try loadConfig(path) provide { fs: realFs } catch {
+    NotFound(_) -&gt; Effect.succeed(Config.default);
+    Denied(p) -&gt; askForAccess(p);
+  }</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>loadConfigOrDefault path =
+  try loadConfig path catch {
+    NotFound _ -&gt; pure Config.default;
+  };
+
+config =
+  try loadConfig path provide { fs = realFs } catch {
+    NotFound _ -&gt; pure Config.default;
+    Denied p -&gt; askForAccess p;
+  };</code></pre></figure></div>
+<ul><li>Optimises: recognition. Every TypeScript developer knows what the pair is for, and the opening keyword announces a failure-handling region before the expression starts.</li><li>Costs: a false friend of the kind ADR 0004 counted against the Near candidate. There is no <code>throw</code> (ADR 0002), nothing is unwound, and an uncaught case stays in the type instead of escaping. Two keywords for one form. It is not <code>handle</code>, the name the ticket's discussion uses.</li><li>Parsing hazards: <code>try</code> opens and <code>catch</code> closes the expression, so no precedence rule is needed. <code>try</code> is then unavailable as the sequencing keyword of option 2B.</li></ul>
+<p><strong>Option 9H-c: a prefix form shaped like each syntax's match.</strong></p>
+<div class="pair"><figure class="s"><figcaption>Starter</figcaption><pre><code>fn loadConfigOrDefault(path) =
+  handle loadConfig(path) {
+    NotFound(_) -&gt; Effect.succeed(Config.default);
+  }
+
+let config =
+  handle loadConfig(path) provide { fs: realFs } {
+    NotFound(_) -&gt; Effect.succeed(Config.default);
+    Denied(p) -&gt; askForAccess(p);
+  }</code></pre></figure><figure class="h"><figcaption>Haskell-leaning</figcaption><pre><code>loadConfigOrDefault path =
+  handle loadConfig path of {
+    NotFound _ -&gt; pure Config.default;
+  };
+
+config =
+  handle loadConfig path provide { fs = realFs } of {
+    NotFound _ -&gt; pure Config.default;
+    Denied p -&gt; askForAccess p;
+  };</code></pre></figure></div>
+<ul><li>Optimises: it is <code>match x { }</code> and <code>case x of { }</code> with a different first word, so each syntax keeps its own habit and the difference from an exhaustive match is one keyword at the start of the line.</li><li>Costs: the two syntaxes differ by <code>of</code>, as they already do for matching. As a prefix form it cannot be a pipeline stage. Two effects handled in a row nest instead of chaining.</li><li>Parsing hazards: in Starter, the <code>{</code> that opens the arms follows an expression that may itself end in a record or a block (<code>handle f(x) { ... }</code> against a <code>provide { ... } { ... }</code> as above); <code>match</code> has the same hazard today. Haskell-leaning's <code>of</code> avoids it.</li></ul>
+<h3 id="what-differs-and-round-trip">What differs, and round trip</h3>
+<div class="tw"><table><thead><tr><th></th><th>9P-a postfix</th><th>9P-b scope</th><th>9P-c call-shaped</th><th>9H-a postfix</th><th>9H-b <code>try</code>/<code>catch</code></th><th>9H-c match-shaped</th></tr></thead><tbody><tr><td>Same shape in both syntaxes</td><td>Yes</td><td>Yes</td><td>No: call against application</td><td>Yes</td><td>Yes</td><td>No: <code>{ }</code> against <code>of { }</code></td></tr><tr><td>Usable as a pipeline stage</td><td>After the pipeline, with a precedence rule</td><td>No</td><td>Yes</td><td>After the pipeline, with a precedence rule</td><td>No</td><td>No</td></tr><tr><td>Chains with the other form</td><td>Yes</td><td>Nests</td><td>Through <code>|&gt;</code></td><td>Yes</td><td>Nests</td><td>Nests</td></tr><tr><td>New reserved words</td><td><code>provide</code></td><td><code>provide</code>, <code>in</code></td><td><code>provide</code></td><td><code>handle</code></td><td><code>try</code>, <code>catch</code></td><td><code>handle</code></td></tr><tr><td>Round trip</td><td>Lossless; a form node</td><td>Lossless; a form node</td><td>Lossless only if holes in a form are defined</td><td>Lossless; a form node</td><td>Lossless; a form node</td><td>Lossless; <code>of</code> added and removed as for <code>case</code></td></tr></tbody></table></div>
+<p>For every option the form is its own node in the tree, never a call, so it cannot come back as a library function. The record after <code>provide</code> and the arms after <code>handle</code> convert by the rules records and match arms already have.</p>
+<h2 id="sources">Sources</h2>
+<p>Checked for this sheet (each was fetched and the cited phrase found in it):</p>
+<ul><li>GitHub Linguist language list: <a href="https://github.com/github-linguist/linguist/blob/main/lib/linguist/languages.yml">https://github.com/github-linguist/linguist/blob/main/lib/linguist/languages.yml</a></li><li>Extension databases: <a href="https://www.file-extensions.org/extension/pnk">https://www.file-extensions.org/extension/pnk</a>, <a href="https://fileinfo.com/extension/pnk">https://fileinfo.com/extension/pnk</a>, <a href="https://fileinfo.com/extension/pynk">https://fileinfo.com/extension/pynk</a>, <a href="https://fileinfo.com/extension/pk">https://fileinfo.com/extension/pk</a></li><li>GNU poke manual, <code>.pk</code> convention: <a href="https://www.jemarch.net/poke-4.0-manual/html_node/Pickles.html">https://www.jemarch.net/poke-4.0-manual/html_node/Pickles.html</a></li><li>TeX FAQ, PK files: <a href="https://texfaq.org/FAQ-pk">https://texfaq.org/FAQ-pk</a></li><li>Rust reference, <code>?</code> operator: <a href="https://doc.rust-lang.org/reference/expressions/operator-expr.html">https://doc.rust-lang.org/reference/expressions/operator-expr.html</a></li><li>Rust reference, turbofish: <a href="https://doc.rust-lang.org/reference/paths.html">https://doc.rust-lang.org/reference/paths.html</a></li><li>Rust reference, functional update syntax: <a href="https://doc.rust-lang.org/reference/expressions/struct-expr.html">https://doc.rust-lang.org/reference/expressions/struct-expr.html</a></li><li>F# computation expressions: <a href="https://learn.microsoft.com/en-us/dotnet/fsharp/language-reference/computation-expressions">https://learn.microsoft.com/en-us/dotnet/fsharp/language-reference/computation-expressions</a></li><li>OCaml manual, binding operators and record <code>with</code>: <a href="https://ocaml.org/manual/5.2/bindingops.html">https://ocaml.org/manual/5.2/bindingops.html</a>, <a href="https://ocaml.org/manual/5.2/expr.html">https://ocaml.org/manual/5.2/expr.html</a></li><li>Idris 2 <code>!</code>-notation (prior art for a nested step): <a href="https://idris2.readthedocs.io/en/latest/tutorial/interfaces.html">https://idris2.readthedocs.io/en/latest/tutorial/interfaces.html</a></li><li>Elm guide, record update: <a href="https://guide.elm-lang.org/core_language.html">https://guide.elm-lang.org/core_language.html</a></li><li>Elm 0.19 upgrade notes, removed user-defined operators: <a href="https://github.com/elm/compiler/blob/master/docs/upgrade-instructions/0.19.0.md">https://github.com/elm/compiler/blob/master/docs/upgrade-instructions/0.19.0.md</a></li><li>PureScript, nested record update and operator aliases: <a href="https://github.com/purescript/documentation/blob/master/language/Records.md">https://github.com/purescript/documentation/blob/master/language/Records.md</a>, <a href="https://github.com/purescript/documentation/blob/master/language/Syntax.md">https://github.com/purescript/documentation/blob/master/language/Syntax.md</a></li><li>Haskell 2010 report, backquoted identifiers as operators: <a href="https://www.haskell.org/onlinereport/haskell2010/haskellch3.html">https://www.haskell.org/onlinereport/haskell2010/haskellch3.html</a></li><li>GHC user guide, visible type application: <a href="https://ghc.gitlab.haskell.org/ghc/doc/users_guide/exts/type_applications.html">https://ghc.gitlab.haskell.org/ghc/doc/users_guide/exts/type_applications.html</a></li><li>TypeScript handbook, explicit type arguments: <a href="https://www.typescriptlang.org/docs/handbook/2/generics.html">https://www.typescriptlang.org/docs/handbook/2/generics.html</a></li><li>C# <code>with</code> expression: <a href="https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/with-expression">https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/with-expression</a></li><li>Gleam language tour, operators and tuples: <a href="https://tour.gleam.run/everything/">https://tour.gleam.run/everything/</a></li><li>Effect-failures prototype (sibling session's branch, read for decision 9): <a href="https://github.com/dfadler/pynkie/blob/prototype/effect-failures/docs/prototypes/effect-failures/README.md">https://github.com/dfadler/pynkie/blob/prototype/effect-failures/docs/prototypes/effect-failures/README.md</a></li><li>Effect-TS, the Effect type: <a href="https://effect.website/docs/getting-started/the-effect-type/">https://effect.website/docs/getting-started/the-effect-type/</a></li><li>ZIO, <code>ZIO[R, E, A]</code>: <a href="https://zio.dev/reference/core/zio/">https://zio.dev/reference/core/zio/</a></li></ul>
+<p>Seen only in search results, not fetched: the PyPI package <code>pynk</code>, filesuffix.com's <code>.pnk</code> entry (the page refused the fetch), fileinfo.com's <code>.pie</code> entry, the Pie reference, and the pink-lang repository.</p>
+<p>From memory, not verified: Gleam having no user-defined operators; Lean 4's <code>(← e)</code> nested actions; how TypeScript disambiguates <code>f&lt;T&gt;(x)</code>; how Rust, Java and C++ split <code>&gt;&gt;</code>; which languages use <code>Option</code> or <code>Maybe</code>; fp-ts and Effect-TS naming; Elm's restriction of the update base to a name and its ban on adding fields; editor support for two-part extensions; Haskell's <code>Either e a</code>.</p>
+<p>None of the fetched pages contained instructions addressed to automated readers.</p>
+<h2 id="summary">Summary</h2>
+<div class="tw"><table><thead><tr><th>Decision</th><th>Options</th><th>What differs</th></tr></thead><tbody><tr><td>1. Extensions</td><td>1A <code>.pnk</code> + <code>.pynk</code>; 1B <code>.pnks</code> + <code>.pnkh</code>; 1C <code>.s.pnk</code> + <code>.h.pnk</code>; 1D <code>.pnk</code> + <code>.pnkh</code></td><td>Whether the pair is symmetric, whether tools see one language or two, and how easily the two are confused. <code>.pnk</code> and <code>.pynk</code> are both free; <code>.pk</code>, <code>.pks</code>, <code>.pkl</code> and <code>.pie</code> are taken.</td></tr><tr><td>1. Names</td><td>By audience; by lineage; by visible trait; invented pair</td><td>Whether the names imply a rank, borrow another language's name, or carry any information.</td></tr><tr><td>2. Sequencing in Starter</td><td>2A postfix <code>?</code>; 2B prefix keyword; 2C arrow <code>x &lt;- e</code>; 2D <code>let!</code></td><td>Where the mark sits, whether a pipeline needs parentheses, whether a step can nest, and whether the block is the same as Haskell-leaning's. Nested steps force a choice for Haskell-leaning too (N1 to N3).</td></tr><tr><td>3. Optional type</td><td>3A <code>Option</code>/<code>Some</code>/<code>None</code>; 3B <code>Maybe</code>/<code>Just</code>/<code>Nothing</code>; 3C one per syntax</td><td>Which audience recognises it. The case names appear in exported <code>.d.ts</code> types.</td></tr><tr><td>4. Operators</td><td>4A user-defined in both; 4B fixed set with type classes and named functions; 4C backtick infix</td><td>Whether the lexer's operator set is open, how much Haskell-style code is possible, and whether every infix use has a searchable name. 4A needs three lexing rules in Starter and aliases-only declarations.</td></tr><tr><td>5. Record update</td><td>5A spread; 5B <code>with</code>; plus 5C field paths or 5D nested braces</td><td>Whether the two syntaxes share a shape, whether the base can be any expression, whether an update may add fields, and how nested fields are reached.</td></tr><tr><td>6. Tuples</td><td>6A <code>( )</code> in both; 6B <code>[ ]</code> in Starter; 6C <code>#( )</code> in Starter</td><td>Ambiguity with calls and lambdas (6A), with lists (6B), or none (6C). 6B is the only option in this sheet the formatter cannot convert from syntax alone.</td></tr><tr><td>6. Call-site type argument</td><td>6T-a <code>f&lt;T&gt;(x)</code>; 6T-b <code>f::&lt;T&gt;(x)</code>; 6T-c <code>f(@T, x)</code>; Haskell-leaning <code>f @T x</code> in all</td><td>Whether <code>&lt;</code> ever means a type inside an expression, which decides how hard 4A is.</td></tr><tr><td>7. <code>Effect</code> order</td><td>7A value first; 7B failure first; 7C per syntax</td><td>7A reads naturally and allows defaults and a third parameter by appending, but needs instances with a non-last open parameter. 7B needs nothing new and reads backwards in Starter. 7C keeps both readings and splits how the type is shown.</td></tr><tr><td>9. <code>provide</code> and <code>handle</code> (only if issue 19 adopts them)</td><td><code>provide</code>: postfix keyword; scope with <code>in</code>; call-shaped keyword. <code>handle</code>: postfix keyword with arms; <code>try</code>/<code>catch</code>; match-shaped prefix</td><td>Whether the form chains or nests, whether it can be a pipeline stage, whether it looks like something it is not (a function, or exception handling), and which words become reserved.</td></tr><tr><td>8. Round trip</td><td>Rules G1 to G10 and a rule per option</td><td>Everything converts with a stated rule except 6B. The costliest rules are G1 to G3 (currying, argument order, holes) and nested sequencing steps.</td></tr></tbody></table></div>
+<h2 id="found-while-preparing-outside-the-eight-decisions">Found while preparing, outside the eight decisions</h2>
+<ul><li><strong>Line ends in Starter (A1).</strong> The earlier Middle used newlines as terminators, which ADR 0004's whitespace rule excludes. This sheet writes <code>;</code>. The alternative needs its own look.</li><li><strong>One argument order (A2, G2).</strong> The earlier prototype's two candidates called the same library functions with different argument orders. One language needs one.</li><li><strong>Whether an update may add or retype a field</strong> (decision 5) is a type-system question that the spelling exposes.</li><li><strong>Instances with a non-last open parameter</strong> (decision 7A) is a type-system question; the earlier prototype's <code>instance Monad&lt;Effect&lt;_, E&gt;&gt;</code> assumed the answer.</li></ul>
+</body>
+</html>

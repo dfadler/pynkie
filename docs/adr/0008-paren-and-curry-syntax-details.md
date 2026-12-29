@@ -17,6 +17,7 @@ ADR 0004 fixed two surface syntaxes over one language. This records what they ar
 - **Supplying services** is a postfix keyword taking a record: `effect provide { fs: realFs }`.
 - **Handling failures** is a postfix keyword with match arms: `effect handle { NotFound(_) -> ... }`. Cases left out stay in the type.
 - **Argument order.** A function has one parameter order, shown by both syntaxes. Library functions take the data last (`List.map(f, xs)`, `List.map f xs`), and a pipe fills the last argument.
+- **Holes.** `_` in an argument position leaves that argument open, in both syntaxes: `f(_, b)` and `f _ b` are both the function `x -> f(x, b)`. Operator sections and field access use the same hole: `_ + 1`, `_.total`. A hole reaches to the nearest enclosing call argument or parentheses. Leaving off trailing arguments is written by omission in Curry (`f a`) and with holes in Paren (`f(a, _)`), and the formatter prints each that way. A Paren call with fewer arguments than the function declares is an error that suggests the holes.
 
 ## Considered Options
 
@@ -31,12 +32,14 @@ ADR 0004 fixed two surface syntaxes over one language. This records what they ar
 - **`decode<User>(body)` in Paren:** the one place `<` would mean a type inside an expression, which collides with user-defined operators.
 - **`try` and `catch` for handling:** promises throwing and unwinding, which Pynkie does not have (ADR 0002).
 - **Data first in library functions:** partial application in Curry would then fix the data, not the function.
+- **Holes in Paren only, or in neither:** with holes in Paren only, Curry prints `f(_, b)` as a lambda with a name the formatter invents, and converting back does not give the original file. With no holes, Paren has no way to write Curry's `f a` except a lambda, with the same loss. Letting Paren's `f(a)` mean a partial application hides a forgotten argument until the result is used.
 
 ## Consequences
 
 - Value-first `Effect` needs type-class instances over a type whose open parameter is not the last one. The open position belongs to the type or its instance, not to the syntax. ADR 0003 does not record this feature. One checker run supports it; a type with instances over two different open positions is untested.
 - Parentheses mean two things across the syntaxes: `f(a, b)` is a two-argument call in Paren, and `f (a, b)` passes one tuple in Curry. The formatter converts correctly; a reader can misread.
 - `with`, `provide` and `handle` are reserved words in both syntaxes.
+- `_` means a wildcard in a pattern and a hole in an expression. An expression that is only `_` is an error.
 - Editors must choose a grammar from a two-part file ending. Not checked against any editor.
 - Converting a file changes its extension and nothing else in its name.
 

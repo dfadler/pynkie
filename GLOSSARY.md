@@ -15,3 +15,19 @@ _Avoid_: TypeScript-compatible, TypeScript-based
 **Effect**:
 A value that describes a computation which may interact with the world, saying what it produces and what it can fail with. Building an Effect does nothing; only the runtime performs it, starting from the program's `main`.
 _Avoid_: IO, Task, side effect, monad
+
+**Sum type**:
+A declared, named type whose values are each exactly one of a fixed list of named cases. Code that inspects one must handle every case.
+_Avoid_: union, tagged union, enum, variant type
+
+**Record**:
+A value made of named fields. Two records with the same fields and field types have the same type, whatever they are called.
+_Avoid_: object, struct, interface
+
+**Type class**:
+A named set of operations that a type can be given an implementation of, so one function works across every type that has one. A type class may range over ordinary types or over type constructors such as `List`.
+_Avoid_: trait, interface, typeclass, protocol
+
+**Instance**:
+The implementation of a **type class** for one type. A type has at most one instance of a given type class in a whole program.
+_Avoid_: implementation, impl

@@ -1,0 +1,6 @@
+dispatch N=5000 hot=5000 cross-driver	plain	0.57
+dispatch N=5000 hot=5000 cross-driver	switch-one	28.47
+dispatch N=5000 hot=5000 cross-driver	switch-64	12.05
+dispatch N=5000 hot=5000 cross-driver	fn-table	8.23
+dispatch N=5000 hot=5000 cross-driver	frames	13.05
+# bun 1.3.9 arm64, depth limit 2000, median of 7 after 5 warm-ups

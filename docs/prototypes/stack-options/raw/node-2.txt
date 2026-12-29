@@ -1,0 +1,90 @@
+dispatch N=4 hot=4	plain	0.81
+dispatch N=4 hot=4	switch-one	4.57
+dispatch N=4 hot=4	switch-64	8.70
+dispatch N=4 hot=4	fn-table	10.62
+dispatch N=4 hot=4	frames	18.46
+dispatch N=100 hot=4	plain	0.61
+dispatch N=100 hot=4	switch-one	7.42
+dispatch N=100 hot=4	switch-64	9.64
+dispatch N=100 hot=4	fn-table	12.35
+dispatch N=100 hot=4	frames	19.45
+dispatch N=1000 hot=4	plain	0.96
+dispatch N=1000 hot=4	switch-one	8.90
+dispatch N=1000 hot=4	switch-64	6.92
+dispatch N=1000 hot=4	fn-table	10.95
+dispatch N=1000 hot=4	frames	14.79
+dispatch N=5000 hot=4	plain	0.66
+dispatch N=5000 hot=4	switch-one	64.65
+dispatch N=5000 hot=4	switch-64	7.44
+dispatch N=5000 hot=4	fn-table	19.36
+dispatch N=5000 hot=4	frames	15.55
+dispatch N=100 hot=100	plain	0.53
+dispatch N=100 hot=100	switch-one	6.57
+dispatch N=100 hot=100	switch-64	7.68
+dispatch N=100 hot=100	fn-table	11.23
+dispatch N=100 hot=100	frames	23.57
+dispatch N=1000 hot=1000	plain	0.51
+dispatch N=1000 hot=1000	switch-one	62.03
+dispatch N=1000 hot=1000	switch-64	6.89
+dispatch N=1000 hot=1000	fn-table	10.55
+dispatch N=1000 hot=1000	frames	21.45
+dispatch N=5000 hot=5000	plain	0.74
+dispatch N=5000 hot=5000	switch-one	57.74
+dispatch N=5000 hot=5000	switch-64	8.94
+dispatch N=5000 hot=5000	fn-table	14.02
+dispatch N=5000 hot=5000	frames	21.10
+unknown leaf, 1,000 elements x 1,000, K=1	plain	14.48
+unknown leaf, 1,000 elements x 1,000, K=1	param	12.95
+unknown leaf, 1,000 elements x 1,000, K=1	flat-leafcall	5.93
+unknown leaf, 1,000 elements x 1,000, K=1	flat-routed	6.86
+unknown leaf, 1,000 elements x 1,000, K=1	frames-routed	16.67
+unknown leaf, 1,000,000 deep, K=1	plain	fails:RangeError
+unknown leaf, 1,000,000 deep, K=1	param>flat-routed	8.93
+unknown leaf, 1,000,000 deep, K=1	flat-leafcall	7.41
+unknown leaf, 1,000,000 deep, K=1	flat-routed	9.06
+unknown leaf, 1,000,000 deep, K=1	frames-routed	25.99
+unknown callback (15-node tree sum), 1,000 elements x 100, K=1	plain	85.31
+unknown callback (15-node tree sum), 1,000 elements x 100, K=1	param	102.40
+unknown callback (15-node tree sum), 1,000 elements x 100, K=1	flat-routed	161.55
+unknown callback (15-node tree sum), 1,000 elements x 100, K=1	frames-routed	336.36
+unknown callback (15-node tree sum), 100,000 deep, K=1	plain	fails:RangeError
+unknown callback (15-node tree sum), 100,000 deep, K=1	param>flat-routed	163.01
+unknown callback (15-node tree sum), 100,000 deep, K=1	flat-routed	161.30
+unknown callback (15-node tree sum), 100,000 deep, K=1	frames-routed	359.43
+unknown leaf, 1,000 elements x 1,000, K=4	plain	16.71
+unknown leaf, 1,000 elements x 1,000, K=4	param	16.39
+unknown leaf, 1,000 elements x 1,000, K=4	flat-leafcall	9.23
+unknown leaf, 1,000 elements x 1,000, K=4	flat-routed	7.84
+unknown leaf, 1,000 elements x 1,000, K=4	frames-routed	17.15
+unknown leaf, 1,000,000 deep, K=4	plain	fails:RangeError
+unknown leaf, 1,000,000 deep, K=4	param>flat-routed	9.47
+unknown leaf, 1,000,000 deep, K=4	flat-leafcall	10.85
+unknown leaf, 1,000,000 deep, K=4	flat-routed	9.94
+unknown leaf, 1,000,000 deep, K=4	frames-routed	25.76
+unknown callback (15-node tree sum), 1,000 elements x 100, K=4	plain	87.10
+unknown callback (15-node tree sum), 1,000 elements x 100, K=4	param	92.78
+unknown callback (15-node tree sum), 1,000 elements x 100, K=4	flat-routed	180.06
+unknown callback (15-node tree sum), 1,000 elements x 100, K=4	frames-routed	345.11
+unknown callback (15-node tree sum), 100,000 deep, K=4	plain	fails:RangeError
+unknown callback (15-node tree sum), 100,000 deep, K=4	param>flat-routed	183.25
+unknown callback (15-node tree sum), 100,000 deep, K=4	flat-routed	194.36
+unknown callback (15-node tree sum), 100,000 deep, K=4	frames-routed	393.72
+unknown leaf, 1,000 elements x 1,000, K=100	plain	16.26
+unknown leaf, 1,000 elements x 1,000, K=100	param	16.54
+unknown leaf, 1,000 elements x 1,000, K=100	flat-leafcall	9.67
+unknown leaf, 1,000 elements x 1,000, K=100	flat-routed	8.30
+unknown leaf, 1,000 elements x 1,000, K=100	frames-routed	17.19
+unknown leaf, 1,000,000 deep, K=100	plain	fails:RangeError
+unknown leaf, 1,000,000 deep, K=100	param>flat-routed	9.15
+unknown leaf, 1,000,000 deep, K=100	flat-leafcall	10.88
+unknown leaf, 1,000,000 deep, K=100	flat-routed	9.29
+unknown leaf, 1,000,000 deep, K=100	frames-routed	25.25
+unknown callback (15-node tree sum), 1,000 elements x 100, K=100	plain	91.82
+unknown callback (15-node tree sum), 1,000 elements x 100, K=100	param	92.28
+unknown callback (15-node tree sum), 1,000 elements x 100, K=100	flat-routed	185.81
+unknown callback (15-node tree sum), 1,000 elements x 100, K=100	frames-routed	488.71
+unknown callback (15-node tree sum), 100,000 deep, K=100	plain	fails:RangeError
+unknown callback (15-node tree sum), 100,000 deep, K=100	param>flat-routed	188.72
+unknown callback (15-node tree sum), 100,000 deep, K=100	flat-routed	186.18
+unknown callback (15-node tree sum), 100,000 deep, K=100	frames-routed	407.81
+# node v24.21.0 (v8 13.6.233.17-node.53) arm64, depth limit 2000, median of 7 after 5 warm-ups

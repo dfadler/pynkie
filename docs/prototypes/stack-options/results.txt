@@ -1,0 +1,137 @@
+# bun 1.3.9 arm64, depth limit 2000, median of 7 after 5 warm-ups
+# node v24.21.0 (v8 13.6.233.17-node.53) arm64, depth limit 2000, median of 7 after 5 warm-ups
+# cells: min / median / max over the runs in raw/, ns per call or element
+
+dispatch N=4 hot=4   (5 node runs, 5 bun runs)
+  plain                node          0.6 / 0.7 / 0.8   bun          0.7 / 0.8 / 0.9
+  switch-one           node          4.3 / 4.6 / 5.4   bun          3.4 / 3.6 / 4.2
+  switch-64            node          6.8 / 6.8 / 8.7   bun          3.7 / 3.8 / 4.1
+  fn-table             node        9.1 / 10.5 / 14.7   bun          8.4 / 8.6 / 9.5
+  frames               node       12.6 / 13.6 / 18.8   bun          5.8 / 6.0 / 8.3
+
+dispatch N=100 hot=4   (5 node runs, 5 bun runs)
+  plain                node          0.6 / 0.6 / 0.7   bun          0.7 / 0.7 / 0.8
+  switch-one           node          5.4 / 5.5 / 7.4   bun          3.5 / 3.5 / 5.2
+  switch-64            node          6.5 / 7.1 / 9.6   bun          3.6 / 4.0 / 4.6
+  fn-table             node        8.8 / 10.2 / 12.3   bun         8.4 / 8.5 / 10.2
+  frames               node       12.7 / 13.9 / 19.4   bun          5.8 / 6.3 / 6.8
+
+dispatch N=1000 hot=4   (5 node runs, 5 bun runs)
+  plain                node          0.6 / 0.6 / 1.0   bun          0.7 / 0.7 / 1.0
+  switch-one           node          6.5 / 8.0 / 8.9   bun       24.5 / 26.0 / 31.6
+  switch-64            node          6.5 / 6.9 / 7.7   bun          3.7 / 4.0 / 4.5
+  fn-table             node        9.0 / 10.6 / 15.4   bun         8.6 / 9.5 / 13.2
+  frames               node       12.0 / 14.3 / 22.3   bun          6.0 / 6.3 / 8.6
+
+dispatch N=5000 hot=4   (5 node runs, 5 bun runs)
+  plain                node          0.6 / 0.7 / 0.8   bun          0.7 / 0.8 / 1.0
+  switch-one           node       48.3 / 62.9 / 74.6   bun       28.1 / 31.9 / 35.9
+  switch-64            node         6.6 / 7.4 / 10.8   bun          3.8 / 4.0 / 4.6
+  fn-table             node       11.9 / 15.3 / 19.4   bun        8.7 / 10.1 / 11.0
+  frames               node       12.5 / 18.1 / 25.0   bun          6.3 / 7.4 / 9.1
+
+dispatch N=100 hot=100   (5 node runs, 5 bun runs)
+  plain                node          0.5 / 0.5 / 0.6   bun          0.6 / 0.7 / 0.7
+  switch-one           node          5.1 / 6.5 / 7.2   bun          3.4 / 4.3 / 5.2
+  switch-64            node         6.4 / 7.4 / 10.3   bun          3.8 / 4.1 / 5.1
+  fn-table             node        9.1 / 11.2 / 14.9   bun        8.8 / 10.3 / 12.1
+  frames               node       19.4 / 23.6 / 32.2   bun       16.0 / 17.1 / 19.5
+
+dispatch N=1000 hot=1000   (5 node runs, 5 bun runs)
+  plain                node          0.5 / 0.5 / 0.7   bun          0.6 / 0.9 / 0.9
+  switch-one           node       48.1 / 55.1 / 62.0   bun       28.6 / 33.4 / 37.0
+  switch-64            node          6.3 / 7.4 / 8.5   bun          4.0 / 5.2 / 5.4
+  fn-table             node        9.1 / 10.3 / 10.6   bun         8.7 / 9.9 / 11.5
+  frames               node       20.0 / 23.1 / 29.7   bun       14.2 / 15.4 / 17.0
+
+dispatch N=5000 hot=5000   (5 node runs, 5 bun runs)
+  plain                node          0.5 / 0.6 / 0.7   bun          0.6 / 0.6 / 0.8
+  switch-one           node       48.5 / 57.7 / 61.2   bun       27.1 / 33.9 / 34.0
+  switch-64            node          6.5 / 7.4 / 8.9   bun          3.7 / 4.5 / 6.4
+  fn-table             node        9.5 / 11.8 / 16.5   bun         8.3 / 9.1 / 13.7
+  frames               node       21.1 / 23.8 / 29.5   bun       13.7 / 14.7 / 20.0
+
+unknown leaf, 1,000 elements x 1,000, K=1   (5 node runs, 5 bun runs)
+  plain                node         9.3 / 9.3 / 14.5   bun          6.2 / 7.4 / 8.8
+  param                node        8.7 / 10.0 / 12.9   bun          6.3 / 7.0 / 8.1
+  flat-leafcall        node          5.9 / 6.2 / 9.0   bun         5.4 / 5.8 / 11.1
+  flat-routed          node          6.1 / 7.2 / 8.3   bun          6.0 / 6.6 / 9.4
+  frames-routed        node       16.7 / 18.4 / 22.1   bun        8.6 / 10.7 / 12.3
+
+unknown leaf, 1,000,000 deep, K=1   (5 node runs, 5 bun runs)
+  plain                node         fails:RangeError   bun         fails:RangeError
+  param>flat-routed    node          8.0 / 8.8 / 8.9   bun         7.3 / 8.2 / 10.9
+  flat-leafcall        node          7.1 / 7.4 / 8.6   bun          5.8 / 6.3 / 6.9
+  flat-routed          node         8.4 / 9.8 / 11.6   bun          7.2 / 7.3 / 9.8
+  frames-routed        node       25.3 / 27.3 / 33.8   bun        8.1 / 10.2 / 15.6
+
+unknown callback (15-node tree sum), 1,000 elements x 100, K=1   (5 node runs, 5 bun runs)
+  plain                node       81.7 / 87.0 / 90.2   bun      55.0 / 61.1 / 118.7
+  param                node     95.9 / 102.4 / 118.5   bun      62.5 / 69.3 / 104.5
+  flat-routed          node    161.6 / 173.9 / 218.7   bun    118.5 / 124.1 / 195.3
+  frames-routed        node    336.4 / 380.0 / 545.5   bun    190.7 / 241.9 / 321.6
+
+unknown callback (15-node tree sum), 100,000 deep, K=1   (5 node runs, 5 bun runs)
+  plain                node         fails:RangeError   bun         fails:RangeError
+  param>flat-routed    node    163.0 / 182.4 / 232.4   bun    120.8 / 141.5 / 152.2
+  flat-routed          node    160.3 / 168.7 / 202.6   bun    120.6 / 149.6 / 185.1
+  frames-routed        node    355.7 / 371.3 / 490.9   bun    195.1 / 236.3 / 417.4
+
+unknown leaf, 1,000 elements x 1,000, K=4   (5 node runs, 5 bun runs)
+  plain                node       13.6 / 14.5 / 16.7   bun          5.8 / 6.9 / 9.5
+  param                node       12.1 / 14.8 / 16.4   bun          7.8 / 8.5 / 9.7
+  flat-leafcall        node         9.1 / 9.6 / 10.9   bun          5.5 / 5.6 / 8.9
+  flat-routed          node          7.0 / 7.3 / 7.8   bun          5.5 / 5.5 / 7.6
+  frames-routed        node       17.1 / 18.1 / 23.9   bun        8.9 / 10.2 / 11.8
+
+unknown leaf, 1,000,000 deep, K=4   (5 node runs, 5 bun runs)
+  plain                node         fails:RangeError   bun         fails:RangeError
+  param>flat-routed    node         8.3 / 9.5 / 10.6   bun          6.4 / 6.8 / 7.6
+  flat-leafcall        node       10.3 / 10.8 / 11.7   bun          6.4 / 6.5 / 7.5
+  flat-routed          node         9.6 / 9.9 / 19.4   bun          6.4 / 7.0 / 7.8
+  frames-routed        node       24.9 / 25.8 / 30.6   bun        9.9 / 11.4 / 18.1
+
+unknown callback (15-node tree sum), 1,000 elements x 100, K=4   (5 node runs, 5 bun runs)
+  plain                node      87.1 / 89.6 / 100.5   bun       55.4 / 60.0 / 96.1
+  param                node      92.8 / 98.5 / 105.8   bun      62.1 / 67.8 / 117.0
+  flat-routed          node    180.1 / 197.5 / 368.3   bun    114.8 / 120.8 / 209.1
+  frames-routed        node    340.1 / 367.3 / 451.6   bun    187.3 / 207.4 / 415.6
+
+unknown callback (15-node tree sum), 100,000 deep, K=4   (5 node runs, 5 bun runs)
+  plain                node         fails:RangeError   bun         fails:RangeError
+  param>flat-routed    node    183.3 / 190.6 / 260.5   bun    118.0 / 127.7 / 215.4
+  flat-routed          node    188.0 / 200.0 / 270.7   bun    119.7 / 131.2 / 144.6
+  frames-routed        node    348.6 / 379.3 / 476.2   bun    195.1 / 208.4 / 255.2
+
+unknown leaf, 1,000 elements x 1,000, K=100   (5 node runs, 5 bun runs)
+  plain                node       12.0 / 12.4 / 16.3   bun        8.7 / 11.6 / 13.5
+  param                node       12.3 / 14.5 / 16.5   bun        9.3 / 12.1 / 14.1
+  flat-leafcall        node         9.2 / 9.7 / 12.4   bun         7.2 / 8.8 / 13.9
+  flat-routed          node          7.0 / 7.9 / 8.7   bun          5.5 / 6.5 / 9.8
+  frames-routed        node       16.2 / 17.2 / 18.1   bun       11.9 / 15.8 / 25.3
+
+unknown leaf, 1,000,000 deep, K=100   (5 node runs, 5 bun runs)
+  plain                node         fails:RangeError   bun         fails:RangeError
+  param>flat-routed    node          8.2 / 8.3 / 9.2   bun          6.4 / 7.1 / 7.8
+  flat-leafcall        node        9.9 / 10.5 / 10.9   bun          6.3 / 6.9 / 7.4
+  flat-routed          node          8.3 / 8.5 / 9.3   bun          6.4 / 7.2 / 7.9
+  frames-routed        node       24.4 / 25.3 / 26.6   bun       12.2 / 15.1 / 15.8
+
+unknown callback (15-node tree sum), 1,000 elements x 100, K=100   (5 node runs, 5 bun runs)
+  plain                node      79.9 / 88.3 / 113.1   bun       57.0 / 60.7 / 76.3
+  param                node       92.3 / 94.6 / 95.7   bun       61.8 / 74.3 / 83.8
+  flat-routed          node    178.0 / 197.9 / 216.1   bun    116.6 / 119.1 / 123.2
+  frames-routed        node    354.8 / 388.6 / 488.7   bun    191.8 / 201.6 / 266.6
+
+unknown callback (15-node tree sum), 100,000 deep, K=100   (5 node runs, 5 bun runs)
+  plain                node         fails:RangeError   bun         fails:RangeError
+  param>flat-routed    node    185.0 / 197.3 / 220.8   bun    117.5 / 125.6 / 134.5
+  flat-routed          node    186.2 / 200.2 / 225.3   bun    118.8 / 132.2 / 138.9
+  frames-routed        node    390.3 / 400.4 / 429.7   bun    199.0 / 206.3 / 227.9
+
+dispatch N=5000 hot=5000 cross-driver   (5 node runs, 5 bun runs)
+  plain                node          0.5 / 0.6 / 0.6   bun          0.6 / 0.6 / 0.9
+  switch-one           node       48.9 / 49.7 / 61.9   bun       28.5 / 30.3 / 34.3
+  switch-64            node       19.9 / 26.3 / 28.2   bun       12.1 / 12.9 / 15.0
+  fn-table             node        9.5 / 10.6 / 12.4   bun          8.2 / 9.0 / 9.7
+  frames               node       20.5 / 21.3 / 22.6   bun       13.1 / 14.6 / 14.8

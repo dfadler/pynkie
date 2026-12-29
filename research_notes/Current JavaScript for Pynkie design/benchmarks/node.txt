@@ -1,0 +1,25 @@
+# node v24.21.0 (v8 13.6.233.17-node.53) arm64
+effects     3-bind block, nested closures                     23.3 ns/op
+effects     3-bind block, generator                          177.5 ns/op
+effects     3-bind block, hand-written state machine          20.0 ns/op
+effects     10-bind block, nested closures                    19.9 ns/op
+effects     10-bind block, generator                          74.9 ns/op
+effects     recursive loop 100k, closures                     18.9 ns/op
+effects     recursive loop 100k, generators                  854.4 ns/op
+records     create, object literal                             1.9 ns/op
+records     create, object literal + freeze                   24.0 ns/op
+records     create, class                                      7.2 ns/op
+records     create, class + freeze in constructor             24.4 ns/op
+records     read 3 fields, object literal                      1.0 ns/op
+records     read 3 fields, object literal + freeze             1.1 ns/op
+records     read 3 fields, class                               1.1 ns/op
+records     read 3 fields, class + freeze                      1.2 ns/op
+records     update via spread                                  7.3 ns/op
+records     update via spread + freeze                        23.3 ns/op
+records     update via constructor, class                      2.4 ns/op
+records     update via constructor, class + freeze            23.0 ns/op
+recursion   mutual recursion, direct calls                     0.6 ns/op
+recursion   mutual recursion, merged loop                      0.4 ns/op
+recursion   mutual recursion, closure trampoline               6.0 ns/op
+recursion   mutual recursion, bounce-record trampoline         5.4 ns/op
+recursion   mutual recursion, bounce every 50 frames           1.1 ns/op

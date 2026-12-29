@@ -1,0 +1,20 @@
+# node v24.21.0 (v8 13.6.233.17-node.53) arm64
+
+## Recursion depth before overflow (non-tail recursion, one i32 argument)
+JavaScript, cold                : 15539
+Wasm, cold                      : 15530
+JavaScript, after warm-up       : 15539
+Wasm, after warm-up             : 124307
+Wasm tail call, 100,000,000 deep: 100000000
+
+## Timings
+non-tail recursion, depth 5000, JavaScript               7.87 ns/op
+non-tail recursion, depth 5000, Wasm                     1.16 ns/op
+tail recursion via return_call, Wasm                     0.28 ns/op
+call add(a, b) from JavaScript: JavaScript function      0.34 ns/op
+call add(a, b) from JavaScript: Wasm function            2.15 ns/op
+32-bit integer loop, JavaScript (Math.imul, | 0)         0.81 ns/op
+32-bit integer loop, Wasm i32                            0.82 ns/op
+64-bit integer loop, JavaScript BigInt.asIntN           14.31 ns/op
+64-bit integer loop, Wasm i64                            0.82 ns/op
+double loop with modulo (inexact), JavaScript           35.57 ns/op

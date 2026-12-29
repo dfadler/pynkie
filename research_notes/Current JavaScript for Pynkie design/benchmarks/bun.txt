@@ -1,0 +1,25 @@
+# bun 1.3.9 arm64
+effects     3-bind block, nested closures                     23.4 ns/op
+effects     3-bind block, generator                          112.3 ns/op
+effects     3-bind block, hand-written state machine          20.2 ns/op
+effects     10-bind block, nested closures                    18.5 ns/op
+effects     10-bind block, generator                          47.9 ns/op
+effects     recursive loop 100k, closures                     15.5 ns/op
+effects     recursive loop 100k, generators                  461.8 ns/op
+records     create, object literal                             4.1 ns/op
+records     create, object literal + freeze                   47.9 ns/op
+records     create, class                                      5.0 ns/op
+records     create, class + freeze in constructor             52.0 ns/op
+records     read 3 fields, object literal                      1.6 ns/op
+records     read 3 fields, object literal + freeze             1.7 ns/op
+records     read 3 fields, class                               2.4 ns/op
+records     read 3 fields, class + freeze                      2.5 ns/op
+records     update via spread                                 13.5 ns/op
+records     update via spread + freeze                        66.5 ns/op
+records     update via constructor, class                      4.5 ns/op
+records     update via constructor, class + freeze            47.3 ns/op
+recursion   mutual recursion, direct calls                     0.6 ns/op
+recursion   mutual recursion, merged loop                      0.5 ns/op
+recursion   mutual recursion, closure trampoline               5.1 ns/op
+recursion   mutual recursion, bounce-record trampoline         4.1 ns/op
+recursion   mutual recursion, bounce every 50 frames           0.5 ns/op

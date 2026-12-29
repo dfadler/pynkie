@@ -1,0 +1,25 @@
+# deno 2.9.7 (v8 15.0.245.2-rusty) x86_64
+effects     3-bind block, nested closures                     35.1 ns/op
+effects     3-bind block, generator                          266.2 ns/op
+effects     3-bind block, hand-written state machine          21.9 ns/op
+effects     10-bind block, nested closures                    25.0 ns/op
+effects     10-bind block, generator                         125.1 ns/op
+effects     recursive loop 100k, closures                     62.5 ns/op
+effects     recursive loop 100k, generators                 1579.1 ns/op
+records     create, object literal                             5.3 ns/op
+records     create, object literal + freeze                   39.4 ns/op
+records     create, class                                     15.5 ns/op
+records     create, class + freeze in constructor             46.3 ns/op
+records     read 3 fields, object literal                      1.6 ns/op
+records     read 3 fields, object literal + freeze             2.5 ns/op
+records     read 3 fields, class                               1.9 ns/op
+records     read 3 fields, class + freeze                      1.9 ns/op
+records     update via spread                                 14.2 ns/op
+records     update via spread + freeze                        52.5 ns/op
+records     update via constructor, class                      6.5 ns/op
+records     update via constructor, class + freeze            42.7 ns/op
+recursion   mutual recursion, direct calls                     0.8 ns/op
+recursion   mutual recursion, merged loop                      0.4 ns/op
+recursion   mutual recursion, closure trampoline              10.4 ns/op
+recursion   mutual recursion, bounce-record trampoline         7.7 ns/op
+recursion   mutual recursion, bounce every 50 frames           2.2 ns/op

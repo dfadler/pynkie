@@ -24,6 +24,14 @@ _Avoid_: starter syntax, Middle, TS-style
 The surface syntax in which a function is applied as `f a b`. Its files end in `.c.pnk`. It can express everything **Paren** can.
 _Avoid_: Haskell-leaning syntax, Far, full syntax, advanced syntax
 
+**Hole**:
+A `_` in an argument position that leaves the argument open, so the expression is a function of it.
+_Avoid_: placeholder, wildcard (a `_` in a pattern)
+
+**Placeholder**:
+A `?name` standing for code not written yet. The compiler reports on it and a release build refuses it.
+_Avoid_: hole, typed hole, todo
+
 **Sum type**:
 A declared, named type whose values are each exactly one of a fixed list of named cases. Code that inspects one must handle every case.
 _Avoid_: union, tagged union, enum, variant type

@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    name: Markdown links
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dfadler/boilerplate/github/actions/check-markdown-links@752c37db3a53c4ea42509acf85c0c5bae1acd3b9
+
+  rust:
+    name: Rust
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+
+  # Needs the PII_BETTERLEAKS_CONFIG repository secret. Fork PRs get no secrets,
+  # so this job fails on them.
+  secret-scan:
+    name: Secret scan
+    uses: dfadler/boilerplate/.github/workflows/ci-secrets.yml@752c37db3a53c4ea42509acf85c0c5bae1acd3b9
+    secrets:
+      pii-betterleaks-config: ${{ secrets.PII_BETTERLEAKS_CONFIG }}

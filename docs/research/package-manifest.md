@@ -98,6 +98,19 @@ Editors were checked by driving `tsserver`, the language service that ships in t
 
 So the sibling `.d.ts` is found in an editor exactly when the project's resolution setting reads `exports`. The case to note is a file with no `tsconfig.json`. VS Code sends `tsserver` its own options for such files: `module` `Preserve` and `moduleResolution` `Bundler` from TypeScript 5.4, `ESNext` and `Node` before that, with the `js/ts.implicitProjectConfig.module` setting (default `ESNext`) overriding `module` ([VS Code source, `tsconfig.ts`](https://github.com/microsoft/vscode/blob/main/extensions/typescript-language-features/src/tsconfig.ts), [extension `package.json`](https://github.com/microsoft/vscode/blob/main/extensions/typescript-language-features/package.json)). An editor that sends no options gets `tsserver`'s defaults, under which the subpath does not resolve.
 
+The other editors looked up reach `tsserver` through one of two wrappers, and both carry VS Code's defaults:
+
+| Editor | Server used by default | Options for a file with no `tsconfig.json` |
+|---|---|---|
+| Zed | vtsls; typescript-language-server as the alternate ([Zed docs](https://github.com/zed-industries/zed/blob/main/docs/src/languages/typescript.md)) | VS Code's: vtsls is "an LSP wrapper around TypeScript extension bundled with VSCode" ([vtsls README](https://github.com/yioneko/vtsls/blob/main/README.md)) |
+| Neovim (`ts_ls` in nvim-lspconfig) | typescript-language-server ([`ts_ls.lua`](https://github.com/neovim/nvim-lspconfig/blob/master/lsp/ts_ls.lua)) | Same as VS Code, see below |
+| Helix | typescript-language-server ([`languages.toml`](https://github.com/helix-editor/helix/blob/master/languages.toml)) | Same |
+| Emacs (Eglot) | typescript-language-server, after `rass ts` ([`eglot.el`](https://github.com/emacs-mirror/emacs/blob/master/lisp/progmodes/eglot.el)) | Same |
+| Sublime Text (LSP-typescript) | typescript-language-server ([README](https://github.com/sublimelsp/LSP-typescript/blob/master/README.md)) | Same |
+| WebStorm | Its own integration with the TypeScript language service | An "Options" field holds what is passed "when the `tsconfig.json` file is not found"; its default is not stated ([WebStorm help](https://www.jetbrains.com/help/webstorm/typescript-support.html)) |
+
+typescript-language-server's option function is marked as synced from VS Code's file and has the same rule: `Preserve` and `Bundler` from TypeScript 5.4, `ESNext` and `Node` before ([`src/utils/tsconfig.ts`](https://github.com/typescript-language-server/typescript-language-server/blob/master/src/utils/tsconfig.ts)); its `implicitProjectConfiguration.module` setting defaults to `ESNext` ([configuration](https://github.com/typescript-language-server/typescript-language-server/blob/master/docs/configuration.md)). These are the two option sets already run above, so with TypeScript 5.4 or later all of these editors but WebStorm find the sibling `.d.ts` with no `tsconfig.json`, and with an older TypeScript none does. That each wrapper sends the options on every start was read from source, not observed in the editor.
+
 ## 2. Optional dependencies
 
 ### npm
@@ -201,7 +214,7 @@ What follows for a language-specific manifest *(inference from the above)*:
 
 ## Not verified
 
-- **TypeScript was run on one shape only:** an ES module package with `"type": "module"` and `.d.ts` beside `.js`, imported from a `.ts`, a `.cts` and (in `tsserver` only) a `.mjs` file. A dual CommonJS and ES module package was run in one layout (`.js` with `.d.ts`, `.cjs` with `.d.cts`). Editors were checked through `tsserver` on 5.3.3 and 5.9.3 only: no editor window was opened, TypeScript 7's language server was not run, and which options editors other than VS Code send for a file with no `tsconfig.json` was not looked up.
+- **TypeScript was run on one shape only:** an ES module package with `"type": "module"` and `.d.ts` beside `.js`, imported from a `.ts`, a `.cts` and (in `tsserver` only) a `.mjs` file. A dual CommonJS and ES module package was run in one layout (`.js` with `.d.ts`, `.cjs` with `.d.cts`). Editors were checked through `tsserver` on 5.3.3 and 5.9.3 only: no editor window was opened, TypeScript 7's language server was not run, the options other editors send were read from the wrappers' source and not observed in a running editor, WebStorm's default options are not stated, and vtsls's own copy of the VS Code file was not located.
 - **npm's handling of unknown top-level keys** (accepted, no warning, preserved on publish) is from memory; the docs do not state it. Smallest check: `npm pack --dry-run` and `npm publish --dry-run` on a package with a custom key.
 - **Whether npm warns about a missing optional peer**, and whether the name must also be in `peerDependencies`, are not stated on npm's page. pnpm's page says the name need not be.
 - **Yarn** facts come from the Yarn 6 preview documentation; stable Yarn 4 pages were not read. Yarn Classic was not covered.

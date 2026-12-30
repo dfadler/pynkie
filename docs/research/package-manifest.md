@@ -99,6 +99,16 @@ On 2026-12-30 a fresh test package was run under Node 24.21.0, Bun 1.3.9 and Den
 
 All three enforce `exports`, load the ES module through `require()`, and fail on the optional peer only when the module that imports it is itself imported. Only the error codes differ.
 
+**Deno with `npm:` specifiers.** The same five cases were run by `import("npm:@demo/text@1.0.0/...")` in two ways: resolving from the project's `node_modules`, and with no `node_modules` or `package.json`, fetching into a fresh Deno cache from a throwaway registry served on `127.0.0.1` (`NPM_CONFIG_REGISTRY`) *(run)*. The results match the Deno column above. In the second way Deno did not fetch the optional peer on its own; the module that needs it loaded once the application imported `npm:@demo/json` itself.
+
+**JSR.** Nothing was published. Three things were run locally *(run)*:
+
+- `deno publish --dry-run` in the package with only `package.json` stops with "Couldn't find a deno.json, deno.jsonc, jsr.json or jsr.jsonc configuration file". JSR does not read `package.json`.
+- With a `jsr.json` that repeats the name, version and `exports` map, the dry run type-checks each exposed module and fails on the one that imports the optional peer: `Import "@demo/json" not a dependency and not in import map`. Mapping the name to `npm:@demo/json@^1.0.0` in `jsr.json` moved the error to the package not being installed; the dry run was not taken further.
+- Against a local mock of the registry (`JSR_URL`), `jsr:` imports load a listed module, refuse an unlisted one and the bare name (`Unknown export`), and refuse the module that imports the optional peer (`Import "@demo/json" not a dependency`). The mock's file layout was written from memory of JSR's registry and was accepted by Deno 2.9.7; it was not checked against JSR's documentation.
+
+So a Pynkie package as ADR 0016 describes it works from npm under Deno, and would need a second manifest and a different answer for optional dependencies to be published on JSR *(inference from the runs)*.
+
 ### Editors
 
 Editors were checked by driving `tsserver`, the language service that ships in the `typescript` package, over its own protocol, against the ES-module-only test package *(run)*. One editor window was opened afterwards, described at the end of this section.
@@ -268,5 +278,5 @@ On 2026-12-30 the project owner decided that only the recent Node LTS lines and 
 - **Elm**: the JSON shape of the labelled `exposed-modules` form was not shown on the page; publishing mechanics were not read.
 - **ESLint**: the deprecated-configuration page returned 404, so the status of `eslintConfig` is from memory.
 - **Registry**: that custom keys are absent from abbreviated metadata is inferred from the allow list in the repository document, not from a live response.
-- **JSR** was not surveyed, and Deno's and Bun's own documentation was not read; only the runs in section 1 cover them.
+- **JSR**'s documentation was not read and nothing was published there; Deno's and Bun's own documentation was not read either. Only the runs in section 1 cover them, and the JSR runs used a dry run and a local mock registry.
 - The Node behaviour marked *(run)* was observed on Node 24.21.0 only, except the `require()` table, which used the seven versions it lists; no Node 18, 20.19 or later 20.x, or 23 was installed, so the documented 20.19.0 change was not run; the TypeScript behaviour on 5.3.3, 5.9.3 and 7.0.2, using compilers already installed in other local projects.

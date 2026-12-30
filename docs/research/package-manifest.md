@@ -2,7 +2,7 @@
 
 Research for the two items [ADR 0011](../adr/0011-modules-and-packages.md) left open: the manifest's file and format, and how an optional dependency is stated to npm. [ADR 0005](../adr/0005-javascript-first-with-pluggable-targets-and-typed-foreign-code.md) fixes that Pynkie packages are npm packages. This file lays out facts and options and does not choose.
 
-**Sourcing.** Every link below was fetched on 2026-12-29 unless the sentence is tagged *(memory)*, which means it rests on recall and is unverified, or *(inference)*, which means it follows from the cited text but the text does not say it. Most pages were read through a summarising fetch tool, so quotations are short and were not all re-checked character by character; the Node errors page, the spago README and the PureScript registry spec were read as raw text. Sentences tagged *(run)* were checked by running Node 24.21.0 on a throwaway package on the same day. No fetched page contained text addressed to AI agents; the Deno and Bun pages carry "Ask AI" interface labels, which were not followed.
+**Sourcing.** Every link below was fetched on 2026-12-29 unless the sentence is tagged *(memory)*, which means it rests on recall and is unverified, or *(inference)*, which means it follows from the cited text but the text does not say it. Most pages were read through a summarising fetch tool, so quotations are short and were not all re-checked character by character; the Node errors page, the spago README and the PureScript registry spec were read as raw text. Sentences tagged *(run)* were checked on the same day by running Node 24.21.0, or TypeScript 5.3.3, 5.9.3 and 7.0.2, on a throwaway package. No fetched page contained text addressed to AI agents; the Deno and Bun pages carry "Ask AI" interface labels, which were not followed.
 
 ## Summary
 
@@ -34,7 +34,7 @@ npm's own page describes `exports` briefly and sends the reader to Node's docume
 ### What TypeScript requires
 
 - **`exports` is read only under some settings.** It is read "when `moduleResolution` is set to `node16`, `nodenext`, or `bundler`" ([modules reference: package.json exports](https://www.typescriptlang.org/docs/handbook/modules/reference.html#packagejson-exports)). `node10` does not read it; the reference notes `node10` was deprecated in TypeScript 6.0 and removed in 7.0 ([node10](https://www.typescriptlang.org/docs/handbook/modules/reference.html#node10-formerly-known-as-node)).
-- **A sibling declaration file is found without a `types` condition.** A resolved `/mod.js` is looked up as `/mod.ts`, `/mod.tsx`, `/mod.d.ts`, then `/mod.js` ([file extension substitution](https://www.typescriptlang.org/docs/handbook/modules/reference.html#file-extension-substitution)). That this applies to an `exports` target with no `types` condition is *(inference)* from that table and was not run.
+- **A sibling declaration file is found without a `types` condition.** A resolved `/mod.js` is looked up as `/mod.ts`, `/mod.tsx`, `/mod.d.ts`, then `/mod.js` ([file extension substitution](https://www.typescriptlang.org/docs/handbook/modules/reference.html#file-extension-substitution)). This holds for an `exports` target with no `types` condition: the importer got the declared types under `node16` and `bundler`, and with the `.d.ts` removed the same import failed with TS7016 *(run)*.
 - **Conditions.** "TypeScript always matches the `types` and `default` conditions if present", plus `import` or `require` by syntax, and `node` under `node16` ([supported features](https://www.typescriptlang.org/docs/handbook/modules/reference.html#supported-features)).
 - **Top-level `types`, `typings` and `main`** are tried in that order, but only "if a directory's package.json `exports` field is not read" ([main and types](https://www.typescriptlang.org/docs/handbook/modules/reference.html#packagejson-main-and-types)). `typesVersions` likewise "is not read in situations when package.json `exports` are read" ([typesVersions](https://www.typescriptlang.org/docs/handbook/modules/reference.html#packagejson-typesversions)).
 - **Module format of a declaration file.** A `.d.ts` is an ES module declaration if the nearest `package.json` has `"type": "module"`, otherwise CommonJS; `.d.mts` and `.d.cts` are fixed ([module format detection](https://www.typescriptlang.org/docs/handbook/modules/reference.html#module-format-detection)).
@@ -70,9 +70,9 @@ The pattern form is shorter and exposes every file under `dist` except what is s
 }
 ```
 
-Both forms were run on Node 24.21.0: the listed subpaths load, `@scope/text/Internal/X` and the bare name fail with `ERR_PACKAGE_PATH_NOT_EXPORTED` *(run)*. The TypeScript half was not run. If the declaration files lived elsewhere, each target would become an object with `types` first and `default` last.
+Both forms were run on Node 24.21.0: the listed subpaths load, `@scope/text/Internal/X` and the bare name fail with `ERR_PACKAGE_PATH_NOT_EXPORTED` *(run)*. TypeScript 5.3.3, 5.9.3 and 7.0.2 agree under both `node16` and `bundler`: the listed subpath is typed from its sibling `.d.ts`, and the hidden one is TS2307 *(run)*. If the declaration files lived elsewhere, each target would become an object with `types` first and `default` last.
 
-Two limits follow from the cited text. Consumers on TypeScript's `node10` resolution do not see `exports` at all, so neither form gives them subpath types. And the explicit form grows by one line per exposed module, which matters only if a person writes it; ADR 0011 has the compiler write it.
+Two limits follow from the cited text. Consumers on TypeScript's `node10` resolution do not see `exports` at all, so neither form gives them subpath types (TS2307 on 5.3.3 *(run)*). And the explicit form grows by one line per exposed module, which matters only if a person writes it; ADR 0011 has the compiler write it.
 
 ## 2. Optional dependencies
 
@@ -166,7 +166,7 @@ What follows for a language-specific manifest *(inference from the above)*:
 
 - An explicit entry per exposed module matches ADR 0011's list exactly.
 - A `./*` pattern with `null` exclusions is shorter but exposes by directory, not by list.
-- Sibling `.d.ts` files need no `types` condition on paper; an explicit `types`-first condition object costs lines and removes the reliance on an unrun inference.
+- Sibling `.d.ts` files need no `types` condition, as run on three TypeScript versions; an explicit `types`-first condition object costs lines and is needed only if declarations live apart from the JavaScript.
 
 **How the optional dependency is stated**
 
@@ -177,7 +177,7 @@ What follows for a language-specific manifest *(inference from the above)*:
 
 ## Not verified
 
-- **TypeScript was not run.** That a sibling `.d.ts` is found for an `exports` target with no `types` condition, under `node16` and `bundler`, rests on the extension-substitution table. Smallest check: `tsc --noEmit` on a one-line importer of the test package under each setting.
+- **TypeScript was run on one shape only:** an ES module package with `"type": "module"` and `.d.ts` beside `.js`, imported from a `.ts` file. `nodenext`, a CommonJS importer, and editors' own resolution were not run.
 - **npm's handling of unknown top-level keys** (accepted, no warning, preserved on publish) is from memory; the docs do not state it. Smallest check: `npm pack --dry-run` and `npm publish --dry-run` on a package with a custom key.
 - **Whether npm warns about a missing optional peer**, and whether the name must also be in `peerDependencies`, are not stated on npm's page. pnpm's page says the name need not be.
 - **Yarn** facts come from the Yarn 6 preview documentation; stable Yarn 4 pages were not read. Yarn Classic was not covered.
@@ -190,4 +190,4 @@ What follows for a language-specific manifest *(inference from the above)*:
 - **ESLint**: the deprecated-configuration page returned 404, so the status of `eslintConfig` is from memory.
 - **Registry**: that custom keys are absent from abbreviated metadata is inferred from the allow list in the repository document, not from a live response.
 - **Deno** and JSR were not surveyed as consumers of Pynkie packages.
-- The Node behaviour marked *(run)* was observed on Node 24.21.0 only.
+- The Node behaviour marked *(run)* was observed on Node 24.21.0 only; the TypeScript behaviour on 5.3.3, 5.9.3 and 7.0.2, using compilers already installed in other local projects.

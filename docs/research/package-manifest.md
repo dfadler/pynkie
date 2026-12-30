@@ -85,6 +85,20 @@ The runs match Node's documented history. `require()` of an ES module was added 
 
 Consumers on TypeScript's `node10` resolution do not see `exports` at all, so neither form gives them subpath types (TS2307 on 5.3.3 *(run)*). And the explicit form grows by one line per exposed module, which matters only if a person writes it; ADR 0011 has the compiler write it.
 
+### Bun and Deno
+
+On 2026-12-30 a fresh test package was run under Node 24.21.0, Bun 1.3.9 and Deno 2.9.7 (`deno run -A --cached-only`, resolving from `node_modules`) *(run)*. The package has `"type": "module"`, two `exports` entries, an unlisted `dist/Internal/X.js`, and a module `Text/Json` that imports an optional peer which is not installed.
+
+| Case, by `import()` and by `require()` | Node 24.21.0 | Bun 1.3.9 | Deno 2.9.7 |
+|---|---|---|---|
+| Listed module | Loads | Loads | Loads |
+| Unlisted module | `ERR_PACKAGE_PATH_NOT_EXPORTED` | `ERR_MODULE_NOT_FOUND` (`MODULE_NOT_FOUND` from `require()`) | Refused; the message names `ERR_PACKAGE_PATH_NOT_EXPORTED`, the code is `ERR_MODULE_NOT_FOUND` from `import()` |
+| Bare package name | `ERR_PACKAGE_PATH_NOT_EXPORTED` | As the row above | As the row above |
+| Module importing the absent optional peer | `ERR_MODULE_NOT_FOUND` | `ERR_MODULE_NOT_FOUND` | `ERR_MODULE_NOT_FOUND` |
+| The same module once the peer is installed | Loads | Loads | Loads |
+
+All three enforce `exports`, load the ES module through `require()`, and fail on the optional peer only when the module that imports it is itself imported. Only the error codes differ.
+
 ### Editors
 
 Editors were checked by driving `tsserver`, the language service that ships in the `typescript` package, over its own protocol, against the ES-module-only test package *(run)*. One editor window was opened afterwards, described at the end of this section.
@@ -254,5 +268,5 @@ On 2026-12-30 the project owner decided that only the recent Node LTS lines and 
 - **Elm**: the JSON shape of the labelled `exposed-modules` form was not shown on the page; publishing mechanics were not read.
 - **ESLint**: the deprecated-configuration page returned 404, so the status of `eslintConfig` is from memory.
 - **Registry**: that custom keys are absent from abbreviated metadata is inferred from the allow list in the repository document, not from a live response.
-- **Deno** and JSR were not surveyed as consumers of Pynkie packages.
+- **JSR** was not surveyed, and Deno's and Bun's own documentation was not read; only the runs in section 1 cover them.
 - The Node behaviour marked *(run)* was observed on Node 24.21.0 only, except the `require()` table, which used the seven versions it lists; no Node 18, 20.19 or later 20.x, or 23 was installed, so the documented 20.19.0 change was not run; the TypeScript behaviour on 5.3.3, 5.9.3 and 7.0.2, using compilers already installed in other local projects.

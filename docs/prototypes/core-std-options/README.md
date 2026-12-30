@@ -6,8 +6,8 @@ guesses G12 to G14 of the
 [slice inventory](https://github.com/dfadler/pynkie/blob/prototype/slice-inventory/docs/prototypes/slice-inventory/README.md).
 
 Sources read: ADRs 0003, 0005, 0008, 0010 and 0011 on `main` (commit `e4f7bde`); ADRs 0012 to 0016 on
-their branches; the slice inventory; issues 2 (the map), 58 and 59. Two list benchmarks were written and
-run for this sheet (appendix). No compiler exists, so nothing here was compiled from Pynkie.
+their branches; the slice inventory; issues 2 (the map), 58 and 59. Two benchmarks were written and
+run for this sheet (appendix), the list one on Node, Bun and Deno. No compiler exists, so nothing here was compiled from Pynkie.
 
 **Terms.** The *core* is the set of operations and types the compiler itself provides, because they cannot
 be written as Pynkie source. The *standard library* (*std* below) is Pynkie source built on the core. A
@@ -57,12 +57,13 @@ page), or **memory** (nobody checked it). Numbered links are in the reference li
 
 | Claim | Source | Status |
 |---|---|---|
-| On Node 24, `drop`, `prepend` and `head` on a cons list cost 5 to 7 ns at any size; on an array `drop 2` and `prepend` copy (50 to 240 µs at 100,000 elements) | `list-bench.mjs`, appendix | measured, one machine, one engine |
-| `map` costs the same within noise on all three forms (about 5 ns per element) | same | measured |
-| Converting a cons list or a vector to a JavaScript array costs 2.5 to 2.8 µs per 1,000 elements; an array crosses for nothing, or for 0.3 µs per 1,000 if copied | same | measured |
-| A cons list of small integers uses 40 bytes per element on V8, an array 8, a vector 9.8 | same, `--expose-gc` | measured |
-| `String.lines` over a "next scalar" primitive costs about 2 times the host's `split` | `lines-bench.mjs`, appendix | measured, one input |
-| Bun, Deno, Firefox and Safari behave like Node | none | not measured. `bun` on this machine is wrapped by a shell function and was not run |
+| `drop`, `prepend` and `head` on a cons list cost 3 to 14 ns at any size on Node, Bun and Deno; on an array `drop 2` and `prepend` copy (23 to 240 µs at 100,000 elements) | `list-bench.mjs`, appendix | measured, one machine, three runtimes (two engines) |
+| On V8 (Node, Deno) `map` costs the same within noise on all three forms, about 5 to 6 ns per element. On JavaScriptCore (Bun) an array maps 5 to 8 times faster than a cons list | same | measured |
+| Converting a cons list or a vector to a JavaScript array costs 1.9 to 4.1 µs per 1,000 elements across the three runtimes; an array crosses for nothing, or for 0.2 to 1.6 µs per 1,000 if copied | same | measured |
+| A cons list of small integers uses 40 bytes per element on V8, an array 8, a vector 9.8 | same, `--expose-gc` | measured on Node and Deno. Bun's heap counter gave unusable figures (negative or zero), so JavaScriptCore is not measured |
+| `String.lines` over a "next scalar" primitive costs about 2 times the host's `split` | `lines-bench.mjs`, appendix | measured, one input, Node only |
+| Deno behaves like Node | `list-bench.mjs` | measured, with a caveat: this machine's Deno is an x86_64 build running under Rosetta translation on an Apple M3, so its absolute figures are not comparable |
+| Firefox and Safari behave like Node and Bun | none | not measured; Bun shares Safari's engine, which suggests but does not show Safari's behaviour |
 | Elm's `List` is a linked list of `{ $: 1, a, b }` objects, `List.length` is a fold, and Elm's `Array` is a 32-wide tree with a tail | [E1], [E2] | fetched |
 | Gleam's `List` on JavaScript is a class with `Empty` and `NonEmpty { head, tail }`; its `.d.ts` types it as a branded interface with accessor functions, and `toArray` is marked deprecated there | [G1], [G2], [G3] | fetched |
 | PureScript's `Array` is a JavaScript array and its arithmetic is ordinary `foreign import` | [P1], [P2] | fetched |
@@ -83,8 +84,9 @@ page), or **memory** (nobody checked it). Numbered links are in the reference li
 
 ## Measurements
 
-Apple M3 Pro, Node 24.21.0, three process runs, each cell a median of 7 after 5 warm-ups. Figures are
-**minimum to maximum across the three runs**. Elements are small integers and the mapped function is
+Apple M3 Pro, three process runs per runtime, each cell a median of 7 after 5 warm-ups. Figures are
+**minimum to maximum across the three runs**. The two full tables are Node 24.21.0; Bun 1.3.9 and Deno
+2.9.7 follow under "Other runtimes". Elements are small integers and the mapped function is
 `x + 1`. Anything near 4.5 ns is the harness's floor (one closure call), not the operation.
 
 The three forms measured:
@@ -133,22 +135,71 @@ At 100,000 elements, in µs per whole operation unless marked ns:
 | build by 100,000 appends | not run (quadratic) | not run (quadratic) | 2,628-2,857 |
 | build by 100,000 prepends | 171-179 | not run (quadratic) | not run |
 
-At 10 elements every operation on every form costs 1 to 60 ns, except building by repeated append or
+At 10 elements on Node every operation on every form costs 1 to 60 ns, except building by repeated append or
 prepend (85 to 190 ns). Memory for one million small integers: cons 40.0 bytes per element, array 8.0,
 vector 9.8.
 
-What the numbers say:
+### Other runtimes
+
+The same script on Bun 1.3.9 (JavaScriptCore, arm64) and Deno 2.9.7 (V8 15.0). **Deno here is an x86_64
+build running under Rosetta translation**, so compare its columns with each other, not with Node's. Other
+sessions were using the machine and Bun's spread is wide (often 1.5 times, sometimes more). At 100,000
+elements, in µs per whole operation unless marked ns:
+
+| Operation | Bun cons | Bun array | Bun vector | Deno cons | Deno array | Deno vector |
+|---|---|---|---|---|---|---|
+| `head` | 3.0-3.3 ns | 3.1-3.3 ns | 6.3-6.7 ns | 4.8-11 ns | 4.9-16 ns | 9.5-13 ns |
+| `drop 2` | 5.5-5.7 ns | 39-49 | 297-396 | 7.4-9.3 ns | 23-26 | 450-641 |
+| `length` | 143-165 | 3.0-3.8 ns | 3.0-3.1 ns | 151-165 | 4.6-5.6 ns | 4.6-7.0 ns |
+| `map` | 445-573 | 69-94 | 150-190 | 566-878 | 597-689 | 568-779 |
+| `map`, reverse twice | 986-1,245 | | | 815-969 | | |
+| left fold (sum) | 153-175 | 49-50 | 47-72 | 146-160 | 74-103 | 73-87 |
+| prepend one | 5.7-6.8 ns | 72-80 | 328-647 | 8.6-13 ns | 162-192 | 430-851 |
+| append one at the end | 426-721 | 556-732 | 79-92 ns | 276-355 | 116-280 | 73-111 ns |
+| concatenate with itself | 449-735 | 711-1,335 | 1,210-6,237 | 277-336 | 343-520 | 993-1,667 |
+| element at the middle | 72-129 | 3.2-3.8 ns | 6.2-6.4 ns | 67-87 | 4.6-6.4 ns | 12-16 ns |
+| to a JavaScript array | 239-354 | 3.9-4.1 ns shared, 38-59 copied | 170-272 | 364-537 | 6.4-8.0 ns shared, 87-158 copied | 349-480 |
+| from a JavaScript array | 422-733 | 3.8-4.1 ns shared, 38-42 copied | 87-106 | 224-272 | 6.3-10 ns shared, 23-142 copied | 76-107 |
+| build by 100,000 appends | not run | not run | 4,065-4,251 | not run | not run | 3,548-6,552 |
+| build by 100,000 prepends | 449-508 | not run | not run | 206-391 | not run | not run |
+
+At 1,000 elements the shape is the same on both. Two figures there worth having: building by 1,000
+prepends costs 3.1 to 3.5 µs on a cons list and 573 to 670 µs on an array on Bun (1.2 to 1.3 µs and 523
+to 538 µs on Deno), and building by 1,000 appends costs 34 to 51 µs on a vector against 347 to 467 µs on
+an array and 1.5 to 1.9 ms on a cons list on Bun. Memory on Deno matches Node exactly (40.0, 8.0 and 9.8
+bytes per element); on Bun the heap counter returned negative or zero differences, so there is no figure.
+
+What the other runtimes change:
+
+- **The complexity picture is the same on all three.** Front operations on a cons list are a few
+  nanoseconds everywhere; `length` and lookup by position are linear on a cons list everywhere; an array
+  copies on every change everywhere.
+- **`map` is where the engines disagree.** On V8 the three forms tie. On JavaScriptCore an array maps
+  in 0.7 to 0.9 ns per element against 4.5 to 5.7 for a cons list, 5 to 8 times faster, and a vector is
+  2.5 to 3.8 times faster than a cons list.
+- **Allocating cons cells costs more on JavaScriptCore.** Building a cons list from an array takes 422 to
+  733 µs on Bun against 169 to 177 on Node, and 100,000 prepends 449 to 508 against 171 to 179.
+- **Growing an array by copy-then-push is slow on JavaScriptCore** (append one: 556 to 732 µs against
+  153 to 177 on Node; concatenation 711 to 1,335 against 126 to 150). The script's `append` uses
+  `slice` then `push`; a different way of writing the copy may close this gap and was not tried.
+- **Deno agrees with Node in shape**, as expected of the same engine, and is 1 to 1.5 times slower on
+  most rows under translation.
+
+### What the numbers say
 
 - **No form wins everything.** Cons is constant-time at the front and linear for `length`, the end and
   the middle. An array is constant-time for `length` and the middle and copies on every change. A vector
   is constant-time for `length`, the middle and the end, and (in this plain form) rebuilds at the front.
-- **`map` and folds do not separate the forms much.** `map` is within noise on all three; a fold is 2 to
-  4 times faster on the contiguous forms.
+- **`map` and folds separate the forms by engine.** On V8 `map` is within noise on all three; on
+  JavaScriptCore the array is 5 to 8 times faster. A fold is 2 to 4 times faster on the contiguous forms
+  on every runtime.
 - **Building is where the wrong form is quadratic.** 1,000 prepends cost 1.1 µs on a cons list and about
   0.5 ms on an array; 1,000 appends cost about 1 ms on a cons list and 26 µs on a vector.
-- **Crossing is free only for an array that is shared without a copy.** Converting costs about 2.7 ns per
-  element out and 1.1 ns in for a cons list. Copying an array costs about 0.3 to 0.6 ns per element.
-- **Writing `map` without mutation costs 20 to 40%** (reverse twice against filling in the tail).
+- **Crossing is free only for an array that is shared without a copy.** On Node converting costs about
+  2.7 ns per element out and 1.1 ns in for a cons list, and copying an array about 0.3 to 0.6 ns per
+  element. On Bun the way in is the dear one (4.2 to 7.3 ns per element in, 2.4 to 3.5 out).
+- **Writing `map` without mutation costs 20 to 40% on Node** (reverse twice against filling in the
+  tail), and about 2 times on Bun.
 
 `String.lines` on a 100,000-line text of 1.8 million code units, result as a JavaScript array, three runs:
 
@@ -158,7 +209,8 @@ What the numbers say:
 | a "find this text from here" primitive plus slicing | 1,828-1,894 |
 | a "next scalar" primitive plus slicing (what a minimal core gives Pynkie source) | 4,226-4,427 |
 
-Not measured: any engine but V8; lists of strings or records; garbage-collection pressure over time;
+Not measured: Firefox and Safari; Deno as a native arm64 build; memory on JavaScriptCore; `String.lines`
+off Node; lists of strings or records; garbage-collection pressure over time;
 a relaxed vector; an array with slice views; anything on a native target.
 
 ## Decisions
@@ -187,7 +239,7 @@ new cost.
 - Costs: 40 bytes per element against 8, and a pointer chase per element. `length`, the last element and
   lookup by position are linear, and the name `List.length` hides that. `map` written in Pynkie needs one
   of three things: non-tail recursion (safe under ADR 0013, at the twin's cost for long lists), building
-  reversed and reversing (measured 20 to 40% slower), or the compiler filling in the tail afterwards
+  reversed and reversing (measured 20 to 40% slower on Node, about 2 times on Bun), or the compiler filling in the tail afterwards
   (tail recursion modulo cons; a compiler optimisation that keeps the source pure).
 - Crossing, sub-choice (i): **convert to and from a JavaScript array at the boundary.** `.d.ts` shows
   `readonly A[]`. Costs 2.7 ns per element out and 1.1 ns in (measured), and it is deep: a
@@ -209,10 +261,11 @@ array.**
 - Costs of the operations: `head` O(1); `drop k` copies the remainder, O(n - k); `length` O(1); `map`
   O(n) with one allocation; appending or prepending one element copies, O(n).
 - Optimises: the exported type is `readonly A[]` and a value crosses with no conversion, so the argument
-  list and the result of `String.lines` are already lists. 8 bytes per element. `length` and lookup by
+  list and the result of `String.lines` are already lists. 8 bytes per element. On JavaScriptCore `map`
+  is 5 to 8 times faster than on a cons list (measured on Bun); on V8 it is the same. `length` and lookup by
   position are constant-time. A native target uses a contiguous buffer, the form processors are fastest on.
 - Costs: recursion on first-and-rest is quadratic, and so is building by repeated prepend or append
-  (measured: about 0.5 ms for 1,000). The idiom most functional code and most coding agents reach for is
+  (measured: about 0.5 ms for 1,000 on all three runtimes). The idiom most functional code and most coding agents reach for is
   the slow one. Ways to pay:
   - **Slice views.** `drop` returns a view (offset and length over a shared buffer) in O(1). The value
     is then no longer a plain array and must be materialised when it crosses, and a small view can keep a
@@ -685,7 +738,7 @@ means where the source comes from, not a prebuilt artifact.
 
 | # | Decision | Options | What the measurements or survey add |
 |---|---|---|---|
-| 1 | What a `List` is | 1a cons list in std; 1b immutable array; 1c persistent vector; 1d `List` and `Array` | Front operations 5-7 ns on cons against 50-240 µs copying 100,000 on an array; `length` 122-126 µs against 5 ns; `map` equal; crossing 2.7 ns per element converted, free shared, 0.3-0.6 ns copied; 40, 8 and 9.8 bytes per element |
+| 1 | What a `List` is | 1a cons list in std; 1b immutable array; 1c persistent vector; 1d `List` and `Array` | Node: front operations 5-7 ns on cons against 50-240 µs copying 100,000 on an array; `length` 122-126 µs against 5 ns; crossing 2.7 ns per element converted, free shared, 0.3-0.6 ns copied; 40, 8 and 9.8 bytes per element. Same shape on Bun and Deno, except `map`: equal on V8, array 5-8 times faster than cons on Bun |
 | 2 | What is in the core | 2a irreducible only; 2b irreducible, with checked faster replacements per target; 2c also what the host does faster | `lines` over a minimal core is about 2 times the host's `split` |
 | 3 | How the core is exposed | 3a ordinary foreign declarations; 3b a reserved module (importable by all, or by std only); 3c marked declarations | PureScript 3a; GHC, Gleam and Roc 3b; Rust, OCaml and Elm 3c |
 | 4 | `Unit` | 4a compiler-known, `undefined` at run time; 4b empty tuple; 4c empty record; 4d ordinary sum type | Every `Effect<Unit>` in the program is a foreign function returning `undefined` |
@@ -781,11 +834,11 @@ Both check their implementations against each other before timing. Save each und
 first line.
 
 <details>
-<summary><code>list-bench.mjs</code> (run with <code>node --expose-gc list-bench.mjs</code>)</summary>
+<summary><code>list-bench.mjs</code> (run with <code>node --expose-gc</code>, <code>bun --expose-gc</code> or <code>deno run --v8-flags=--expose-gc</code>)</summary>
 
 ```js
 // list-bench.mjs: three candidate runtime forms for Pynkie's List, on one engine.
-// Run: node --expose-gc list-bench.mjs
+// Run: node --expose-gc list-bench.mjs | bun --expose-gc list-bench.mjs | deno run --v8-flags=--expose-gc list-bench.mjs
 // cons   = linked list of {head, tail} objects ending in one shared NIL
 // array  = a JavaScript array never mutated after it is built
 // vector = persistent 32-way trie with a tail buffer (the Clojure / Elm Array design)
@@ -927,7 +980,8 @@ function time(fn) {
 }
 const fmt = (ns) => (ns < 10 ? ns.toFixed(1) : ns < 1e4 ? ns.toFixed(0) : ns < 1e7 ? (ns / 1e3).toFixed(0) + 'us' : (ns / 1e6).toFixed(1) + 'ms')
 const inc = (x) => x + 1
-console.log(`node ${process.version} ${process.arch}; median of 7 after 5 warm-ups; ns per whole operation unless suffixed`)
+const runtime = globalThis.Bun ? 'bun ' + Bun.version : globalThis.Deno ? 'deno ' + Deno.version.deno : 'node ' + process.version
+console.log(`${runtime} ${process.arch}; median of 7 after 5 warm-ups; ns per whole operation unless suffixed`)
 console.log(['op', 'n', 'cons', 'array', 'vector'].join('\t'))
 for (const n of [10, 1000, 100000]) {
   const a = Array.from({ length: n }, (_, i) => i), l = L.fromArray(a), v = V.fromArray(a)
@@ -958,7 +1012,8 @@ for (const n of [10, 1000, 100000]) {
     () => 0)
 }
 // ---- memory: bytes per element for one million small integers ----
-if (globalThis.gc) {
+const gc = globalThis.gc ?? (globalThis.Bun ? () => Bun.gc(true) : undefined)
+if (gc) {
   const n = 1e6, src = Array.from({ length: n }, (_, i) => i)
   const used = (make) => { gc(); const b = process.memoryUsage().heapUsed; const x = make(); gc(); const d = process.memoryUsage().heapUsed - b; keep(x); return (d / n).toFixed(1) }
   console.log(['bytes per element (1e6 small ints)', n, used(() => L.fromArray(src)), used(() => src.slice()), used(() => V.fromArray(src))].join('\t'))

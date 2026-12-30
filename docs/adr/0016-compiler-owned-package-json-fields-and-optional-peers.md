@@ -38,7 +38,8 @@ This settles what ADR 0011 left open about npm, and it builds on ADR 0015's proj
 
 - `package.json` holds three fields a person should not edit by hand. ADR 0015's line that the two files cannot disagree now holds for the fields the author writes; the three derived fields can go stale, and `pynkie check` is what catches it.
 - On Node, `import "@scope/text"` fails with `ERR_PACKAGE_PATH_NOT_EXPORTED`, as does any module not in the exposed list. A package is always imported by module path.
-- Bun 1.3.9 and Deno 2.9.7 agree with Node 24 on all of this, for `import` and for `require()`: an exposed module loads, an unlisted module and the bare package name are refused, and a conditional module fails only when it is imported without its optional package. The error codes differ: Bun reports `ERR_MODULE_NOT_FOUND` for an unlisted path. `engines` names Node only and says nothing to the other two.
+- Bun 1.3.9 and Deno 2.9.7 agree with Node 24 on all of this, for `import` and for `require()`: an exposed module loads, an unlisted module and the bare package name are refused, and a conditional module fails only when it is imported without its optional package. The error codes differ: Bun reports `ERR_MODULE_NOT_FOUND` for an unlisted path. `engines` names Node only and says nothing to the other two. Deno gives the same results through `npm:` specifiers.
+- JSR is not covered. It does not read `package.json`: publishing there needs a `jsr.json` that repeats the name, version and exposed modules, and it rejects a conditional module's import of a package that is not a declared dependency, so the optional peer has no counterpart there.
 - A TypeScript project sees the types only when its module resolution reads `exports`: `node16`, `nodenext` or `bundler`. The older `node10` setting reports the module as not found.
 - An editor with no `tsconfig.json` resolves the types on TypeScript 5.4 and later. On older TypeScript it reports the import as not found.
 - Emitted modules must not use top-level `await`. Node's `require()` loads only an ES module that is fully synchronous, so one top-level `await` would cut off every CommonJS caller.
@@ -46,6 +47,6 @@ This settles what ADR 0011 left open about npm, and it builds on ADR 0015's proj
 - npm, pnpm, Yarn and Bun do not install an optional peer on their own, and under pnpm and Yarn Plug'n'Play a package can import only what it declares. The optional peer entry is therefore required, not advisory.
 - Whether an instance exists now depends on what the application installed. Adding or removing a dependency can add or remove instances, and the instances-in-scope command of ADR 0007 must say which package brought each one in.
 - The application's single copy of the optional package is shared by both packages, so the type class and the instance agree on one definition.
-- Not decided here: the remaining fields of `pynkie.toml`, the lockfile, whether a package may state a higher Node floor, and whether a conditional module may hold anything other than instances.
+- Not decided here: the remaining fields of `pynkie.toml`, the lockfile, whether a package may state a higher Node floor, whether a conditional module may hold anything other than instances, and whether Pynkie packages are published to JSR at all.
 
 Decided with the project owner on 2026-12-30; no issue was opened. Research: [package manifest](https://github.com/dfadler/pynkie/blob/research/package-manifest/docs/research/package-manifest.md).

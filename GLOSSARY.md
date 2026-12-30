@@ -16,6 +16,14 @@ _Avoid_: TypeScript-compatible, TypeScript-based
 A value that describes a computation which may interact with the world, saying what it produces and what it can fail with. Building an Effect does nothing; only the runtime performs it, starting from the program's `main`.
 _Avoid_: IO, Task, side effect, monad
 
+**Paren**:
+The surface syntax in which a function is called as `f(a, b)`. Its files end in `.p.pnk`. It can express everything **Curry** can.
+_Avoid_: starter syntax, Middle, TS-style
+
+**Curry**:
+The surface syntax in which a function is applied as `f a b`. Its files end in `.c.pnk`. It can express everything **Paren** can.
+_Avoid_: Haskell-leaning syntax, Far, full syntax, advanced syntax
+
 **Sum type**:
 A declared, named type whose values are each exactly one of a fixed list of named cases. Code that inspects one must handle every case.
 _Avoid_: union, tagged union, enum, variant type

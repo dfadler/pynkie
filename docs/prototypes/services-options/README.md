@@ -75,7 +75,7 @@ pub main = app provide { Audit: fileLogger "audit.log", Logger: stderrLogger }
 
 - Optimises: a service is declared before use exactly as a failure case is (ADR 0006), so the two rows of an `Effect` follow one rule. Names resolve through imports (ADR 0011), so two packages cannot collide. There is a definition to jump to, document and list (ADR 0007). Decision 11's accessors and decision 5B need a declaration to hang on.
 - Costs: one more declaration form, in both syntaxes. Two services of one shape need a second declaration. A service cannot be invented inline in a test.
-- How others answer: Effect declares a service as a class carrying a string identifier, and the identifier, not the shape, is what the runtime matches on ([Services](https://effect.website/docs/requirements-management/services/#creating-a-service); v4 renames the form but keeps the identifier, [v4 Services](https://effect.website/docs/v4/requirements-management/services#creating-a-service)). Unison keeps two structurally identical declarations apart by adding a generated identifier when one is marked `unique` ([unique types](https://www.unison-lang.org/docs/language-reference/unique-types/); the page speaks of types, not abilities). Haskell's `effectful` wraps an effect in `Labeled` so several of one effect coexist ([Effectful.Labeled](https://hackage.haskell.org/package/effectful-core/docs/Effectful-Labeled.html)).
+- How others answer: Effect declares a service as a class carrying a string identifier, and the identifier, not the shape, is what the runtime matches on ([Services](https://effect.website/docs/requirements-management/services/#creating-a-service); v4 renames the form but keeps the identifier, [v4 Services](https://effect.website/docs/v4/requirements-management/services#creating-a-service)). Unison keeps two structurally identical declarations apart by adding a generated identifier when one is marked `unique` ([unique types](https://www.unison-lang.org/docs/language-reference/unique-types/); the page speaks of types, not abilities). Haskell's `effectful` wraps an effect in `Labeled` so several of one effect coexist ([Effectful.Labeled](https://hackage.haskell.org/package/effectful-core/docs/Effectful-Labeled.html)). Koka declares a `named effect`, binds each handler instance to a value, and calls the operation on that value (`f1.read-line()`, `f2.read-line()`), so the instance is chosen by an ordinary name ([sample `named/file.kk`](https://github.com/koka-lang/koka/blob/dev/samples/handlers/named/file.kk)).
 
 ### 1C. A type class describes the service; the services parameter carries the instance
 
@@ -91,7 +91,7 @@ load : FileSystem s => String -> Effect<Config, [NotFound, Denied, BadSyntax], s
 
 - Optimises: no third kind of declaration beside types and type classes (ADR 0003), and the optimiser can specialise a service call away.
 - Costs: one instance per type per type class (ADR 0003) means a test substitutes by choosing a different `s`, not by providing a value, which amends ADR 0006. Two services of one shape need a wrapper type each. `provide` no longer removes a name from a record, so the built-in form of ADR 0008 has nothing to do.
-- How others answer: `effectful` lists effects in a type-level list with a membership constraint and supplies an implementation with `interpret` ([Effectful.Dispatch.Dynamic](https://hackage.haskell.org/package/effectful-core/docs/Effectful-Dispatch-Dynamic.html#v:interpret)). Haskell's older answer is a type class per capability over the monad (`MonadReader` and the `Has` classes of the ReaderT pattern) *(memory)*.
+- How others answer: `effectful` lists effects in a type-level list with a membership constraint and supplies an implementation with `interpret` ([Effectful.Dispatch.Dynamic](https://hackage.haskell.org/package/effectful-core/docs/Effectful-Dispatch-Dynamic.html#v:interpret)). Haskell's `rio` library puts application code in `RIO env`, which it describes as a reader over `IO`, and has a function ask for one part of the environment through a `Has...` type class on `env` instead of naming a concrete environment ([rio README](https://github.com/commercialhaskell/rio)).
 
 Sub-questions for any option: whether a service function's failure set is closed (the effect-failures prototype found a named record type has nowhere to put the open part, so the library function widens it once), and whether a service function may itself need services (decision 12).
 
@@ -114,7 +114,7 @@ pub main = { args <- Args.list; home <- Env.get "HOME"; ... }
 
 - Optimises: `main` has one shape on every platform. A test provides fake arguments like any other service. A function that reads the environment says so in its type.
 - Costs: any function, at any depth, can ask for the arguments, so parsing them is not confined to `main`.
-- How others answer: Haskell reads them with an action anywhere in `IO` ([System.Environment](https://hackage.haskell.org/package/base/docs/System-Environment.html#v:getArgs)). ZIO makes them a service, `ZIOAppArgs` ([ZIOApp](https://zio.dev/reference/core/zioapp/#accessing-command-line-arguments)). Unison's `getArgs` needs the `IO` ability ([running programs](https://www.unison-lang.org/docs/usage-topics/running-programs/#running-a-main-function)). Koka's `get-args` carries the non-determinism effect ([std/os/env](https://koka-lang.github.io/koka/doc/std_os_env.html#get_args)). Effect reads configuration from environment variables through a default provider that can be swapped ([Configuration](https://effect.website/docs/configuration/#basic-configuration-types)).
+- How others answer: Haskell reads them with an action anywhere in `IO` ([System.Environment](https://hackage.haskell.org/package/base/docs/System-Environment.html#v:getArgs)). ZIO makes them a service, `ZIOAppArgs` ([ZIOApp](https://zio.dev/reference/core/zioapp/#accessing-command-line-arguments)). Unison's `getArgs` needs the `IO` ability ([running programs](https://www.unison-lang.org/docs/usage-topics/running-programs/#running-a-main-function)). Koka's `get-args` carries the non-determinism effect ([std/os/env](https://koka-lang.github.io/koka/doc/std_os_env.html#get_args)). Effect reads configuration from environment variables through a default provider that can be swapped ([Configuration](https://effect.website/docs/configuration/#basic-configuration-types)). PureScript's Node binding has `argv :: Effect (Array String)` and `lookupEnv :: String -> Effect (Maybe String)` ([Node.Process](https://github.com/purescript-node/purescript-node-process/blob/master/src/Node/Process.purs)).
 
 ### 2B. `main` is a function of a start record the platform fills in
 
@@ -255,7 +255,7 @@ NotFound _ -> Process.exit 1
 
 - Optimises: familiar, and usable where no failure type reaches `main`.
 - Costs: a third way for a task to end, beside finishing and failing. It must still run cleanup (ADR 0006), which makes it a failure in all but name. Called in a child task, it needs a rule.
-- How others answer: Haskell implements `exitWith` as throwing an exception, so cleanup handlers see it, and outside the main thread it does not end the process ([System.Exit](https://hackage.haskell.org/package/base/docs/System-Exit.html#v:exitWith)).
+- How others answer: Haskell implements `exitWith` as throwing an exception, so cleanup handlers see it, and outside the main thread it does not end the process ([System.Exit](https://hackage.haskell.org/package/base/docs/System-Exit.html#v:exitWith)). ZIO's `exit(code)` ends the process at once on the JVM, so the finalizers of `run` do not run; a `run` that succeeds exits 0 whatever value it returns, and one that fails logs the cause and exits 1 ([`ZIOApp.scala`](https://github.com/zio/zio/blob/series/2.x/core/shared/src/main/scala/zio/ZIOApp.scala)). PureScript's Node binding has both shapes: `exit' :: Int -> Effect a`, and `setExitCode :: Int -> Effect Unit`, which lets the program finish normally ([Node.Process](https://github.com/purescript-node/purescript-node-process/blob/master/src/Node/Process.purs)). `setExitCode` is a fourth shape to weigh: it needs no change to ADR 0006 and skips no cleanup, at the cost of hidden state.
 
 Sub-questions: which code a crash exits with (decision 8), and the code for an interrupt signal, which Roc maps to 128 plus the signal number on Unix (same file as above).
 
@@ -277,7 +277,7 @@ pub nodeFs = { read: readFile }
 - Optimises: the smallest foreign declaration, and the binding generator of ADR 0005 emits it unchanged.
 - Costs: any package may call `readFile` directly. Its type says it needs nothing, a test cannot substitute it, and the promise of ADR 0006 ("the function under test is unchanged") holds only for code that went through the service.
 - How to pay: a command that lists every foreign call reachable outside a service implementation, beside the trust-marker list of ADR 0007 *(inference)*. Recording (ADR 0007) happens at the foreign boundary in any case.
-- How others answer: this is the common design. Effect's constructors for wrapping outside code leave the requirements empty ([Creating Effects](https://effect.website/docs/getting-started/creating-effects/#sync)), ZIO's `attempt` imports a call that may throw with no environment ([ZIO](https://zio.dev/reference/core/zio/#synchronous)), and PureScript types a side-effecting import with `Effect` and tells the author the type is theirs to get right ([FFI guide](https://github.com/purescript/documentation/blob/master/guides/FFI.md)).
+- How others answer: this is the common design. Effect's constructors for wrapping outside code leave the requirements empty ([Creating Effects](https://effect.website/docs/getting-started/creating-effects/#sync)), ZIO's `attempt` imports a call that may throw with no environment ([ZIO](https://zio.dev/reference/core/zio/#synchronous)), and PureScript types a side-effecting import with `Effect` and tells the author the type is theirs to get right ([FFI guide](https://github.com/purescript/documentation/blob/master/guides/FFI.md)). Koka's `extern` states an effect in its signature and gives a body per target (`c`, `cs`, `js`), which is the shape ADR 0005 describes ([`std/os/env.kk`](https://github.com/koka-lang/koka/blob/dev/lib/std/os/env.kk)).
 
 ### 5B. A foreign declaration is always the implementation of a declared service
 
@@ -352,7 +352,7 @@ text <- File.read path
 - Optimises: every failure can be located with no code written. The Haskell lessons note in this repository asks for exactly this, on the grounds that it is cheap to design in and hard to retrofit.
 - Costs: memory and time per failure, including failures used as ordinary control flow. If a program could read the trace, two builds would have to produce the same one (ADR 0005).
 - How to pay: the trace is not part of the value: `handle` arms and equality never see it; only the runtime's report and the tools do. Each raise site and each `<-` step has a location known at compile time, so a failing step appends one constant and a succeeding step pays nothing *(inference)*.
-- How others answer: ZIO attaches a stack trace, with method, file and line, to each failure, defect and interruption in a cause ([Cause](https://zio.dev/reference/core/cause/#traces-and-log-context)); it gets locations from compile-time implicits *(memory)*. Haskell's `HasCallStack` is the opt-in version: a function asks for it in its type, it is never inferred, and the stack stops at the first function that did not ask ([GHC user guide](https://ghc.gitlab.haskell.org/ghc/doc/users_guide/exts/callstack.html)), which is why this option captures always.
+- How others answer: ZIO attaches a stack trace, with method, file and line, to each failure, defect and interruption in a cause ([Cause](https://zio.dev/reference/core/cause/#traces-and-log-context)). Its methods take an implicit `Trace` that encodes a location, a file and a line ([`Trace.scala`](https://github.com/zio/zio/blob/series/2.x/core/shared/src/main/scala/zio/Trace.scala)); that a compile-time macro fills it in is *(memory)*. Haskell's `HasCallStack` is the opt-in version: a function asks for it in its type, it is never inferred, and the stack stops at the first function that did not ask ([GHC user guide](https://ghc.gitlab.haskell.org/ghc/doc/users_guide/exts/callstack.html)), which is why this option captures always.
 
 ### 6C. Spans: named regions that a failure records, shared with tracing
 
@@ -373,7 +373,7 @@ countFile path = span "count file" { path } {
 - Optimises: one mechanism gives failure location, timing and distributed tracing, with names a person chose.
 - Costs: someone has to place and name spans, and entering and leaving a span costs on the success path.
 - How to pay: the compiler opens a span per exported function, named from the function, and the tracer is a service whose default does nothing, so the cost is a call that can be removed *(inference)*.
-- How others answer: Effect adds a span with `withSpan`; a failure inside it marks the span as an error and records the exception ([Tracing](https://effect.website/docs/observability/tracing/#span-capturing-an-error)), and its tracer is one of the default services (decision 3C). ZIO's cause carries the active log spans as well as the trace (link above). 6B and 6C combine.
+- How others answer: Effect adds a span with `withSpan`; a failure inside it marks the span as an error and records the exception ([Tracing](https://effect.website/docs/observability/tracing/#span-capturing-an-error)), and its tracer is one of the default services (decision 3C). In Effect v4, `Effect.fn("name")` wraps a function so each call opens a span of that name and captures its call site, and `Effect.fnUntraced` does neither ([`Effect.ts`](https://github.com/Effect-TS/effect/blob/main/packages/effect/src/Effect.ts)), which is the compiler-placed span above done by hand. ZIO's cause carries the active log spans as well as the trace (link above). 6B and 6C combine.
 
 ## 7. How "never used" warnings are limited
 
@@ -443,7 +443,7 @@ total = a + b
 
 - Optimises: one meaning on every target. No program logic can depend on a crash, so the compiler may reorder or merge checks, and a native target can abort.
 - Costs: a server stops for one request's overflow. The test runner cannot be written in Pynkie without a private capability (ADR 0005 forbids one), since a crashing test would end the run.
-- How others answer: Roc's `crash` cannot be caught and the platform decides what follows; overflow and integer division by zero are crashes there too ([tutorial](https://www.roc-lang.org/tutorial#crashing)). Elm's `Debug.todo` raises an error no Elm code can catch ([Debug, elm/core 1.0.5](https://package.elm-lang.org/packages/elm/core/1.0.5/Debug)). In Koka the question does not arise for arithmetic: integers are arbitrary precision and division by zero is defined ([std/core/int](https://koka-lang.github.io/koka/doc/std_core_int.html#divmod)).
+- How others answer: Roc's `crash` cannot be caught and the platform decides what follows; overflow and integer division by zero are crashes there too ([tutorial](https://www.roc-lang.org/tutorial#crashing)). Elm's `Debug.todo` raises an error no Elm code can catch ([Debug, elm/core 1.0.5](https://package.elm-lang.org/packages/elm/core/1.0.5/Debug)). In Koka the question does not arise for arithmetic: integers are arbitrary precision and division by zero is defined ([std/core/int](https://koka-lang.github.io/koka/doc/std_core_int.html#divmod)). Elm's kernel crashes on `modBy 0` and computes integer division as `(a / b) | 0`, which gives 0 for a zero divisor ([`Kernel/Basics.js`](https://github.com/elm/core/blob/master/src/Elm/Kernel/Basics.js); the 0 is read from the code, the docs do not state it).
 
 ### 8B. A crash ends the task it happened in; the parent observes it at the task boundary
 
@@ -474,7 +474,7 @@ outcome <- Effect.outcome (parse input)
 
 - Optimises: the most control, with no task needed to contain a risky call.
 - Costs: crashes become a second way to signal expected problems, untyped. Which of two crashing sub-expressions is reported becomes observable, which fixes evaluation order against the optimiser.
-- How others answer: Effect's `sandbox` and `exit` and ZIO's `sandbox` expose the whole cause anywhere ([sandboxing](https://effect.website/docs/error-management/sandboxing/#sandbox--unsandbox)). Haskell lets pure code throw and `IO` code catch, and its documentation warns that catching everything is rarely what is wanted, since it also swallows interrupts ([Control.Exception](https://hackage.haskell.org/package/base/docs/Control-Exception.html)).
+- How others answer: Effect's `sandbox` and `exit` and ZIO's `sandbox` expose the whole cause anywhere ([sandboxing](https://effect.website/docs/error-management/sandboxing/#sandbox--unsandbox)). Haskell lets pure code throw and `IO` code catch, and its documentation warns that catching everything is rarely what is wanted, since it also swallows interrupts ([Control.Exception](https://hackage.haskell.org/package/base/docs/Control-Exception.html)). PureScript is the same shape: `unsafeCrashWith` crashes from pure code, `try :: Effect a -> Effect (Either Error a)` catches any JavaScript exception in `Effect`, and the stack is a `Maybe String` ([Partial.Unsafe](https://github.com/purescript/purescript-partial/blob/master/src/Partial/Unsafe.purs), [Effect.Exception](https://github.com/purescript/purescript-exceptions/blob/master/src/Effect/Exception.purs)). Its `Aff` has one channel fixed to the JavaScript `Error` type, and a forked fiber's error is rethrown where the fiber is joined ([Effect.Aff](https://github.com/purescript-contrib/purescript-aff/blob/main/src/Effect/Aff.purs)).
 
 Sub-questions for any option: on JavaScript a crash is a thrown value, so foreign code calling back into Pynkie could catch it unless the boundary rethrows; a foreign `throw` declared as a crash (ADR 0005) joins the same channel; and whether a crash in one child stops its siblings.
 
@@ -508,6 +508,7 @@ foreign js "./cfg.js" port : Effect<Int>
 - Optimises: nothing from outside can stop the program unhandled.
 - Costs: every foreign call adds a case that reaches `main`, which is then refused until it is handled. Programs will convert it to a crash by habit. Turning the check off for release (a setting, ADR 0005) would change the type.
 - How to pay: the case is always in the type, checked or not, so the setting changes only whether it can occur *(inference)*.
+- How others answer: Effect's schema decoding of an unknown value returns an effect whose failure type is a parse error, so a wrong shape is a typed failure ([`Schema.ts`, v3](https://github.com/Effect-TS/effect/blob/v3/packages/effect/src/Schema.ts)). It is opt-in per call, which is closer to 9C.
 
 ### 9C. The declaration says which, as it already does for `throw`
 
@@ -812,15 +813,14 @@ Tensions an option must answer:
 
 ## Not verified
 
-- **PureScript's `node-process`, `exceptions`, `partial` and `aff` packages.** Pursuit refused automated fetches, so the sheet makes no claim about how PureScript reads arguments, sets an exit code, catches exceptions or crashes.
-- **Koka beyond the first part of its book.** The fetch stopped before the sections on named handlers, `main`'s effects and `extern` declarations. The sheet makes no claim about how Koka tells two instances of an effect apart or types a foreign function.
-- **Haskell's ReaderT pattern and `Has` classes** (1C): the FP Complete post did not resolve; from memory.
-- **ZIO's exit code** for a failed `run`: not found on its pages; the sheet cites none. **ZIO's compile-time source locations** (6B): from memory.
-- **Effect's `Effect.fn`** adding a span and location automatically: not found in the docs read, and left out of 6C.
-- **Elm incoming ports with a wrong type**, and **Elm integer division by zero**: the pages read do not say; left out.
+- **Koka's `main`.** Neither the tour nor the specification, in the parts read, says which effects `main` may have or whether default handlers are supplied. The sheet makes no claim.
+- **The ReaderT design pattern post itself** (1C): its host does not resolve. The sheet cites the `rio` README instead, which describes the pattern without that name.
+- **ZIO's `Trace` being filled in by a compile-time macro** (6B): the type and the implicit parameter were read; the macro was not found.
+- **Elm incoming ports with a wrong type:** the guide's ports and limits pages do not say; left out. **Elm integer division by zero giving 0** is read from kernel code, not from documentation.
 - **Elm and Roc results carrying no location** (6A): from memory.
-- **Why PureScript removed `Eff` rows** (5C): the repository's note records the removal; the reasons are from memory.
+- **Why PureScript removed `Eff` rows** (5C): the repository's note records the removal; no primary page giving reasons was found.
 - **GHC's `-Wredundant-constraints` being off by default** is read from its absence in the documented groups, not from a sentence saying so.
-- **Effect links are to v3 docs.** Only the services page was also read in v4.
+- **Effect versions.** Docs links are to v3, which the site labels a previous version; only the services page was also read in v4. `Effect.fn` was read in v4 source and schema decoding in v3 source.
+- **Sources read as files, not rendered docs:** PureScript's four packages, Koka's sample and `env.kk`, ZIO's `ZIOApp.scala` and `Trace.scala`, Elm's kernel. Each is the default branch on the day read, not a tagged release.
 - **Every sentence tagged *(inference)*:** renaming at `provide` (1A), services outside the platform (2C), listing unwrapped foreign calls (5A), one service per `.d.ts` module (5B), constant-cost traces (6B), compiler-placed spans (6C), the always-present mismatch case (9B), derived `unimplemented` (10A), conformance suites (10B), matching recordings by arguments (10C), layers as a library (12B), `dbg` on the tool's channel (13B). None was found in another language or tested.
 - **No checker run backs this sheet.** The samples were not parsed or type-checked; the row checker on `prototype/effect-rows-stack-safety` covers `provide`, `handle` and merging only.

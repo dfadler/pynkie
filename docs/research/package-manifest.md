@@ -34,7 +34,7 @@ npm's own page describes `exports` briefly and sends the reader to Node's docume
 ### What TypeScript requires
 
 - **`exports` is read only under some settings.** It is read "when `moduleResolution` is set to `node16`, `nodenext`, or `bundler`" ([modules reference: package.json exports](https://www.typescriptlang.org/docs/handbook/modules/reference.html#packagejson-exports)). `node10` does not read it; the reference notes `node10` was deprecated in TypeScript 6.0 and removed in 7.0 ([node10](https://www.typescriptlang.org/docs/handbook/modules/reference.html#node10-formerly-known-as-node)).
-- **A sibling declaration file is found without a `types` condition.** A resolved `/mod.js` is looked up as `/mod.ts`, `/mod.tsx`, `/mod.d.ts`, then `/mod.js` ([file extension substitution](https://www.typescriptlang.org/docs/handbook/modules/reference.html#file-extension-substitution)). This holds for an `exports` target with no `types` condition: the importer got the declared types under `node16` and `bundler`, and with the `.d.ts` removed the same import failed with TS7016 *(run)*.
+- **A sibling declaration file is found without a `types` condition.** A resolved `/mod.js` is looked up as `/mod.ts`, `/mod.tsx`, `/mod.d.ts`, then `/mod.js` ([file extension substitution](https://www.typescriptlang.org/docs/handbook/modules/reference.html#file-extension-substitution)). This holds for an `exports` target with no `types` condition: the importer got the declared types under `node16`, `nodenext` and `bundler`, and with the `.d.ts` removed the same import failed with TS7016 *(run)*.
 - **Conditions.** "TypeScript always matches the `types` and `default` conditions if present", plus `import` or `require` by syntax, and `node` under `node16` ([supported features](https://www.typescriptlang.org/docs/handbook/modules/reference.html#supported-features)).
 - **Top-level `types`, `typings` and `main`** are tried in that order, but only "if a directory's package.json `exports` field is not read" ([main and types](https://www.typescriptlang.org/docs/handbook/modules/reference.html#packagejson-main-and-types)). `typesVersions` likewise "is not read in situations when package.json `exports` are read" ([typesVersions](https://www.typescriptlang.org/docs/handbook/modules/reference.html#packagejson-typesversions)).
 - **Module format of a declaration file.** A `.d.ts` is an ES module declaration if the nearest `package.json` has `"type": "module"`, otherwise CommonJS; `.d.mts` and `.d.cts` are fixed ([module format detection](https://www.typescriptlang.org/docs/handbook/modules/reference.html#module-format-detection)).
@@ -70,9 +70,9 @@ The pattern form is shorter and exposes every file under `dist` except what is s
 }
 ```
 
-Both forms were run on Node 24.21.0: the listed subpaths load, `@scope/text/Internal/X` and the bare name fail with `ERR_PACKAGE_PATH_NOT_EXPORTED` *(run)*. TypeScript 5.3.3, 5.9.3 and 7.0.2 agree under both `node16` and `bundler`: the listed subpath is typed from its sibling `.d.ts`, and the hidden one is TS2307 *(run)*. If the declaration files lived elsewhere, each target would become an object with `types` first and `default` last.
+Both forms were run on Node 24.21.0: the listed subpaths load, `@scope/text/Internal/X` and the bare name fail with `ERR_PACKAGE_PATH_NOT_EXPORTED` *(run)*. TypeScript 5.3.3, 5.9.3 and 7.0.2 agree under `node16`, `nodenext` and `bundler`: the listed subpath is typed from its sibling `.d.ts`, and the hidden one is TS2307 *(run)*. If the declaration files lived elsewhere, each target would become an object with `types` first and `default` last.
 
-Two limits follow from the cited text. Consumers on TypeScript's `node10` resolution do not see `exports` at all, so neither form gives them subpath types (TS2307 on 5.3.3 *(run)*). And the explicit form grows by one line per exposed module, which matters only if a person writes it; ADR 0011 has the compiler write it.
+Two limits follow from the cited text, and a third from the runs. The third concerns the module format, not the declaration lookup. From a `.cts` file the types were still found, but the import was rejected with TS1479 (a CommonJS file cannot `require` an ES module) under `node16` on all three versions and under `nodenext` on 5.3.3; `nodenext` on 5.9.3 and 7.0.2 accepted it. Node 24.21.0 itself loaded the package through `require()` from a `.cjs` file *(run)*. Consumers on TypeScript's `node10` resolution do not see `exports` at all, so neither form gives them subpath types (TS2307 on 5.3.3 *(run)*). And the explicit form grows by one line per exposed module, which matters only if a person writes it; ADR 0011 has the compiler write it.
 
 ## 2. Optional dependencies
 
@@ -177,7 +177,7 @@ What follows for a language-specific manifest *(inference from the above)*:
 
 ## Not verified
 
-- **TypeScript was run on one shape only:** an ES module package with `"type": "module"` and `.d.ts` beside `.js`, imported from a `.ts` file. `nodenext`, a CommonJS importer, and editors' own resolution were not run.
+- **TypeScript was run on one shape only:** an ES module package with `"type": "module"` and `.d.ts` beside `.js`, imported from a `.ts` and a `.cts` file. Editors' own resolution, a dual CommonJS and ES module package, and Node versions before 24 for `require()` of an ES module were not run.
 - **npm's handling of unknown top-level keys** (accepted, no warning, preserved on publish) is from memory; the docs do not state it. Smallest check: `npm pack --dry-run` and `npm publish --dry-run` on a package with a custom key.
 - **Whether npm warns about a missing optional peer**, and whether the name must also be in `peerDependencies`, are not stated on npm's page. pnpm's page says the name need not be.
 - **Yarn** facts come from the Yarn 6 preview documentation; stable Yarn 4 pages were not read. Yarn Classic was not covered.

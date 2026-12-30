@@ -27,7 +27,7 @@ Every option is checked against these. An option's **Rules** line names only the
 | A declaration "says whether a JavaScript `throw` becomes a typed failure or a crash" | ADR 0005, quoted by the slice inventory (G7); ADR 0005 itself was not re-read | verified at second hand |
 | The guesses G1 to G19 and items A4, A9, A21, C5, C10 | [slice inventory](https://github.com/dfadler/pynkie/blob/prototype/slice-inventory/docs/prototypes/slice-inventory/README.md), branch `prototype/slice-inventory` | verified, read this session |
 | What the eight round-two agent runs wrote (`${}` in seven outputs, `\|>` in all eight, no `=>` lambda in any Paren output, `\x ->` in every Curry output, no block comment, no `++` or `<>`) | `grep` over `docs/prototypes/agent-guide-experiment/round-2/out/*.txt`, run this session | verified as line counts; the outputs were not re-read by hand, and the guides taught these spellings, so this shows agents follow a guide, not what they guess unaided |
-| What other languages do | the linked pages, fetched 2026-12-30 by three reading agents through a page summariser | fetched: the form is as the page shows it, but snippets may not be character-exact. Anything tagged *(memory)* was not fetched |
+| What other languages do | the linked pages, fetched 2026-12-30 by three reading agents through a page summariser, then re-fetched by a script that searched each page's text for each quoted form as a literal string | verified for the quoted forms: each is on its page as written here, or its distinctive part is where the sheet shortens with `...`. Eleven forms differed from the summariser's version and were corrected. Two are grammar productions, not examples: Haskell's `con { f :: T }` and `case e of { p | g -> e ; ... }`. Prose claims about a page (what it does not mention, what a rule means) rest on the summariser's reading. That Rust has no pipe is an absence, checked as `\|>` not appearing on its operators page. Anything tagged *(memory)* was not fetched |
 | The runtime form of sum types, records and failure cases | none: inventory item A13 says no ADR specifies it | unverified; decisions 4, 5 and 13 depend on it |
 | `Result.fromOption`, `List.head`, `Console.print`, `Int.toText`, `fail`, the platform module `Cli` and its `Start` type exist under those names | none | placeholders, not claims |
 
@@ -129,7 +129,7 @@ usage = "usage: linecount <file>"
 - Costs: a Curry definition is two statements that must stay together. `pub` has two possible homes in Curry: the signature line when there is one, the equation when there is not (`pub main start = ...` above). A Paren definition that annotates some parameters and not others (`fn f(a: Int, b) = ...`) has no Curry form, because a signature line is all or nothing.
 - How to pay: the formatter keeps the pair adjacent and moves `pub` when an annotation is added or removed. For partial annotations either Curry's signature line accepts `_` for an unwritten part, or Paren refuses partial annotation. X1 applies.
 - Rules: R3 strained by partial annotations until one of the two payments is made.
-- Who chose it: Paren's half is Scala's `def add(x: Int, y: Int): Int = x + y` ([tour](https://docs.scala-lang.org/tour/basics.html)) and close to Koka's `fun fold(t : tree<k,a>, ...) : b` ([book](https://koka-lang.github.io/koka/doc/book.html)). Curry's half is Elm's `double : Int -> Int` then `double x =` ([guide](https://guide.elm-lang.org/types/reading_types.html)), Haskell and PureScript with `::` ([report](https://www.haskell.org/onlinereport/haskell2010/haskellch4.html), [syntax](https://github.com/purescript/documentation/blob/master/language/Syntax.md)), and Roc ([tutorial](https://www.roc-lang.org/tutorial)). Elm, Haskell and PureScript export through a list in the module header, not a mark on the definition, so none of them shows where `pub` goes.
+- Who chose it: Paren's half is Scala's `def add(x: Int, y: Int): Int = x + y` ([tour](https://docs.scala-lang.org/tour/basics.html)) and close to Koka's `fun fold(t : tree<k,a>, ...) : b` ([book](https://koka-lang.github.io/koka/doc/book.html)). Curry's half is Elm's `half : Float -> Float` then `half n = n / 2` ([guide](https://guide.elm-lang.org/types/reading_types.html)), Haskell and PureScript with `::` ([report](https://www.haskell.org/onlinereport/haskell2010/haskellch4.html), [syntax](https://github.com/purescript/documentation/blob/master/language/Syntax.md)), and Roc ([tutorial](https://www.roc-lang.org/tutorial)). Elm, Haskell and PureScript export through a list in the module header, not a mark on the definition, so none of them shows where `pub` goes.
 
 ### 1B. Inline types in both: one statement per definition
 
@@ -161,7 +161,7 @@ pub count : String -> Int
 count = \text -> String.lines text |> List.length
 ```
 
-- Optimises: one form to learn, and it is what TypeScript code looks like today: `export const pi = 3.14` and `(a: number, b: number): number => a + b` ([modules](https://www.typescriptlang.org/docs/handbook/2/modules.html), [functions](https://www.typescriptlang.org/docs/handbook/2/functions.html)). Roc defines functions this way: `full_name = |first_name, last_name| { ... }` ([tutorial](https://www.roc-lang.org/tutorial)).
+- Optimises: one form to learn, and it is what TypeScript code looks like today: `export const pi = 3.14` and `(n) => parseInt(n)` ([modules](https://www.typescriptlang.org/docs/handbook/2/modules.html), [functions](https://www.typescriptlang.org/docs/handbook/2/functions.html)). Roc defines functions this way: `full_name = |first_name, last_name| { ... }` ([tutorial](https://www.roc-lang.org/tutorial)).
 - Costs: the declared parameter count (ADR 0008) is read off a lambda, so `let f = g` and `let f = x -> g(x)` must both give `f` a count. Everything decision 2 costs is paid at every definition. ADR 0004 turned down the syntax "closest to TypeScript (`const`, `=>`, ...)" as full of false friends; this is near it.
 - How to pay: a definition whose right side is a lambda written in place is compiled as a declared function; anything else takes the count of its type.
 - Rules: passes, given decision 2.
@@ -453,7 +453,7 @@ failure NotFound (path : String)
 - Costs: a Haskell or Elm writer's `failure NotFound String` is refused; the round-two Curry guide taught exactly that.
 - How to pay: the error's fix inserts a name taken from the type (`string`) for the writer to improve.
 - Rules: R4 strained in Curry.
-- Who chose it: Gleam's labelled fields ([tour](https://tour.gleam.run/everything/)), Koka's `Node(color : color, ...)` ([tour](https://raw.githubusercontent.com/koka-lang/koka/master/doc/spec/tour.kk.md)), Scala's `case Some(x: T)` ([ADTs](https://docs.scala-lang.org/scala3/reference/enums/adts.html)).
+- Who chose it: Gleam's labelled fields ([tour](https://tour.gleam.run/everything/)), Koka's `Node(color: color, left: tree, ...)` ([tour](https://raw.githubusercontent.com/koka-lang/koka/master/doc/spec/tour.kk.md)), Scala's `case Some(x: T)` ([ADTs](https://docs.scala-lang.org/scala3/reference/enums/adts.html)).
 
 ### 5B. Names are optional in both
 
@@ -551,7 +551,7 @@ provide { FileSystem: nodeFs }
 { lines = List.length all, blank = blank }
 ```
 
-- Optimises: a record value and a record type never look alike. Elm `{ first = "John", age = 81 }`, Haskell `C1 {f1 = 3}`, OCaml `{num = num; denom = denom}` ([Elm](https://guide.elm-lang.org/core_language.html), [report](https://www.haskell.org/onlinereport/haskell2010/haskellch3.html), [OCaml](https://ocaml.org/manual/5.3/coreexamples.html)).
+- Optimises: a record value and a record type never look alike. Elm `{ first = "John", last = "Hobson", age = 81 }`, Haskell `C1 {f1 = 3}`, OCaml `{num=1; denom=3}` ([Elm](https://guide.elm-lang.org/core_language.html), [report](https://www.haskell.org/onlinereport/haskell2010/haskellch3.html), [OCaml](https://ocaml.org/manual/5.3/coreexamples.html)).
 - Costs: it contradicts the spelling ADR 0008 fixed for `with` and `provide`, which would need amending, and it is not what a TypeScript writer guesses.
 - Rules: R4 strained in Paren.
 
@@ -613,7 +613,7 @@ fail(Exit(1, s"linecount: no such file: ${path}"))
 fail (Exit 1 s"linecount: no such file: ${path}")
 ```
 
-- Optimises: plain strings stay plain and interpolation is opted into, with one quote character. Scala's `s"$name ${2 + 2}"` ([string interpolation](https://docs.scala-lang.org/scala3/book/string-interpolation.html)).
+- Optimises: plain strings stay plain and interpolation is opted into, with one quote character. Scala's `s"$name is $age years old"` and `${2 + 2}` ([string interpolation](https://docs.scala-lang.org/scala3/book/string-interpolation.html)).
 - Costs: neither audience guesses the prefix, and forgetting it prints `${path}` literally with no error.
 - How to pay: a warning for `${` inside an unprefixed string.
 - Rules: R4 strained in both.
@@ -713,7 +713,7 @@ String.lines text |> List.filter isCounted |> List.length
 - Costs: in Paren `List.filter(isCounted)` means one thing after a pipe and is an error anywhere else. The pipe is not a function, so it cannot be passed or sectioned. It is one thing the standard library can do that a program cannot, which is the reason ADR 0008 gave for refusing a fixed operator set.
 - How to pay: the rule is stated as syntax: if the right side is a call, the left side becomes its last argument; otherwise the right side is applied to the left.
 - Rules: passes.
-- Who chose it: Gleam, whose `|>` is part of the language and fills the first argument, with `f("3", _)` to aim elsewhere ([tour](https://tour.gleam.run/everything/)); Roc, also first argument ([tutorial](https://www.roc-lang.org/tutorial/)).
+- Who chose it: Gleam, whose `|>` is part of the language and fills the first argument, with `string.append("3", _)` to aim elsewhere ([tour](https://tour.gleam.run/everything/)); Roc, also first argument ([tutorial](https://www.roc-lang.org/tutorial/)).
 
 ### 9B. An ordinary operator defined in the standard library
 
@@ -928,7 +928,7 @@ Naming: whichever spelling is chosen, the glossary could give ADR 0007's form it
 
 ADR 0006: a written set of failure cases or services is open, meaning "at least these", and "closed is written explicitly, at `main` and on a parameter that must not fail in other ways". ADRs 0003 and 0011 say an application is fully inferred. ADR 0014 adds that the platform declares the type `main` must have. The inventory (C5) records the collision. The samples write a set as the effect-failures prototype did, `[A, B]`; that notation belongs to the types sheet.
 
-The surveyed languages all mark the other side: closed is the plain form and open carries the mark. Koka writes `<exn,filesys|e>` with a tail and `<exn,filesys>` without ([book](https://koka-lang.github.io/koka/doc/book.html)); Roc writes `[Red, Green, ..]` for open ([tag unions](https://www.roc-lang.org/docs/main/langref/tag-unions/)); OCaml writes ``[> `A ]`` for open and ``[ `A | `B ]`` for closed ([polymorphic variants](https://ocaml.org/manual/5.3/polyvariant.html)); PureScript writes `{ language :: String | r }` ([records](https://raw.githubusercontent.com/purescript/documentation/master/language/Records.md)). ADR 0006 chose the opposite default, so no precedent was found for 12A or 12B.
+The surveyed languages all mark the other side: closed is the plain form and open carries the mark. Koka writes `<exn,filesys|e>` with a tail and `<exn,filesys>` without ([book](https://koka-lang.github.io/koka/doc/book.html)); Roc writes `[Count(U32), Custom(Str), ..]` for open ([tag unions](https://www.roc-lang.org/docs/main/langref/tag-unions/)); OCaml writes ``[> `Off | `On ]`` for open and ``[`Nil | `Cons of 'a * 'a vlist]`` for closed ([polymorphic variants](https://ocaml.org/manual/5.3/polyvariant.html)); PureScript writes `{ language :: String | l }` ([records](https://raw.githubusercontent.com/purescript/documentation/master/language/Records.md)). ADR 0006 chose the opposite default, so no precedent was found for 12A or 12B.
 
 ### 12A. A word before the part: `only`
 
@@ -1068,7 +1068,7 @@ export const read = (path) =>
 - Costs: failure values are built in untyped JavaScript, so their runtime form becomes something authors write by hand and the boundary must check. Every binding needs a JavaScript file, so ADR 0005's binding generator must emit JavaScript as well as declarations. ADR 0005's "says whether a `throw` becomes a typed failure or a crash" is answered "always a crash", which amends it.
 - How to pay: the runtime exports a small constructor for failure values, and a returned failure is checked against the service's declared cases like any other value.
 - Rules: passes.
-- Who chose it: Elm goes further and allows no direct call, only messages through ports ([ports](https://guide.elm-lang.org/interop/ports.html)). Gleam's externals page gives `@external(javascript, "./mod.mjs", "name")` and says nothing found about thrown exceptions beyond a warning about runtime errors ([externals](https://gleam.run/documentation/externals/)).
+- Who chose it: Elm goes further and allows no direct call, only messages through ports ([ports](https://guide.elm-lang.org/interop/ports.html)). Gleam's externals page gives `@external(javascript, "./project_ffi.mjs", "reverse_list")` and says nothing found about thrown exceptions beyond a warning about runtime errors ([externals](https://gleam.run/documentation/externals/)).
 
 ### 13D. A flag: every `throw` from this function becomes one declared case
 
@@ -1094,7 +1094,7 @@ foreign js "./fs.node.js" nodeFs : FileSystem {
 - Costs: the service's type carries a case that means "anything", and telling a missing file from a refused one moves into Pynkie code that every such service repeats. Turning the rest back into a crash needs an explicit crash form.
 - How to pay: a second service declared in Pynkie wraps the raw one and exposes `NotFound`; 13A or 13B can be added later as sugar over this.
 - Rules: passes.
-- Who chose it: Rust's wasm-bindgen, where `#[wasm_bindgen(catch)]` makes an imported function return `Result<T, JsValue>` ([catch](https://wasm-bindgen.github.io/wasm-bindgen/reference/attributes/on-js-imports/catch.html)); PureScript, `try :: Effect a -> Effect (Either Error a)` ([Effect.Exception](https://raw.githubusercontent.com/purescript/purescript-exceptions/master/src/Effect/Exception.purs)); Scala.js, which wraps a thrown value in `js.JavaScriptException` ([exceptions](https://www.scala-js.org/doc/interoperability/exceptions.html)).
+- Who chose it: Rust's wasm-bindgen, where `#[wasm_bindgen(catch)]` makes an imported function return `Result<(), JsValue>` ([catch](https://wasm-bindgen.github.io/wasm-bindgen/reference/attributes/on-js-imports/catch.html)); PureScript, `try :: Effect a -> Effect (Either Error a)` ([Effect.Exception](https://raw.githubusercontent.com/purescript/purescript-exceptions/master/src/Effect/Exception.purs)); Scala.js, which wraps a thrown value in `js.JavaScriptException` ([exceptions](https://www.scala-js.org/doc/interoperability/exceptions.html)).
 
 Other parts of a foreign declaration that ADR 0014 leaves open, each a sub-question:
 
@@ -1122,4 +1122,4 @@ Other parts of a foreign declaration that ADR 0014 leaves open, each a sub-quest
 | 12 | Closed `Effect`, `main` | A `only`; B a mark; C the platform's name; D checked, not written | none for the spelling; C and D both fit ADR 0014 |
 | 13 | A foreign `throw` | A match clauses; B a mapping function; C JavaScript returns failures; D one blanket case | D has the most precedent; none shows A |
 
-Unverified and worth settling before a spelling is fixed: the runtime form of cases and records (decisions 4, 5 and 13 lean on it); whether `=` ends a line that continues (X1); which braces suspend a line end (X3); and ADR 0014 itself, which is not merged. The language pages were read through a summariser, so a quoted form should be re-read at its link before it is copied into an ADR.
+Unverified and worth settling before a spelling is fixed: the runtime form of cases and records (decisions 4, 5 and 13 lean on it); whether `=` ends a line that continues (X1); which braces suspend a line end (X3); and ADR 0014 itself, which is not merged. The quoted forms were each checked as literal text on their pages; what a page is said to leave out was read through a summariser and is worth a second look before it is relied on.

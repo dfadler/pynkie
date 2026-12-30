@@ -72,7 +72,16 @@ The pattern form is shorter and exposes every file under `dist` except what is s
 
 Both forms were run on Node 24.21.0: the listed subpaths load, `@scope/text/Internal/X` and the bare name fail with `ERR_PACKAGE_PATH_NOT_EXPORTED` *(run)*. TypeScript 5.3.3, 5.9.3 and 7.0.2 agree under `node16`, `nodenext` and `bundler`: the listed subpath is typed from its sibling `.d.ts`, and the hidden one is TS2307 *(run)*. If the declaration files lived elsewhere, each target would become an object with `types` first and `default` last.
 
-Two limits follow from the cited text, and a third from the runs. The third concerns the module format, not the declaration lookup. From a `.cts` file the types were still found, but the import was rejected with TS1479 (a CommonJS file cannot `require` an ES module) under `node16` on all three versions and under `nodenext` on 5.3.3; `nodenext` on 5.9.3 and 7.0.2 accepted it. Node 24.21.0 itself loaded the package through `require()` from a `.cjs` file *(run)*. A dual package removes that error: with each target written as `{ "import": "./dist/Text/Lines.js", "require": "./dist/Text/Lines.cjs" }` and a `.d.ts` beside the `.js` and a `.d.cts` beside the `.cjs`, still with no `types` condition, an ES module importer was typed from the `.d.ts` and a CommonJS importer from the `.d.cts`, with no TS1479, on all three versions under `node16` and `nodenext` (and `bundler` for the ES module importer). Node 24.21.0 loaded the matching file for `import` and for `require()`. This held for the explicit and the pattern form, and removing the `.d.cts` gave TS7016 *(run)*. ADR 0005 has the compiler emit modules only, so a dual package would be a change to that ADR, not something the manifest can add by itself.
+Two limits follow from the cited text, and a third from the runs. The third concerns the module format, not the declaration lookup. From a `.cts` file the types were still found, but the import was rejected with TS1479 (a CommonJS file cannot `require` an ES module) under `node16` on all three versions and under `nodenext` on 5.3.3; `nodenext` on 5.9.3 and 7.0.2 accepted it. Node itself depends on the version *(run)*:
+
+| Node | `require()` of the ES-module-only package | `require()` of the dual package | `import()` of either |
+|---|---|---|---|
+| 8.15.1, 12.16.1 | `MODULE_NOT_FOUND` (the subpath is not resolved) | `MODULE_NOT_FOUND` | Not available unflagged |
+| 20.11.0 | `ERR_REQUIRE_ESM` | Loads the `.cjs` | Loads the `.js` |
+| 22.9.0 | `ERR_REQUIRE_ESM`; loads with `--experimental-require-module` and a warning | Loads the `.cjs` | Loads the `.js` |
+| 22.13.1, 22.22.1, 24.21.0 | Loads the `.js`, no flag, no warning | Loads the `.cjs` | Loads the `.js` |
+
+The exact release between 22.9.0 and 22.13.1 where `require()` of an ES module stopped needing the flag was not determined (22.12.0 *(memory)*). A dual package removes that error: with each target written as `{ "import": "./dist/Text/Lines.js", "require": "./dist/Text/Lines.cjs" }` and a `.d.ts` beside the `.js` and a `.d.cts` beside the `.cjs`, still with no `types` condition, an ES module importer was typed from the `.d.ts` and a CommonJS importer from the `.d.cts`, with no TS1479, on all three versions under `node16` and `nodenext` (and `bundler` for the ES module importer). Node 24.21.0 loaded the matching file for `import` and for `require()`. This held for the explicit and the pattern form, and removing the `.d.cts` gave TS7016 *(run)*. ADR 0005 has the compiler emit modules only, so a dual package would be a change to that ADR, not something the manifest can add by itself.
 
 Consumers on TypeScript's `node10` resolution do not see `exports` at all, so neither form gives them subpath types (TS2307 on 5.3.3 *(run)*). And the explicit form grows by one line per exposed module, which matters only if a person writes it; ADR 0011 has the compiler write it.
 
@@ -179,7 +188,7 @@ What follows for a language-specific manifest *(inference from the above)*:
 
 ## Not verified
 
-- **TypeScript was run on one shape only:** an ES module package with `"type": "module"` and `.d.ts` beside `.js`, imported from a `.ts` and a `.cts` file. A dual CommonJS and ES module package was run in one layout (`.js` with `.d.ts`, `.cjs` with `.d.cts`). Editors' own resolution and Node versions before 24 for `require()` of an ES module were not run.
+- **TypeScript was run on one shape only:** an ES module package with `"type": "module"` and `.d.ts` beside `.js`, imported from a `.ts` and a `.cts` file. A dual CommonJS and ES module package was run in one layout (`.js` with `.d.ts`, `.cjs` with `.d.cts`). Editors' own resolution was not run.
 - **npm's handling of unknown top-level keys** (accepted, no warning, preserved on publish) is from memory; the docs do not state it. Smallest check: `npm pack --dry-run` and `npm publish --dry-run` on a package with a custom key.
 - **Whether npm warns about a missing optional peer**, and whether the name must also be in `peerDependencies`, are not stated on npm's page. pnpm's page says the name need not be.
 - **Yarn** facts come from the Yarn 6 preview documentation; stable Yarn 4 pages were not read. Yarn Classic was not covered.
@@ -192,4 +201,4 @@ What follows for a language-specific manifest *(inference from the above)*:
 - **ESLint**: the deprecated-configuration page returned 404, so the status of `eslintConfig` is from memory.
 - **Registry**: that custom keys are absent from abbreviated metadata is inferred from the allow list in the repository document, not from a live response.
 - **Deno** and JSR were not surveyed as consumers of Pynkie packages.
-- The Node behaviour marked *(run)* was observed on Node 24.21.0 only; the TypeScript behaviour on 5.3.3, 5.9.3 and 7.0.2, using compilers already installed in other local projects.
+- The Node behaviour marked *(run)* was observed on Node 24.21.0 only, except the `require()` table, which used the seven versions it lists; no Node 18 or 23 was installed, and the release that unflagged `require()` of an ES module is from memory; the TypeScript behaviour on 5.3.3, 5.9.3 and 7.0.2, using compilers already installed in other local projects.

@@ -43,6 +43,10 @@ jobs:
     secrets:
       pii-betterleaks-config: ${{ secrets.PII_BETTERLEAKS_CONFIG }}
 
+  actionlint:
+    name: actionlint
+    uses: dfadler/boilerplate/.github/workflows/ci-actionlint.yml@752c37db3a53c4ea42509acf85c0c5bae1acd3b9
+
   semgrep:
     name: Semgrep
     uses: dfadler/boilerplate/.github/workflows/ci-semgrep.yml@752c37db3a53c4ea42509acf85c0c5bae1acd3b9

@@ -13,7 +13,7 @@ Readable by a TypeScript developer on first sight because the surface syntax is 
 _Avoid_: TypeScript-compatible, TypeScript-based
 
 **Effect**:
-A value that describes a computation which may interact with the world, saying what it produces and what it can fail with. Building an Effect does nothing; only the runtime performs it, starting from the program's `main`.
+A value that describes a computation which may interact with the world, saying what it produces, which **failures** it can end in and which **services** it needs. Building an Effect does nothing; only the runtime performs it, starting from the program's `main`.
 _Avoid_: IO, Task, side effect, monad
 
 **Paren**:
@@ -51,3 +51,15 @@ _Avoid_: unsafe, escape hatch
 **Output target**:
 What the compiler produces for a given platform. JavaScript is the first output target; others are added without changing the language.
 _Avoid_: backend, compile target
+
+**Failure**:
+A declared, named way an **Effect** or a plain result can end without its value, which the program is expected to handle. Handling a failure removes it from the type.
+_Avoid_: error, exception
+
+**Crash**:
+An unexpected end of the program that no type tracks, reported with a trace. Not a **failure**.
+_Avoid_: defect, panic, exception, runtime error
+
+**Service**:
+A named value an **Effect** needs in order to run, such as a file system or a clock. A service is provided from outside, so a test can provide a different one.
+_Avoid_: dependency, environment, context, capability

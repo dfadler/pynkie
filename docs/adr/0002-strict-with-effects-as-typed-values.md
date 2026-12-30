@@ -12,6 +12,7 @@ Pynkie is strict, has no mutation in source, and expresses effects as values of 
 ## Consequences
 
 - Failure is part of an Effect's type, and pure code has no `throw`.
+- An Effect's type also carries the services it needs, and its failure cases are inferred and merged (amended by ADR 0006).
 - There is no way to run an Effect from pure code: nothing like `unsafePerformIO`.
 - The one place purity rests on trust is a foreign function declared pure with an explicit trust marker, which the compiler can list (amended by ADR 0005).
 - Compiled output carries a small runtime to schedule async effects.

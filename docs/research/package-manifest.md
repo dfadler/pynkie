@@ -85,6 +85,19 @@ The runs match Node's documented history. `require()` of an ES module was added 
 
 Consumers on TypeScript's `node10` resolution do not see `exports` at all, so neither form gives them subpath types (TS2307 on 5.3.3 *(run)*). And the explicit form grows by one line per exposed module, which matters only if a person writes it; ADR 0011 has the compiler write it.
 
+### Editors
+
+Editors were checked by driving `tsserver`, the language service that ships in the `typescript` package, over its own protocol, against the ES-module-only test package *(run)*. No editor window was opened.
+
+| Project settings | TypeScript | Errors | Hover on the import | Go to definition |
+|---|---|---|---|---|
+| `tsconfig.json` with `node16`, `nodenext` or `bundler` | 5.3.3, 5.9.3 | None | `const count: (s: string) => number` | `dist/Text/Lines.d.ts` |
+| No `tsconfig.json`, VS Code's settings for TypeScript 5.4 and later | 5.9.3 | None | Typed, from a `.ts` and from a plain `.mjs` importer | `dist/Text/Lines.d.ts` |
+| No `tsconfig.json`, VS Code's settings for TypeScript before 5.4 | 5.3.3 | TS2307 | Untyped | Not found |
+| No `tsconfig.json`, `tsserver`'s own defaults | 5.3.3, 5.9.3 | TS2307 in a `.ts` file; untyped and silent in a `.mjs` file | Untyped | Not found |
+
+So the sibling `.d.ts` is found in an editor exactly when the project's resolution setting reads `exports`. The case to note is a file with no `tsconfig.json`. VS Code sends `tsserver` its own options for such files: `module` `Preserve` and `moduleResolution` `Bundler` from TypeScript 5.4, `ESNext` and `Node` before that, with the `js/ts.implicitProjectConfig.module` setting (default `ESNext`) overriding `module` ([VS Code source, `tsconfig.ts`](https://github.com/microsoft/vscode/blob/main/extensions/typescript-language-features/src/tsconfig.ts), [extension `package.json`](https://github.com/microsoft/vscode/blob/main/extensions/typescript-language-features/package.json)). An editor that sends no options gets `tsserver`'s defaults, under which the subpath does not resolve.
+
 ## 2. Optional dependencies
 
 ### npm
@@ -188,7 +201,7 @@ What follows for a language-specific manifest *(inference from the above)*:
 
 ## Not verified
 
-- **TypeScript was run on one shape only:** an ES module package with `"type": "module"` and `.d.ts` beside `.js`, imported from a `.ts` and a `.cts` file. A dual CommonJS and ES module package was run in one layout (`.js` with `.d.ts`, `.cjs` with `.d.cts`). Editors' own resolution was not run.
+- **TypeScript was run on one shape only:** an ES module package with `"type": "module"` and `.d.ts` beside `.js`, imported from a `.ts`, a `.cts` and (in `tsserver` only) a `.mjs` file. A dual CommonJS and ES module package was run in one layout (`.js` with `.d.ts`, `.cjs` with `.d.cts`). Editors were checked through `tsserver` on 5.3.3 and 5.9.3 only: no editor window was opened, TypeScript 7's language server was not run, and which options editors other than VS Code send for a file with no `tsconfig.json` was not looked up.
 - **npm's handling of unknown top-level keys** (accepted, no warning, preserved on publish) is from memory; the docs do not state it. Smallest check: `npm pack --dry-run` and `npm publish --dry-run` on a package with a custom key.
 - **Whether npm warns about a missing optional peer**, and whether the name must also be in `peerDependencies`, are not stated on npm's page. pnpm's page says the name need not be.
 - **Yarn** facts come from the Yarn 6 preview documentation; stable Yarn 4 pages were not read. Yarn Classic was not covered.

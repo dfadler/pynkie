@@ -9,6 +9,13 @@ export class Problem extends Error {}
 
 // ---- types ----------------------------------------------------------------
 let nextId = 0, level = 0, wanted = []; // wanted: class constraints on a type not yet known, [class, type]
+// Issue 60 (docs/prototypes/sequencing-gaps): how a Result or Option step joins an Effect block. check(..., { lift }):
+//   none      ADR 0010 as it stands: one bind, nothing lifted
+//   implicit  the checker lifts a step whose type is known to be Result or Option when the block is known to be Effect
+//   class     every step goes through lift : n<a> -> m<a> of a class Lift n m; the last line fixes m
+//   class-all the same, and the last line is lifted too
+//   alias     Result<a, e> is Effect<a, e, s> for any services s
+let liftMode = 'none', lifts = [], liftPairs = []; // lifts: waiting { from, to } pairs; liftPairs: declared Lift instances, "Result>Effect"
 // class Functor f => Seq f: a Seq instance must open the same parameter as the type's Functor instance
 const supers = { Seq: ['Functor'] };
 export const tvar = (cls = []) => ({ tag: 'var', id: nextId++, ref: null, cls: new Set([...cls].flatMap(c => [c, ...(supers[c] || [])])), level });
@@ -25,14 +32,14 @@ export const row = (fields, tail = empty) => Object.entries(fields).reduceRight(
 // number of parameters. DESIGN=type: the same, except that Pair declares that its second parameter opens first.
 // OPEN=last is the control run for DESIGN=written: the rule broken, the last written parameter opens first.
 const fixedRule = process.env.DESIGN === 'written';
-const arity = { Option: 1, List: 1, Effect: 3, Result: 2, Pair: 2, Map: 2, Values: 2, Triple: 3 };
+const arity = { Option: 1, List: 1, Effect: 3, Result: 2, Pair: 2, Map: 2, Values: 2, Triple: 3, Parser: 1 };
 const declared = fixedRule ? {} : { Pair: [0, 1] };
 const broken = fixedRule && process.env.OPEN === 'last';
 const rule = n => Array.from({ length: n }, (_, i) => (broken ? i : n - 1 - i));
 const types = Object.fromEntries(Object.entries(arity).map(([name, n]) => [name, declared[name] || rule(n)]));
 const con = (name, ...written) => { const stored = []; types[name].forEach((at, i) => { stored[at] = written[i]; }); return tcon(name, ...stored); };
 export const teff = (value, failures, services) => con('Effect', value, failures, services);
-const tresult = (value, failure) => con('Result', value, failure);
+export const tresult = (value, failure) => (liftMode === 'alias' ? teff(value, failure, tvar()) : con('Result', value, failure));
 const classOpens = { Seq: 1, Functor: 1, MapFailure: 2 }; // how many open parameters the class's type has
 let instances = [];
 const gapped = (name, gaps) => `${name}<${types[name].map((_, i) => (gaps.includes(i) ? '_' : 'abcd'[i])).join(', ')}>`;
@@ -119,14 +126,35 @@ const unify1 = (a, b) => {
   if (a.tag !== b.tag || a.name !== b.name || a.args.length !== b.args.length) throw new Problem(`expected ${show(a)} but found ${show(b)}`);
   a.args.forEach((x, i) => unify1(x, b.args[i]));
 };
+// what a declared Lift instance does to the types; a pair not listed here only passes the value type across
+const liftTypes = {
+  'Result>Effect': (n, k) => { const a = tvar(), e = tvar(); unify1(n, con('Result', a, e)); unify1(k, teff(a, e, tvar())); },
+  'Option>Effect': (n, k) => { const a = tvar(); unify1(n, tcon('Option', a)); unify1(k, teff(a, ext('NoValue', Unit, tvar()), tvar())); },
+};
+const known = t => t.tag === 'con' && t.name !== '->' && (!types[t.name] || t.args.length === types[t.name].length);
+const solveLifts = () => { // decide each waiting lift once both its step and its block are known types
+  for (let again = true; again;) {
+    again = false;
+    for (const l of [...lifts]) {
+      const n = norm(l.from), k = norm(l.to);
+      if (known(n) && !types[n.name]) throw new Problem(`${show(n)} has no Seq instance`);
+      if (!known(n) || !known(k)) continue;
+      lifts = lifts.filter(x => x !== l); again = true;
+      if (n.name === k.name) unify1(n, k);
+      else if (!liftPairs.includes(`${n.name}>${k.name}`)) throw new Problem(`a step of type ${n.name} cannot join a block of type ${k.name}: there is no Lift instance from ${n.name} to ${k.name}`);
+      else (liftTypes[`${n.name}>${k.name}`] || ((a, b) => unify1(a.args[a.args.length - 1], b.args[b.args.length - 1])))(n, k);
+    }
+  }
+};
 const settle = () => { // check the waiting class constraints whose type has become known
+  solveLifts();
   wanted = wanted.filter(([cls, t]) => { const n = norm(t); if (n.tag === 'app') return true; hasInstance(cls, n); return false; });
 };
 export const unify = (a, b) => { unify1(a, b); settle(); };
 
 // ---- printing ---------------------------------------------------------------
 const labels = r => { r = prune(r); return r.tag === 'ext' ? [r.label, ...labels(r.rest)] : []; };
-export const show = (type, constraints = []) => {
+export const show = (type, constraints = [], pending = []) => {
   const names = new Map(), cons = [];
   const name = v => {
     if (!names.has(v)) {
@@ -158,6 +186,7 @@ export const show = (type, constraints = []) => {
   const body = go(type);
   const implied = (cls, t) => constraints.some(([c, u]) => u === t && (supers[c] || []).includes(cls));
   for (const [cls, t] of constraints) if (!implied(cls, t)) { pad = Array(classOpens[cls]).fill('_'); const c = `${cls} ${go(t)}`; pad = []; if (!cons.includes(c)) cons.push(c); } // the same constraint can be wanted twice (by bind and by pure); print it once
+  for (const l of pending) { const c = `Lift ${go(l.from)} ${go(l.to)}`; if (!cons.includes(c)) cons.push(c); } // a lift whose step or block is still unknown
   return (cons.length ? `${cons.join(', ')} => ` : '') + body;
 };
 
@@ -168,9 +197,12 @@ const generalize = type => {
   const mine = wanted.filter(([, t]) => [...freeVars(t)].some(isNew)); // constraints that travel with the type
   wanted = wanted.filter(w => !mine.includes(w));
   for (const [, t] of mine) for (const v of freeVars(t)) if (isNew(v) && !vars.includes(v)) vars.push(v);
-  return { vars, type, wanted: mine };
+  const mineL = lifts.filter(l => [...freeVars(l.from), ...freeVars(l.to)].some(isNew)); // waiting lifts travel with the type too
+  lifts = lifts.filter(l => !mineL.includes(l));
+  for (const l of mineL) for (const v of [...freeVars(l.from), ...freeVars(l.to)]) if (isNew(v) && !vars.includes(v)) vars.push(v);
+  return { vars, type, wanted: mine, lifts: mineL };
 };
-const instantiate = ({ vars, type, wanted: carried = [] }) => {
+const instantiate = ({ vars, type, wanted: carried = [], lifts: carriedL = [] }) => {
   const fresh = new Map(vars.map(q => [q, tvar(q.cls)]));
   const go = t => {
     t = prune(t);
@@ -183,6 +215,7 @@ const instantiate = ({ vars, type, wanted: carried = [] }) => {
     }
   };
   for (const [cls, t] of carried) wanted.push([cls, go(t)]);
+  for (const l of carriedL) lifts.push({ from: go(l.from), to: go(l.to) });
   return go(type);
 };
 const asEffect = (t, form) => {
@@ -216,6 +249,8 @@ const infer = (x, env) => {
       return infer(x.body, new Map(env).set(x.name, generalize(t)));
     }
     case 'block': { // { a <- e1; b <- e2; last }  is  bind(e1, a -> bind(e2, b -> last))
+      if (liftMode === 'implicit' || liftMode.startsWith('class')) return inferLiftedBlock(x, env);
+      if (x.at) return infer(annot(block(x.steps, x.last), x.at, () => teff(tvar(), tvar(), tvar())), env); // do Effect { ... }
       const go = ([step, ...rest]) => (step ? app(v('bind'), step[1], lam([step[0]], go(rest))) : x.last);
       return infer(go(x.steps), env);
     }
@@ -245,6 +280,37 @@ const infer = (x, env) => {
     }
   }
   throw new Error(`unknown expression ${x.tag}`);
+};
+
+// A block under the lifting options of issue 60. Each step is inferred on its own first, then joined to the block.
+const inferLiftedBlock = (x, env) => {
+  const steps = [];
+  for (const [name, expr] of x.steps) { const t = infer(expr, env), a = tvar(); steps.push([t, a]); env = bound(env, name, a); }
+  const last = infer(x.last, env), b = tvar();
+  if (liftMode !== 'implicit') { // class Lift n m: every step is lift(step) : m<a>; the block's m comes from its last line
+    const m = tvar(['Seq']);
+    if (x.at) unify(tapp(m, tvar()), teff(tvar(), tvar(), tvar()));
+    for (const [t, a] of steps) lifts.push({ from: t, to: tapp(m, a) });
+    if (liftMode === 'class-all') lifts.push({ from: last, to: tapp(m, b) }); else unify(last, tapp(m, b));
+    settle();
+    return tapp(m, b);
+  }
+  const is = (t, name) => { t = norm(t); return t.tag === 'con' && t.name === name; };
+  if (!x.at && ![...steps.map(s => s[0]), last].some(t => is(t, 'Effect'))) { // no step is known to be an Effect: the plain rule
+    const m = tvar(['Seq']);
+    for (const [t, a] of steps) unify(t, tapp(m, a));
+    unify(last, tapp(m, b));
+    return tapp(m, b);
+  }
+  const failures = tvar(), services = tvar(); // an Effect block: a step known to be a Result or an Option is lifted
+  const join = (t, a) => {
+    if (is(t, 'Result')) unify(t, con('Result', a, failures));
+    else if (is(t, 'Option')) { unify(t, tcon('Option', a)); unify(failures, ext('NoValue', Unit, tvar())); }
+    else unify(t, teff(a, failures, services));
+  };
+  for (const [t, a] of steps) join(t, a);
+  join(last, b);
+  return teff(b, failures, services);
 };
 
 // ---- the standard library the programs use -----------------------------------
@@ -278,6 +344,18 @@ const prelude = new Map(Object.entries({
   half: () => tfun(Int, tcon('Option', Int)),
   parseInt: () => tfun(Text, tresult(Int, Text)),
   unit: () => Unit,
+  // used by the issue 60 programs (docs/prototypes/sequencing-gaps): failure cases in a Result, as ADR 0006 allows
+  args: () => tcon('List', Text),
+  drop: () => { const a = tvar(); return tfun(Int, tcon('List', a), tcon('List', a)); },
+  head: () => { const a = tvar(); return tfun(tcon('List', a), tcon('Option', a)); },
+  orNoPath: () => { const a = tvar(); return tfun(tcon('Option', a), tresult(a, ext('NoPath', Unit, tvar()))); }, // Result.fromOption(NoPath)
+  parseRow: () => tfun(Text, tresult(Int, ext('BadRow', Text, tvar()))),
+  closedRow: () => tfun(Text, tresult(Int, ext('BadRow', Text, empty))), // annotated closed: Result<Int, [BadRow]>
+  fromResult: () => { const a = tvar(), e = tvar(); return tfun(tresult(a, e), teff(a, e, tvar())); }, // the explicit lifting function
+  fromOption: () => { const a = tvar(); return tfun(tcon('Option', a), teff(a, ext('NoValue', Unit, tvar()), tvar())); },
+  print: () => tfun(Text, teff(Unit, tvar(), tvar())),
+  item: () => tcon('Parser', Text), // a user-defined sequencing type
+  showInt: () => tfun(Int, Text),
   defaultConfig: () => Config,
   realFs: () => FileSystem, fakeFs: () => FileSystem, realNet: () => Network, logger: () => Logger,
   // every library effect is open in both rows: "at least this failure, at least this service"
@@ -288,15 +366,16 @@ const prelude = new Map(Object.entries({
 }));
 
 // check a program; extra = instances declared by the program itself
-export const check = (expr, extra = []) => {
+export const check = (expr, extra = [], { lift = 'none', liftInstances = [] } = {}) => {
   nextId = 0; level = 0; wanted = []; spied = []; instances = [];
+  liftMode = lift; lifts = []; liftPairs = ['Result>Effect', 'Option>Effect', ...liftInstances];
   try {
     // in the control run the library's instances follow the broken rule, so programs fail in the checking, not here
     for (const [cls, name, gaps] of coreInstances) declare(cls, name, broken ? firstOpen(name, classOpens[cls]) : gaps);
     for (const i of extra) declare(...i);
     const t = infer(expr, prelude);
     settle();
-    return { ok: true, type: show(t, wanted), spied: spied.map(([label, s]) => [label, show(s)]) };
+    return { ok: true, type: show(t, wanted, lifts), spied: spied.map(([label, s]) => [label, show(s)]) };
   } catch (e) {
     if (!(e instanceof Problem)) throw e;
     return { ok: false, error: e.message };
@@ -310,7 +389,7 @@ export const text = value => ({ tag: 'text', value });
 export const lam = (params, body) => params.reduceRight((b, param) => ({ tag: 'lam', param, body: b }), body);
 export const app = (fn, ...args) => ({ tag: 'app', fn, args });
 export const letIn = (name, value, body) => ({ tag: 'let', name, value, body });
-export const block = (steps, last) => ({ tag: 'block', steps, last });
+export const block = (steps, last, at) => ({ tag: 'block', steps, last, at });
 export const fail = (label, payload) => ({ tag: 'fail', label, payload });
 export const handle = (body, label, param, handler) => ({ tag: 'handle', body, label, param, handler });
 export const provide = (body, fields) => ({ tag: 'provide', body, fields: Object.entries(fields) });
@@ -326,7 +405,7 @@ export const print = x => {
     case 'lam': { const ps = []; let b = x; while (b.tag === 'lam') { ps.push(b.param); b = b.body; } return `(${ps.join(', ')}) -> ${print(b)}`; }
     case 'app': return `${x.fn.tag === 'lam' ? `(${print(x.fn)})` : print(x.fn)}(${x.args.map(print).join(', ')})`;
     case 'let': return `let ${x.name} = ${print(x.value)}; ${print(x.body)}`;
-    case 'block': return `{ ${[...x.steps.map(([n, e]) => `${n} <- ${print(e)}`), print(x.last)].join('; ')} }`;
+    case 'block': return `${x.at ? `do ${x.at} ` : ''}{ ${[...x.steps.map(([n, e]) => `${n} <- ${print(e)}`), print(x.last)].join('; ')} }`;
     case 'fail': return `fail(${x.label}(${print(x.payload)}))`;
     case 'handle': return `${print(x.body)} handle { ${x.label}(${x.param}) -> ${print(x.handler)} }`;
     case 'provide': return `${print(x.body)} provide { ${x.fields.map(([l, e]) => `${l}: ${print(e)}`).join(', ')} }`;

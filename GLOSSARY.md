@@ -61,7 +61,7 @@ An explicit mark on a **foreign declaration** asserting something the compiler c
 _Avoid_: unsafe, escape hatch
 
 **Output target**:
-What the compiler produces for a given platform. JavaScript is the first output target; others are added without changing the language.
+What the compiler produces for a given runtime or machine. JavaScript is the first output target; others are added without changing the language.
 _Avoid_: backend, compile target
 
 **Failure**:
@@ -69,9 +69,13 @@ A declared, named way an **Effect** or a plain result can end without its value,
 _Avoid_: error, exception
 
 **Crash**:
-An unexpected end of the program that no type tracks, reported with a trace. Not a **failure**.
+An unexpected end of a task that no type tracks, reported with a trace. Its parent can observe it; running out of stack or memory ends the program. Not a **failure**.
 _Avoid_: defect, panic, exception, runtime error
 
 **Service**:
-A named value an **Effect** needs in order to run, such as a file system or a clock. A service is provided from outside, so a test can provide a different one.
+A declared, named set of functions an **Effect** needs in order to run, such as a file system or a clock. A service is provided from outside, so a test can provide a different one.
 _Avoid_: dependency, environment, context, capability
+
+**Platform**:
+A **package** that declares what an **application**'s `main` must be and provides its **services**, such as a command-line or a browser platform. Not an **output target**.
+_Avoid_: runtime, host, target

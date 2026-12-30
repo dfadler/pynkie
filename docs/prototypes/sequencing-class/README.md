@@ -115,10 +115,62 @@ Types are stored in opening order, so unification is the ordinary one for higher
 | Extra rule needed | Subclass instance opens the same parameter as its superclass | None |
 | Declared with the type | Nothing | The opening order, or one fixed rule for all types |
 
+## Third run: ADR 0010's rule, with nothing declared per type
+
+ADR 0010 decided that every type opens its parameters in written order, first parameter first, and noted that this was not tested as a fixed rule. This run tests it.
+
+**The mode.** `DESIGN=written` runs `checker-per-type.mjs` with one change: the table of opening orders is computed from each type's number of parameters by the one rule, and `Pair`'s declaration is gone. A type now gives the checker its parameter count and nothing else. `DESIGN=type` is the same code with `Pair`'s declaration put back, so the two modes differ by that one entry.
+
+**Result.** `DESIGN=written node programs.mjs`: **87 of 87**, exit 0. The 66 programs of the second design were run first, unchanged: 61 passed and 5 failed. All 5 are in section 4 and all 5 use `Pair`. They are rewritten; the other 61 are untouched. Section 7 adds 21 programs for what the rule makes awkward.
+
+**The five programs that changed**
+
+| Program (name in the second design) | Before | Now | Why |
+|---|---|---|---|
+| Functor over Pair at the position Pair declares | `map(length, pair(1, "a"))` gives `Pair<Int, Int>` with `instance Functor Pair<a, _>` | `map(half, pair(1, "a"))` gives `Pair<Option<Int>, Text>` with `instance Functor Pair<_, b>` | `Pair` opens its first parameter, so `map` reaches the first |
+| a Functor instance at Pair's other position | `Pair<_, b>` refused | `Pair<a, _>` refused | The refused position is now the second. The message names the rule, not a declaration: "a type opens its parameters in written order, so the only Functor instance Pair can have is `Pair<_, b>`" |
+| two instances of one class on Pair | the `Pair<_, b>` instance refused | the `Pair<a, _>` instance refused | Same |
+| the two-parameter class at Pair | `mapFailure(half, pair(1, "a"))` gives `Pair<Option<Int>, Text>` | `mapFailure(length, pair(1, "a"))` gives `Pair<Int, Int>` | `p<v, e>` at `Pair` used to be `Pair<e, v>`; it is now `Pair<v, e>`, so `mapFailure` maps the second parameter, as it does at `Result` |
+| the generic function used at a type that lacks one of the two instances | `retag(pair("a", 1))` | `retag(pair(1, "a"))` | `retag` wants `m<Int, Text>`, which at `Pair` is now `Pair<Int, Text>`. The refusal is the same: `Pair has no Seq instance` |
+
+The fourth row is the cost ADR 0010 said the rule removes, and it does: a type variable's parameters now read in written order at every type.
+
+**What section 7 shows**
+
+- **A type whose useful parameter is not first** (8 programs, on `Map<k, v>`). `map(length, names)` with `names : Map<Int, Text>` goes to the keys and is refused (`expected Text but found Int`). `instance Functor Map<a, _>` is refused where it is declared. Two ways round it both work:
+  - A wrapper type written value first, `Values<v, k>`, with `values : Map<k, v> -> Values<v, k>` and `toMap` back. `toMap(map(length, values(names)))` gives `Map<Int, Int>`, and the generic `zip` works at the wrapper. The function `(m) -> toMap(map(length, values(m)))` is inferred as `Map<a, Text> -> Map<a, Int>`: a `Map` function, not a generic one. Leaving out the wrap or the unwrap is refused, but the messages name an instance, not the missing conversion (`Map has no Seq instance`, `Values has no MapFailure instance`).
+  - The two-parameter class, with no wrapper: `mapFailure(length, names)` gives `Map<Int, Int>` given `instance MapFailure Map<_, _>`. It reaches the values, but under the class's own function name, not `map`, and it gives no `<-`.
+- **A two-parameter class** (5 programs, plus those kept in section 4). `instance MapFailure Result<_, _>` works as ADR 0010 writes it. An instance with only one of the two parameters open is refused at the declaration. At a three-parameter type the class takes the first two parameters (`Triple<_, _, c>`), a one-parameter class takes the first, and no instance of either reaches the third: `Functor Triple<a, b, _>` and `MapFailure Triple<a, _, _>` are both refused.
+- **A partly applied constraint in an inferred type** (8 programs, plus those kept in section 4). All inferred with no annotation:
+  - The fixed parameter can be a type variable: `MapFailure m, Seq m<_, a> => (a -> b) -> m<c, a> -> m<c, b>`.
+  - Sequencing after the failure is mapped names the new failure: `Seq m<_, Int>`.
+  - Sequencing before and after gives **two partly applied constraints on one variable**: `MapFailure m, Seq m<_, Text>, Seq m<_, Int> => m<a, Text> -> m<a, Int>`. ADR 0010 says such a constraint appears only in functions generic over two positions; that holds, but there can be one per failure type the function passes through. Both are discharged at `Result`, and at `Triple<_, Text, Unit>` and `Triple<_, Int, Unit>`.
+  - It works the same with `Functor` (`Functor m<_, Text>`) and next to an ordinary constraint on a second variable (`MapFailure m, Seq f, Seq m<_, Text> => ...`).
+  - At a type with the two-parameter instance only, the refusal names the missing one: `Map has no Seq instance`.
+
+**One checker fault found.** The first run of section 7 printed `Seq m<_, Int>` twice in one type, because `bind` and `pure` each asked for it. The inference was right; the printer now lists a constraint once. The fault is in the second design too and no program of its 66 reached it.
+
+**What the fixed rule cannot express that the per-type design could**
+
+One thing: **a one-parameter class (`Functor`, `Seq`) directly on a type whose useful parameter is not written first.** In the per-type design `Map` could declare that its values open first, and `map(f, aMap)` and `<-` would then work on a `Map` itself, as `map` did on `Pair`'s second parameter. Under the fixed rule the choices are the wrapper (a conversion each way at every use), the two-parameter class (another function name, no `<-`), or writing the type value first (`Map<v, k>`). So the rule puts the choice into the written order of a type's parameters, which is what ADR 0010's "the order of a type's parameters is part of its API" says.
+
+Nothing else was found. Every other program of the second design passes unchanged, and neither design allows two instances of one class on one type.
+
+**Control run.** `OPEN=last DESIGN=written node programs.mjs` breaks the rule: every type opens its last written parameter first, and the library's instances follow. 28 of 87 pass and 59 fail, exit 1. The failures are in the checking, not in setup: `zip(File.read("a"), Net.fetch("u"))` gets `Effect<Text, [NotFound, Timeout, ..], {}>`, a four-step block is refused with `expected Text but found Unit`, and `bind` on a `Result` is refused. The 28 that pass are generic functions that never meet a known type, `Option` programs, refusals that do not depend on the position, and two `Effect` programs whose steps happen to agree. So the 87 depend on the first parameter opening first. The control is a switch, off unless `OPEN=last` is set; nothing was left broken.
+
+**What this run leaves unproven**
+
+- **The wrapper's instance is assumed, not checked.** The checker looks instances up by name and never checks an instance's body, so "`Values` can be given a `Functor` instance" is the ordinary claim about a new type, not something tested here.
+- **A generic wrapper is not built.** `Values` is written for `Map` alone. One wrapper for every two-parameter type needs a type declaration with a type-constructor parameter and an instance with its own constraint (`MapFailure p => Functor Flip<_, v, p>`); neither exists in the checker.
+- **The function type.** `a -> b` written argument first would open its argument first, so mapping over a function's result would need a wrapper. `->` is not in the checker's table of types and no program tries it.
+- **Dropping the partly applied constraints.** A rule that every `MapFailure` type is sequenceable in its first position for every failure type would remove `Seq m<_, Text>` from inferred types. It needs a superclass quantified over a parameter; still not built.
+- **`Effect`'s rows.** A class over the failures or services of `Effect` is still not built, so the rule is tested at second positions that are types, not rows.
+- Everything under "What stays unproven" below still applies: soundness, instances with their own constraints, higher-rank annotations with classes.
+
 ## What stays unproven
 
 - **Soundness.** No proof for rows with classes, for generalising let-bound effects, or (first design) for the rule that delays `m<a> = f<b>` until a class is shared. The second design has no such rule.
-- **Which of the two designs.** Both are built and pass; the table above is the comparison. Not built in either: a fixed opening order for all types as a language rule (the second design with nothing declared), and a class over the row positions of `Effect`.
+- **Which of the two designs.** Both are built and pass; the table above is the comparison. A fixed opening order for all types as a language rule (the second design with nothing declared) is built in the third run, above. Not built in any: a class over the row positions of `Effect`.
 - **Type-class features not built:** instances with their own constraints (`Eq a => Eq List<a>`), multi-parameter classes and functional dependencies, deriving, recursive definitions, and class constraints on row variables.
 - **Annotation syntax and higher-rank annotations** are not parsed or checked here. The earlier run on `prototype/effect-failures` covered higher-rank parameters without classes; the two are not combined.
 - **A record of services of unknown shape**, the limit the effect-rows checker found, is unchanged and not retested.
@@ -133,8 +185,10 @@ cd docs/prototypes/sequencing-class
 node programs.mjs               # first design, 61 of 61, exit 0
 GAP=last node programs.mjs      # its control run, 22 of 61, exit 1
 DESIGN=type node programs.mjs   # second design, 66 of 66, exit 0
+DESIGN=written node programs.mjs            # ADR 0010's written-order rule, 87 of 87, exit 0
+OPEN=last DESIGN=written node programs.mjs  # its control run, 28 of 87, exit 1
 ```
 
-`checker.mjs` is the checker (about 320 lines: Hindley-Milner with levels, row rewriting, class constraints on type variables, partly applied types with a named gap). `checker-per-type.mjs` is a changed copy of it for the second design (about 320 lines). `programs.mjs` is the programs and the runner for both; only section 4 differs between designs. There is no parser: programs are built with the expression constructors at the bottom of `checker.mjs` and printed in Paren syntax.
+`checker.mjs` is the checker (about 320 lines: Hindley-Milner with levels, row rewriting, class constraints on type variables, partly applied types with a named gap). `checker-per-type.mjs` is a changed copy of it for the second design (about 320 lines). With `DESIGN=written` the same file applies one written-order rule to every type and ignores `Pair`'s declaration. `programs.mjs` is the programs and the runner for all three; section 4 differs between designs, and section 7 runs only with `DESIGN=written`. There is no parser: programs are built with the expression constructors at the bottom of `checker.mjs` and printed in Paren syntax.
 
 Built on `prototype/effect-rows-stack-safety` (row inference) and `prototype/effect-failures` (the programs and the first value-first run). The code is new; neither checker is reused.

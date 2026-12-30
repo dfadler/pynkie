@@ -18,20 +18,28 @@ export const tfun = (...ts) => ts.reduceRight((ret, param) => tcon('->', param, 
 export const empty = { tag: 'empty' };
 export const ext = (label, type, rest) => ({ tag: 'ext', label, type, rest });
 export const row = (fields, tail = empty) => Object.entries(fields).reduceRight((r, [l, t]) => ext(l, t, r), tail);
-export const teff = (value, failures, services) => tcon('Effect', services, failures, value); // written value first, stored value last
-const tresult = (value, failure) => tcon('Result', failure, value);
 
 // ---- types' open orders, classes and instances ------------------------------
 // types[name][i] = where the i-th written parameter is stored. The last stored one opens first.
-// Effect, Result: the first written parameter opens first. Pair: the second does.
-const types = { Option: [0], List: [0], Effect: [2, 1, 0], Result: [1, 0], Pair: [0, 1] };
+// DESIGN=written (ADR 0010): one rule for all types, the first written parameter opens first; a type gives only its
+// number of parameters. DESIGN=type: the same, except that Pair declares that its second parameter opens first.
+// OPEN=last is the control run for DESIGN=written: the rule broken, the last written parameter opens first.
+const fixedRule = process.env.DESIGN === 'written';
+const arity = { Option: 1, List: 1, Effect: 3, Result: 2, Pair: 2, Map: 2, Values: 2, Triple: 3 };
+const declared = fixedRule ? {} : { Pair: [0, 1] };
+const broken = fixedRule && process.env.OPEN === 'last';
+const rule = n => Array.from({ length: n }, (_, i) => (broken ? i : n - 1 - i));
+const types = Object.fromEntries(Object.entries(arity).map(([name, n]) => [name, declared[name] || rule(n)]));
+const con = (name, ...written) => { const stored = []; types[name].forEach((at, i) => { stored[at] = written[i]; }); return tcon(name, ...stored); };
+export const teff = (value, failures, services) => con('Effect', value, failures, services);
+const tresult = (value, failure) => con('Result', value, failure);
 const classOpens = { Seq: 1, Functor: 1, MapFailure: 2 }; // how many open parameters the class's type has
 let instances = [];
 const gapped = (name, gaps) => `${name}<${types[name].map((_, i) => (gaps.includes(i) ? '_' : 'abcd'[i])).join(', ')}>`;
 const firstOpen = (name, n) => types[name].map((stored, i) => [stored, i]).filter(([stored]) => stored >= types[name].length - n).map(([, i]) => i).sort();
 const declare = (cls, name, gaps) => { // instance Seq Result<_, b>: gaps = [0]
   const allowed = firstOpen(name, classOpens[cls]);
-  if (String([...gaps].sort()) !== String(allowed)) throw new Problem(`instance ${cls} ${gapped(name, gaps)} is refused: ${name} is declared to open as ${gapped(name, allowed)}, so that is the only ${cls} instance it can have`);
+  if (String([...gaps].sort()) !== String(allowed)) throw new Problem(`instance ${cls} ${gapped(name, gaps)} is refused: ${fixedRule ? `a type opens its parameters in written order, so the only ${cls} instance ${name} can have is ${gapped(name, allowed)}` : `${name} is declared to open as ${gapped(name, allowed)}, so that is the only ${cls} instance it can have`}`);
   if (instances.some(i => i.cls === cls && i.name === name)) throw new Problem(`${name} already has a ${cls} instance`);
   instances.push({ cls, name });
 };
@@ -142,14 +150,14 @@ export const show = (type, constraints = []) => {
       case 'empty': case 'ext': return rowText(t, '[', ']');
       case 'con':
         if (t.name === '->') { const s = `${go(t.args[0], true)} -> ${go(t.args[1])}`; return nested ? `(${s})` : s; }
-        if (t.name === 'Effect') { const [s, f, val] = t.args; return `Effect<${val ? go(val) : '_'}, ${f ? rowText(f, '[', ']') : '_'}, ${s ? rowText(s, '{', '}') : '_'}>`; }
+        if (t.name === 'Effect') { const [val, f, s] = types.Effect.map(at => t.args[at]); return `Effect<${val ? go(val) : '_'}, ${f ? rowText(f, '[', ']') : '_'}, ${s ? rowText(s, '{', '}') : '_'}>`; }
         if (types[t.name]) return `${t.name}<${types[t.name].map(stored => (stored < t.args.length ? go(t.args[stored]) : '_')).join(', ')}>`;
         return t.args.length ? `${t.name}<${t.args.map(x => go(x)).join(', ')}>` : t.name;
     }
   };
   const body = go(type);
   const implied = (cls, t) => constraints.some(([c, u]) => u === t && (supers[c] || []).includes(cls));
-  for (const [cls, t] of constraints) if (!implied(cls, t)) { pad = Array(classOpens[cls]).fill('_'); cons.push(`${cls} ${go(t)}`); pad = []; }
+  for (const [cls, t] of constraints) if (!implied(cls, t)) { pad = Array(classOpens[cls]).fill('_'); const c = `${cls} ${go(t)}`; pad = []; if (!cons.includes(c)) cons.push(c); } // the same constraint can be wanted twice (by bind and by pure); print it once
   return (cons.length ? `${cons.join(', ')} => ` : '') + body;
 };
 
@@ -230,7 +238,7 @@ const infer = (x, env) => {
     case 'main': {
       const t = asEffect(infer(x.body, env), 'main');
       unify(t, teff(tvar(), tvar(), tvar()));
-      const [services, failures] = norm(t).args, f = labels(failures), s = labels(services);
+      const [, failures, services] = types.Effect.map(at => norm(t).args[at]), f = labels(failures), s = labels(services);
       if (f.length || s.length) throw new Problem(`main is refused: ${[f.length && `unhandled failures ${f.join(', ')}`, s.length && `unprovided services ${s.join(', ')}`].filter(Boolean).join('; ')}`);
       unify(failures, empty); unify(services, empty);
       return t;
@@ -259,7 +267,12 @@ const prelude = new Map(Object.entries({
   Ok: () => { const a = tvar(); return tfun(a, tresult(a, tvar())); },
   Err: () => { const e = tvar(); return tfun(e, tresult(tvar(), e)); },
   single: () => { const a = tvar(); return tfun(a, tcon('List', a)); },
-  pair: () => { const a = tvar(), b = tvar(); return tfun(a, b, tcon('Pair', a, b)); },
+  pair: () => { const a = tvar(), b = tvar(); return tfun(a, b, con('Pair', a, b)); },
+  // used by the DESIGN=written programs: a type whose useful parameter is second, its wrapper, and a three-parameter type
+  names: () => con('Map', Int, Text),
+  values: () => { const k = tvar(), val = tvar(); return tfun(con('Map', k, val), con('Values', val, k)); }, // type Values<v, k> = Values(Map<k, v>)
+  toMap: () => { const k = tvar(), val = tvar(); return tfun(con('Values', val, k), con('Map', k, val)); },
+  triple: () => { const a = tvar(), b = tvar(), c = tvar(); return tfun(a, b, c, con('Triple', a, b, c)); },
   add: () => tfun(Int, Int, Int),
   length: () => tfun(Text, Int),
   half: () => tfun(Int, tcon('Option', Int)),
@@ -278,7 +291,9 @@ const prelude = new Map(Object.entries({
 export const check = (expr, extra = []) => {
   nextId = 0; level = 0; wanted = []; spied = []; instances = [];
   try {
-    for (const i of [...coreInstances, ...extra]) declare(...i);
+    // in the control run the library's instances follow the broken rule, so programs fail in the checking, not here
+    for (const [cls, name, gaps] of coreInstances) declare(cls, name, broken ? firstOpen(name, classOpens[cls]) : gaps);
+    for (const i of extra) declare(...i);
     const t = infer(expr, prelude);
     settle();
     return { ok: true, type: show(t, wanted), spied: spied.map(([label, s]) => [label, show(s)]) };

@@ -214,8 +214,8 @@ What follows for a language-specific manifest *(inference from the above)*:
 
 On 2026-12-30 the project owner decided that only the recent Node LTS lines and later will be supported. On that date the LTS lines not yet at end of life are 22 (until 2027-04-30), 24 (until 2028-04-30) and 26 (until 2029-04-30) ([Node release schedule](https://github.com/nodejs/Release/blob/main/schedule.json)). What follows from the findings above:
 
-- **A dual CommonJS and ES module package is not needed.** Every one of those lines loads an ES-module-only package with `require()` without a flag: from 22.12.0 on the 22 line, and in every 24 and 26 release (documented history; 22.13.1, 22.22.1 and 24.21.0 were run, 26 was not). ADR 0005's modules-only output stands as it is.
-- **The floor needs one number.** If the 22 line is included, releases 22.0 to 22.11 still fail with `ERR_REQUIRE_ESM` unless flagged (22.9.0 was run), so the `engines` floor would be 22.12.0 or a later line.
+- **A dual CommonJS and ES module package is not needed.** Every one of those lines, and so every supported version, loads an ES-module-only package with `require()` without a flag: from 22.12.0 on the 22 line, and in every 24 and 26 release (documented history; 22.13.1, 22.22.1 and 24.21.0 were run, 26 was not). ADR 0005's modules-only output stands as it is.
+- **The floor is Node 24 (decided the same day).** A published package would state it as `"engines": { "node": ">=24" }`. This leaves out the 22 line, whose releases 22.0 to 22.11 fail with `ERR_REQUIRE_ESM` unless flagged (22.9.0 was run). Every 24 release loads an ES module with `require()` unflagged and without a warning; the feature stopped being labelled experimental in 24.15.0.
 - **One condition remains.** `require()` only loads an ES module that is fully synchronous, so emitted modules must not use top-level `await` if CommonJS callers are to work.
 - **`exports` is safe to rely on alone.** It arrived in Node 12.7.0, so no `main` fallback is needed for these versions.
 - **The unrun Node versions (18, 20.19 and later 20.x, 23) no longer matter.** All are outside the supported set.

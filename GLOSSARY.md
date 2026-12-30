@@ -40,6 +40,18 @@ _Avoid_: trait, interface, typeclass, protocol
 The implementation of a **type class** for one type. A type has at most one instance of a given type class in a whole program.
 _Avoid_: implementation, impl
 
+**Module**:
+One source file. Its name is its path, so `src/Text/Lines.p.pnk` is `Text.Lines`. A definition in a module is private unless marked `pub`.
+_Avoid_: file, namespace, unit
+
+**Package**:
+A set of **modules** published and versioned together. A package says which of its modules other packages may import, and an **instance** is declared in the package that defines its type or its **type class**.
+_Avoid_: library, crate, project
+
+**Application**:
+A **package** that has a `main` and that nothing else depends on. It may declare an **instance** that neither the type's package nor the type class's package provides.
+_Avoid_: app, binary, executable
+
 **Foreign declaration**:
 A typed statement, written in Pynkie, of a function or value that exists outside Pynkie. Calling a foreign function produces an **Effect** unless the declaration carries a **trust marker**.
 _Avoid_: FFI, binding, port, extern

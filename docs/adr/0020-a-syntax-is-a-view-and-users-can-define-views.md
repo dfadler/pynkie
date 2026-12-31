@@ -32,6 +32,7 @@ ADR 0004 fixed the surface syntaxes at two and ruled out user-defined ones, beca
 - **Official:** published packages, the structured form of diagnostics, and what an agent reads unless its own worktree has switched a view on.
 - **The reader's view:** error text and documentation.
 - **An agent view, if there is one, is an ordinary view** with no rule of its own. Whether to ship one is decided by rerunning ADR 0007's experiment with such a view as an extra arm ([issue 70](https://github.com/dfadler/pynkie/issues/70)).
+  - The experiment was run twice on 2026-12-31 (amended). Annotations of types, effects and scope showed no benefit: agents marked 56 guesses without them and 54 with them on prose tasks, and got 48 of 48 right in both arms on tasks over an 85-line program, which is a ceiling. No agent view ships in the first slice. The question reopens when a compiler can generate the annotations for a real multi-module codebase.
 
 ### Order of work
 

@@ -33,7 +33,7 @@ Nothing in the language or the standard library may assume JavaScript. A native 
 
 - A foreign function returns an `Effect` unless it carries an explicit trust marker declaring it pure. The compiler can list every trust marker in a program. This is the one place purity rests on trust, and it amends ADR 0002.
 - A foreign declaration says whether a JavaScript `throw` becomes a typed failure or a crash.
-- Foreign values are checked against their declared type at the boundary, including for `null` and `undefined`, and a mismatch names the binding. Skipping the check needs the trust marker. Whether release builds keep the check is a setting.
+- Foreign values are checked against their declared type at the boundary, including for `null` and `undefined`, and a mismatch names the binding. Skipping the check needs the trust marker. Whether the check is kept is a project setting that applies to both build modes alike (first recorded as "whether release builds keep the check"; amended by ADR 0023).
 - Foreign declarations are per output target.
 - The standard library uses no capability a user package lacks, apart from a small, documented compiler-known core.
 - A binding generator ships with Pynkie. It reads a package's `.d.ts` through the TypeScript compiler, as a tool dependency only, and writes foreign declarations that all return `Effect`. It has a written translation for each TypeScript construct Pynkie lacks, a measured coverage target against a fixed list of npm packages, and keeps hand refinements in a separate file that survives regeneration.

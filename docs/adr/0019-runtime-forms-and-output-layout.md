@@ -102,6 +102,6 @@ This specifies what ADR 0005 promised ("the runtime form of every sum type and r
 - Each exported function is two functions in the output.
 - The types resolve only where the standard library's package is installed, and anyone can forge a string brand with a cast. The boundary check, not the brand, guards parameters (ADR 0012).
 - The standard library package, the runtime package and the platform package are named `@pynkie/std`, `@pynkie/runtime` and `@pynkie/cli-platform` in the examples. Those names are placeholders.
-- Not decided here: whether a failed boundary check is a crash or a typed failure (left open by ADR 0012), whether release builds keep the check (a setting under ADR 0005), the layout of the `.pynkie/` cache, the version range a package states for the runtime, the format of the sites table, how chunks are named, and the remaining fields of `pynkie.toml`.
+- Not decided here: the layout of the `.pynkie/` cache, the version range a package states for the runtime, the format of the sites table, how chunks are named, and the remaining fields of `pynkie.toml`. What a failed boundary check does, and how the setting for it works, were first listed here and are decided by ADRs 0014 and 0023.
 
 Decided with the project owner on 2026-12-31 in [issue 58](https://github.com/dfadler/pynkie/issues/58). Option sheet: [runtime forms and output layout](https://github.com/dfadler/pynkie/blob/prototype/output-options/docs/prototypes/output-options/README.md).

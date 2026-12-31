@@ -1,6 +1,6 @@
 # One sequencing type class, and a type's parameters open in written order
 
-Sequencing with `<-` is one ordinary type class with `pure` and `bind`, and `Option`, `List`, `Result` and `Effect` are all instances of it. `Effect` needs no special case: every library effect is open in its failures and services (ADR 0006), so the steps of a block merge by row unification underneath one instance. Three prototype checker runs infer every test program this way with no annotations.
+Sequencing with `<-` is one ordinary type class with `pure` and `bind` (and `loop`, and a block may lift a `Result` step into an `Effect`; amended by ADR 0022), and `Option`, `List`, `Result` and `Effect` are all instances of it. `Effect` needs no special case: every library effect is open in its failures and services (ADR 0006), so the steps of a block merge by row unification underneath one instance. Three prototype checker runs infer every test program this way with no annotations.
 
 Because `Effect` is written value first (ADR 0008), a type class over type constructors cannot take a type's last parameter as Haskell does. Instead every type opens its parameters in the order they are written: `instance Seq Effect<_, failures, services>`, `instance Seq Result<_, e>`. This is the type-class feature ADR 0003 did not record.
 

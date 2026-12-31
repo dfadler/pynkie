@@ -37,6 +37,6 @@ A module is one source file and its path is its name: `src/Text/Lines.p.pnk` is 
 - A compiled module can import a file its source never names (the module holding an instance).
 - The compiler writes npm's entry points from the exposed-modules list.
 - The publish-time API diff reads only the package's own source, plus the versions of dependencies whose types appear in exported signatures.
-- Not decided here: the manifest's file and format, how an optional dependency is stated to npm, whether a package's test suite counts as an application for instances, and where an instance of a type class with several parameters may live.
+- Not decided here: the manifest's file and format, how an optional dependency is stated to npm, whether a package's test suite counts as an application for instances (it does; ADR 0024), and where an instance of a type class with several parameters may live.
 
 Decided in [Module system](https://github.com/dfadler/pynkie/issues/35). Options: [module option sheet](https://github.com/dfadler/pynkie/blob/prototype/module-options/docs/prototypes/module-options/README.md). Research: [module systems](https://github.com/dfadler/pynkie/blob/research/module-systems/docs/research/module-systems.md).

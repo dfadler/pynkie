@@ -30,6 +30,6 @@ ADR 0014 already decides the other direction: a foreign value that fails its che
 - The runtime exports one more error class beside `PynkieFailure`.
 - The lines in ADRs 0012 and 0019 that list "whether a failed boundary check is a crash or a typed failure" as not decided were already answered by ADR 0014 for foreign values, and are answered here for arguments.
 - ADR 0019's named `Effect<A, E>` type, callable with a `result()` method, was compiled as part of this decision: it type-checks under TypeScript 6.0.3 with `--strict`, as an export, as a record field's result, and assigned to `() => Promise<string>`.
-- Not decided here: the error class's name and the exact text of its message, the setting's name in `pynkie.toml`, and whether a check can be turned off for one export.
+- Not decided here: the error class's name and the exact text of its message, the setting's name in `pynkie.toml` (`boundaryChecks`; ADR 0024), and whether a check can be turned off for one export.
 
 Decided with the project owner on 2026-12-31 in [issue 83](https://github.com/dfadler/pynkie/issues/83).

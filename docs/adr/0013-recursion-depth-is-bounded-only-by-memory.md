@@ -51,7 +51,7 @@ Recursion through Pynkie code never overflows the stack: a tree walk or a `foldr
   - an instance written in JavaScript has no twin and still overflows, which is the foreign-frame exception above: an instance must be Pynkie code to be covered;
   - one counted call is more than one JavaScript frame, so the depth limit has a ceiling: the prototype overflowed with the limit at 10,000 and not at 5,000;
   - twins and the loop rewrite were not run together, the instances' twins were written by hand, and `handle` was not covered;
-  - tail recursion through `bind` also finished a million deep on twins alone. Whether the loop rewrite is then needed for safety or is only an optimisation is an open question.
+  - tail recursion through `bind` also finished a million deep on twins alone. The loop rewrite stays, as an optimisation: twins give safety in depth and `loop` gives constant space (decided by the project owner on 2026-12-31).
 - The rewrite's validity is a paper argument plus tests on six lawful and two unlawful instances. Nothing is mechanised, and that the rewritten step type-checks is argued, not run through the checker.
 - Stack exhaustion stays on the crash list for the foreign-frame exception and for a native stack that cannot grow.
 - Not decided here: the limit's value, the list of Pynkie-implemented higher-order functions, the syntax of the call-back declaration, and loading twins lazily on servers.

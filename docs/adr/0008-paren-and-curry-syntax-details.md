@@ -9,12 +9,12 @@ ADR 0004 fixed two surface syntaxes over one language. This records what they ar
 - **Line ends.** A line break ends a statement in both syntaxes. A statement continues onto the next line while a bracket is open, when the line ends in an operator, comma or arrow, or when the next line starts with `.`, a pipe, or one of the postfix keywords `with`, `provide` and `handle`. `;` separates two statements on one line. Indentation never means anything. This amends ADR 0004, which said whitespace is never significant.
 - **Sequencing.** A step is written `name <- effect` in both syntaxes. A step nested inside an expression is `(<- effect)`.
 - **The optional type** is `Option`, with cases `Some` and `None`, in both syntaxes. The names appear in exported `.d.ts` types.
-- **Operators.** Programs may define operators in both syntaxes. Each operator is an alias of a named function, so every use can be searched for and converted.
+- **Operators.** Programs may define operators in both syntaxes. Each operator is an alias of a named function, so every use can be searched for and converted. ADR 0027 gives the definition: `operator <> = append like +`.
 - **`Effect`'s parameters** are written value first, then failures, then services, in both syntaxes: `Effect<String, AppError, FileSystem>`. `Effect<String>` cannot fail and needs nothing.
 - **Record update** is `record with { field: value }` in both syntaxes, and nests: `c with { address with { city } }`. An update may change a field's type. It may not add a field, so a mistyped field name is an error.
 - **Tuples** are written with parentheses in both syntaxes: `("ada", 36)`.
 - **A type supplied at a call**, in the rare case nothing else fixes it, is marked with `@` in both syntaxes: `decode(@User, body)` and `decode @User body`. `<` never begins a type inside an expression.
-- **Supplying services** is a postfix keyword taking a record: `effect provide { fs: realFs }`.
+- **Supplying services** is a postfix keyword taking a record: `effect provide { fs: realFs }`. The keys are services' declared names, `provide { FileSystem: nodeFs }` (amended by ADR 0026).
 - **Handling failures** is a postfix keyword with match arms: `effect handle { NotFound(_) -> ... }`. Cases left out stay in the type.
 - **Parameter count.** A function has a declared number of parameters. Supplying all of them is one call, written `f(a, b)` in Paren and `f a b` in Curry. A function that returns a function is a different type from a two-parameter function, and is called `f(a)(b)` in Paren and `(f a) b` in Curry. ADR 0005's uncurried output rests on this.
 - **Argument order.** A function has one parameter order, shown by both syntaxes. Library functions take the data last (`List.map(f, xs)`, `List.map f xs`), and a pipe fills the last argument.

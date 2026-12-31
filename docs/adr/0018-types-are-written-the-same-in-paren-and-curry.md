@@ -43,6 +43,6 @@ A function has a declared number of parameters, and a function that returns a fu
 - ADR 0008 continues a statement when a line ends in an operator. That now means an operator waiting for its right side, which a closing angle bracket is not. ADR 0017's list of brackets that suspend line ends, `(` and `[`, gains a type's angle brackets.
 - Whether `<` or `>` is a bracket or an operator depends on whether the reader is inside a type. It already has to know that to split `>>=`, and ADR 0008 keeps it knowable: `<` never begins a type inside an expression, and a type at a call is marked with `@`.
 - The Curry guide that ADR 0007's evidence rests on wrote `List a` and one arrow per parameter. It is rewritten and rerun to see whether agents slip.
-- Not decided here: the spelling of the `Unit` value, the foreign boundary's rule for JavaScript's `() => T`, how a function type fits ADR 0010's written-order rule, and the `.d.ts` output for each function type.
+- Not decided here: the spelling of the `Unit` value, the foreign boundary's rule for JavaScript's `() => T` (since decided by ADR 0028), how a function type fits ADR 0010's written-order rule, and the `.d.ts` output for each function type.
 
 Decided in [How Curry writes types: type application and function types](https://github.com/dfadler/pynkie/issues/57). Prototype: [option sheet](https://github.com/dfadler/pynkie/blob/prototype/curry-types-options/docs/prototypes/curry-types-options/README.md). Its language survey was fetched by a subagent and not re-checked page by page.

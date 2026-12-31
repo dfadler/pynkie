@@ -66,6 +66,6 @@ foreign = ["@pynkie/cli-platform"]
 - `pynkie check` now has more to compare: ADR 0016's derived `package.json` fields follow from `exposed`, and ADR 0019's `bin` from `entry`.
 - An instance declared in a test build can make a test pass that the shipped package would fail without it. The instances-in-scope query of ADR 0007 must say when an instance comes from the tests.
 - Adding a field later is safe for old files. Renaming one is not, because an unknown key is an error; a rename needs a new edition and a codemod.
-- Not decided here: where test files live, the values `target` may take beyond `"javascript"`, a per-entry platform, whether one export can opt out of the boundary check, settings for the formatter and the editor service, and the lockfile.
+- Not decided here: where test files live (since decided by ADR 0032), the values `target` may take beyond `"javascript"`, a per-entry platform, whether one export can opt out of the boundary check, settings for the formatter and the editor service, and the lockfile.
 
 Decided with the project owner on 2026-12-31 in [issue 84](https://github.com/dfadler/pynkie/issues/84). Survey of other tools' project files: [package manifest research](https://github.com/dfadler/pynkie/blob/research/package-manifest/docs/research/package-manifest.md), section 3.

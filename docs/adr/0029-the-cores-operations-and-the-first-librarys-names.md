@@ -56,6 +56,23 @@ ADR 0021 decided the shape of the core and the first standard library and left t
 - **The rule:** where JavaScript has a method for the same operation, the function takes that name; otherwise a plain word. An earlier Pynkie decision wins where one exists. Data comes last (ADR 0008).
 - **The names** are the table in the [option sheet](https://github.com/dfadler/pynkie/blob/prototype/core-library-names-options/docs/prototypes/core-library-names-options/README.md), decision 8: for `List`, `map`, `filter`, `reduce`, `flatMap`, `find`, `includes`, `some`, `every`, `at`, `first`, `last`, `rest`, `take`, `drop`, `slice`, `concat`, `reverse`, `sort`, `join`, `length` and the rest; `flatMap` and `withDefault` on `Option` and `Result`; `Effect.map`, `Effect.flatMap`, `Effect.fromResult` and `Effect.fromOption`.
 
+**After the sufficiency check (amended on 2026-12-31)**
+
+A [paper check](https://github.com/dfadler/pynkie/blob/prototype/core-sufficiency/docs/prototypes/core-sufficiency/README.md) wrote out all 120 library functions over `Core`. Ten things did not work as first listed. Each is fixed here:
+
+- **`&&` and `||` skip their right side.** An operator is an alias of a function (ADR 0008) and evaluation is strict (ADR 0002), so as first listed `a && b` would always run `b`. An operator definition may carry a second property clause, `skipsRight`, beside `fillsLastArgument` (ADR 0027): the right operand is passed unevaluated and runs only if the function asks for it. `&&` and `||` declare it, and any program's operator may.
+- **Comparison** operations (`intCompare`, `floatCompare`, `floatIeeeCompare`, `stringCompare`) return a core type with three cases, `Core.Less`, `Core.Equal` and `Core.Greater`. The library matches it into its own `Ordering`.
+- **`Core.floatRemainder`** is added, so floats can join `Divisible`.
+- **`Core.floatParse`** is added, the inverse of `floatToString`. Correct rounding needs big integers, which the library does not have.
+- **`Effect`'s primitives have names in `Core`:** `effectPure`, `effectBind`, `effectFail`, `effectMapFailure` and `effectLoop`. The `Effect` module's functions and its `Seq` instance are library source over them. `handle` and `provide` stay language forms (ADR 0010).
+- **Wrapping on `Int`** is modulo 2^54 − 1, the number of values an `Int` has, so a result wraps to the other end of the range. `Core.intMultiplyWrapping` is added, because building it from the checked operations costs 53 rounds.
+- **The list builder is `Core.listBuild(count, index -> element)` only.** `listBuilder` with `push` and `finish` is removed: no library function needed it, and using one builder twice had no defined meaning.
+- **`Core.Position`** names a position in a `String`. `stringSlice` crashes when its first position is after its second or a position came from another string.
+- **Signed division at the edge:** the smallest value of a signed sized integer divided by −1 crashes, as overflow does, and the named `divide` gives `None`.
+- **`Core.floatToFloat32` and `Core.float32ToFloat`** are added. Nothing converted between the two float types.
+
+The check found no library function that needs `sqrt`, `pi`, a Unicode table, or a comparison of string positions. It also lists signatures the ADRs do not determine, such as argument order for subtraction under a pipe, what `Float.toString` prints for NaN, and whether `List.sortBy` takes a comparator or a key. The check assumed one answer for each, and the spec confirms or changes them.
+
 ## Considered Options
 
 - **`Core.Int.add`, or another module name:** a second concept for a thing with no source, or a second word for what the glossary calls the core.
@@ -78,6 +95,8 @@ ADR 0021 decided the shape of the core and the first standard library and left t
 - `Core.Found` is an allocation the optimiser must remove on every partial operation.
 - There are three first-party packages a program may meet: `@pynkie/base`, `@pynkie/std` and the runtime. The names are still subject to who holds the `@pynkie` scope (ADR 0015).
 - The lists live in the option sheet, on a prototype branch that is never merged. The spec must copy them in.
+- The bit operations and every `Float32` operation are in the core and unused by the first library, whose table has no sized-integer or `Float32` functions.
+- `skipsRight` gives operators a way to delay an operand that functions do not have. It is the second property the pipe's precedent has had to carry.
 - Not decided here: each function's signature, how the base is versioned for an older edition, where the embedded standard library release is recorded, anything needing Unicode tables, maps, sets and JSON, and deriving syntax.
 
 Decided on 2026-12-31 in [issue 82](https://github.com/dfadler/pynkie/issues/82). The project owner asked for the recommendations to be taken without a round of questions; each is the recommended option of the [option sheet](https://github.com/dfadler/pynkie/blob/prototype/core-library-names-options/docs/prototypes/core-library-names-options/README.md).

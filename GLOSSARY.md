@@ -68,6 +68,10 @@ _Avoid_: library, crate, project
 A **package** that has a `main` that nothing imports. It may expose **modules** for JavaScript and TypeScript to import. It may declare an **instance** that neither the type's package nor the type class's package provides.
 _Avoid_: app, binary, executable
 
+**Core**:
+The operations no Pynkie program could write, such as adding two integers, provided by the compiler as one reserved **module** that any **package** may import. The standard library is ordinary Pynkie written over it.
+_Avoid_: kernel, intrinsics, builtins, prelude
+
 **Foreign declaration**:
 A typed statement, written in Pynkie, of a function or value that exists outside Pynkie. Calling a foreign function produces an **Effect** unless the declaration carries a **trust marker**.
 _Avoid_: FFI, binding, port, extern

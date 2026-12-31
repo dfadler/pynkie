@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PROTOTYPE: Paren and Curry as view definitions</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 1100px; margin: 2rem auto; padding: 0 1rem; color: #1c1c1c; }
+  h1 { font-size: 1.4rem; } h2 { font-size: 1.1rem; margin-top: 2rem; }
+  pre, textarea { font: 13px/1.45 ui-monospace, Menlo, monospace; background: #f5f5f3; border: 1px solid #ddd; border-radius: 6px; padding: .7rem; margin: 0; }
+  textarea { width: 100%; height: 18rem; box-sizing: border-box; }
+  pre { white-space: pre-wrap; min-height: 18rem; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  table { border-collapse: collapse; } td, th { border: 1px solid #ddd; padding: .25rem .6rem; text-align: left; }
+  .ok { color: #1a6b3c; } .bad { color: #a4262c; font-weight: 600; }
+  button { font: inherit; padding: .3rem .7rem; margin: 0 .4rem .4rem 0; border: 1px solid #2f5fd0; background: #fff; color: #2f5fd0; border-radius: 6px; cursor: pointer; }
+  select { font: inherit; } .note { color: #555; } #status { margin: .6rem 0; }
+</style>
+</head>
+<body>
+<h1>Prototype: Paren and Curry as view definitions</h1>
+<p><strong>Throwaway prototype for issue 69.</strong> The question: can a syntax be defined as data, one template per kind of tree node, that the compiler reads in both directions, and can that data express how Paren and Curry differ? Every piece of text on this page is printed from one shared tree by a view definition, then parsed back with the same definition and compared.</p>
+
+<h2>Does every program survive the round trip?</h2>
+<p class="note">Each cell: print the tree in that view, parse the text back, and compare trees.</p>
+<div id="matrix"></div>
+
+<h2>Try it</h2>
+<p>
+  <label>Written in <select id="from"></select></label>
+  <label>Shown in <select id="to"></select></label>
+</p>
+<div class="cols">
+  <textarea id="src" spellcheck="false"></textarea>
+  <pre id="out"></pre>
+</div>
+<div id="status"></div>
+<details><summary>The shared tree for this text</summary><pre id="tree" style="min-height:0"></pre></details>
+
+<h2>Walk through the awkward cases</h2>
+<div id="scenarios"></div>
+<p id="scenarioNote" class="note"></p>
+
+<h2>What a user's view looks like</h2>
+<p class="note">A user's view is a list of changes on top of Paren or Curry. This is the whole definition of each one.</p>
+<pre id="defs" style="min-height:0"></pre>
+
+<h2>What happens when the base gains a clashing spelling</h2>
+<pre id="edition" style="min-height:0"></pre>
+
+<script id="engine">
+// PROTOTYPE. The pure module: no DOM. Views are plain data; print and parse both interpret them.
+globalThis.SV = (() => {
+  const N = (kind, o = {}) => ({ kind, ...o });
+  const LANG_OPS = { "|>": 3, "==": 4, "!=": 4, ">": 5, "<": 5, "+": 6, "-": 6, "*": 7 };
+  const LIB_ARITY = { "Int.rem": 2, "Int.div": 2, "Int.add": 2, "List.filter": 2, "List.map": 2, "List.sum": 1, "List.length": 1, "File.read": 1, "Console.log": 1, "String.trim": 1 };
+  const GROUPABLE = new Set(["expr", "type", "pat"]);
+  class ParseError extends Error {}
+
+  // A literal may carry "~" on either side: no space on that side when printed.
+  const lit = s => ({ text: s.replace(/^~(?=.)/, "").replace(/(?<=.)~$/, ""), gl: s.length > 1 && s[0] === "~", gr: s.length > 1 && s.at(-1) === "~" });
+  const lits = items => items.flatMap(it => typeof it === "string" ? (it[0] === "\n" ? [] : [it])
+    : it.opt ? lits(it.opt) : [it.lit, it.sep].filter(s => s && s[0] !== "\n"));
+
+  function compile(def) {
+    const v = { ...def, cats: {}, words: new Set(), puncts: new Set(["(", ")"]), clash: new Set() };
+    for (const [kind, t] of Object.entries(def.templates)) {
+      if (t.native) continue;
+      const c = (v.cats[t.cat] ??= { prefix: [], led: [] });
+      const first = t.items[0];
+      (first && first.f && first.cat === t.cat ? c.led : c.prefix).push(kind);
+      for (const s of lits(t.items)) {
+        const x = lit(s).text;
+        (/^\w+$/.test(x) && x !== "_" ? v.words : v.puncts).add(x);
+        if (t.cat !== "type") v.clash.add(x);
+      }
+    }
+    return v;
+  }
+
+  const precOf = (view, env, n) => {
+    const t = view.templates[n.kind];
+    if (t.native) return env.ops[n.op];
+    if (t.atomIfEmpty && !(n[t.atomIfEmpty] ?? []).length) return 10;
+    return t.prec ?? 10;
+  };
+
+  function makeEnv(tree, extra = {}) {
+    const arity = { ...LIB_ARITY };
+    for (const it of tree?.items ?? []) if (it.kind === "FnDef") arity[it.name] = it.params.length;
+    return { ops: { ...LANG_OPS, ...extra.ops }, arity, query: extra.query };
+  }
+
+  // ---------- lexer
+  function lex(view, env, src) {
+    const puncts = [...new Set([...view.puncts, ...Object.keys(env.ops)])].sort((a, b) => b.length - a.length);
+    const toks = []; let i = 0, line = 1, depth = 0;
+    const push = (t, v) => toks.push({ t, v, line });
+    while (i < src.length) {
+      const ch = src[i];
+      if (ch === "\n") {
+        const prev = toks.at(-1);
+        const continues = prev && (prev.t === "op" || (prev.t === "lit" && !/^\w+$/.test(prev.v) && !")]}{".includes(prev.v)));
+        if (prev && prev.t !== "nl" && depth === 0 && !continues) push("nl");
+        line++; i++; continue;
+      }
+      if (/\s/.test(ch)) { i++; continue; }
+      if (ch === '"') { const e = src.indexOf('"', i + 1); if (e < 0) throw new ParseError(`line ${line}: unclosed string`); push("str", src.slice(i, e + 1)); i = e + 1; continue; }
+      if (view.annot && src.startsWith(view.annot[0], i)) { const e = src.indexOf(view.annot[1], i); i = e < 0 ? src.length : e + view.annot[1].length; continue; }
+      if (src.startsWith(view.comment, i)) { let e = src.indexOf("\n", i); if (e < 0) e = src.length; push("comment", src.slice(i + view.comment.length, e).trim()); i = e; continue; }
+      const esc = src.startsWith(view.escape, i); if (esc) i += view.escape.length;
+      let m = /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*/.exec(src.slice(i));
+      if (m) { const w = m[0]; i += w.length; push(!esc && (w === "_" || view.words.has(w)) ? "lit" : "ident", w); continue; }
+      m = /^\d+(\.\d+)?/.exec(src.slice(i));
+      if (m) { push("int", m[0]); i += m[0].length; continue; }
+      const p = puncts.find(x => src.startsWith(x, i));
+      if (!p) throw new ParseError(`line ${line}: this view has no spelling that starts with ${JSON.stringify(ch)}`);
+      if (esc) push("op", p); else { push("lit", p); if (p === "(" || p === "[") depth++; if (p === ")" || p === "]") depth--; }
+      i += p.length;
+    }
+    return toks;
+  }
+
+  // ---------- printer (tree -> text). Layout is produced here; none is read from the tree.
+  function print(view, env, tree) {
+    const out = [], ctx = {};
+    const emit = (text, gl = false, gr = false) => out.push({ text, gl, gr });
+    const emitLit = s => { if (s[0] === "\n") out.push({ nl: s === "\n\n" ? 2 : 1 }); else { const l = lit(s); emit(l.text, l.gl, l.gr); } };
+    const leaf = (as, v) => as === "comment" ? emit(view.comment + " " + v)
+      : emit(/ident$/.test(as) && view.words.has(v) ? view.escape + v : String(v));
+    const present = (it, n) => it.onAny
+      ? it.onAny.some(path => { const [l, f] = path.split("."); return f ? (n[l] ?? []).some(x => x[f] != null) : n[l] != null; })
+      : Array.isArray(n[it.on]) ? n[it.on].length > 0 : n[it.on] != null;
+    function node(n, min = 0) {
+      const t = view.templates[n.kind];
+      if (!t) throw new Error(`the view ${view.name} has no template for ${n.kind}`);
+      const wrap = precOf(view, env, n) < min;
+      if (wrap) emit("(", false, true);
+      if (t.scope) ctx.def = n[t.scope];
+      if (t.native) { const p = env.ops[n.op]; node(n.l, p); emit(view.clash.has(n.op) ? view.escape + n.op : n.op); node(n.r, p + 1); }
+      else items(t.items, n);
+      if (wrap) emit(")", true, false);
+    }
+    function items(its, n) {
+      for (const it of its) {
+        if (typeof it === "string") emitLit(it);
+        else if (it.flag) { if (n[it.flag]) emitLit(it.lit); }
+        else if (it.opt) { if (present(it, n)) items(it.opt, n); }
+        else if (it.same) leaf("ident", n[it.same]);
+        else if (it.q) { const a = n[it.unless] == null && env.query?.(it.q, ctx.def, n); if (a && view.annot) emit(view.annot[0] + a + view.annot[1]); }
+        else if (it.zip) {
+          const xs = n[it.zip] ?? [];
+          if (!it.cat) xs.forEach(x => leaf(it.as, x[it.pick]));
+          else [...xs.map(x => x[it.pick]), n[it.rest]].forEach((t, i, all) => {
+            if (i) emitLit(it.sep);
+            if (t == null) emit("_"); else node(t, i === all.length - 1 ? 1 : it.min);
+          });
+        }
+        else if (it.list) {
+          let xs = n[it.list] ?? [];
+          if (it.pad) { const k = env.arity[n.fn?.name]; if (k > xs.length) xs = [...xs, ...Array(k - xs.length).fill(N("Hole"))]; }
+          xs.forEach((x, i) => { if (i && it.sep) emitLit(it.sep); it.cat ? node(x, it.min) : leaf(it.as, x); });
+        }
+        else if (it.cat) node(n[it.f], it.min);
+        else leaf(it.as, n[it.f]);
+      }
+    }
+    node(tree);
+    let s = "", depth = 0, bol = true, prev = null;
+    for (const t of out) {
+      if (t.nl) { s += "\n".repeat(t.nl); bol = true; continue; }
+      if (bol) { s += "  ".repeat(Math.max(0, depth - (t.text === "}" ? 1 : 0))); bol = false; }
+      else if (!(prev.gr || t.gl)) s += " ";
+      s += t.text; if (t.text === "{") depth++; if (t.text === "}") depth--; prev = t;
+    }
+    return s;
+  }
+
+  // ---------- parser (text -> tree), driven by the same templates
+  function parse(view, env, src) {
+    const toks = lex(view, env, src); let p = 0, far = { p: -1, msg: "" };
+    const peek = () => toks[p] ?? { t: "eof" };
+    const fail = msg => {
+      const k = peek();
+      const full = `line ${k.line ?? "end"}: ${msg}, found ${k.t === "eof" ? "the end of the file" : k.t === "nl" ? "a line end" : JSON.stringify(k.v)}`;
+      if (p >= far.p) far = { p, msg: full };
+      throw new ParseError(full);
+    };
+    const isLit = x => peek().t === "lit" && peek().v === x;
+    const nls = () => { let k = 0; while (peek().t === "nl") { p++; k++; } return k; };
+    const attempt = f => { const save = p; try { return f(); } catch (e) { if (!(e instanceof ParseError)) throw e; p = save; return undefined; } };
+
+    function litItem(s) {
+      if (s === "\n?") return void nls();
+      if (s[0] === "\n") { if (!nls() && peek().t !== "eof") fail("expected a line end"); return; }
+      const x = lit(s).text; if (!isLit(x)) fail(`expected ${x}`); p++;
+    }
+    function leafP(as) {
+      const k = peek();
+      const ok = as === "int" || as === "str" || as === "comment" ? k.t === as
+        : k.t === "ident" && (as === "ident" || (as === "uident") === /^[A-Z]/.test(k.v));
+      if (!ok) fail(`expected ${as === "uident" ? "a capitalised name" : /ident/.test(as) ? "a name" : as}`);
+      p++; return k.v;
+    }
+    function listP(it) {
+      const xs = [], one = () => it.cat ? cat(it.cat, it.min) : leafP(it.as);
+      if (it.sep === "") { for (let x; (x = attempt(one)) !== undefined;) xs.push(x); }
+      else if (it.sep[0] === "\n") { nls(); for (let x; (x = attempt(one)) !== undefined;) { xs.push(x); if (!nls()) break; } }
+      else { const s = lit(it.sep).text, x = attempt(one); if (x !== undefined) { xs.push(x); while (isLit(s)) { p++; xs.push(one()); } } }
+      if (it.atLeast && xs.length < it.atLeast) fail(`expected ${it.cat ?? it.as}`);
+      if (it.pad) while (xs.at(-1)?.kind === "Hole") xs.pop();
+      return xs;
+    }
+    function zipP(it) {
+      const xs = [];
+      if (!it.cat) { for (let x; (x = attempt(() => leafP(it.as))) !== undefined;) xs.push(x); return xs; }
+      const s = lit(it.sep).text;
+      do { if (isLit("_")) { p++; xs.push(null); } else xs.push(cat(it.cat, it.min)); } while (isLit(s) && ++p);
+      return xs;
+    }
+    function tpl(kind, t, left, restrict) {
+      const n = N(kind), zips = {};
+      const run = its => {
+        for (const it of its) {
+          if (typeof it === "string") litItem(it);
+          else if (it.flag) { if (isLit(lit(it.lit).text)) { p++; n[it.flag] = true; } }
+          else if (it.opt) { if (isLit(lit(it.opt[0]).text)) run(it.opt); }
+          else if (it.same) { if (peek().v !== n[it.same]) fail(`expected ${n[it.same]} again`); p++; }
+          else if (it.q) { /* derived information: printed only, never read */ }
+          else if (it.zip) { const z = (zips[it.zip] ??= {}); z[it.pick] = zipP(it); if (it.rest) z.rest = it.rest; if (it.node) z.node = it.node; }
+          else if (it.list) n[it.list] = restrict ? [] : listP(it);
+          else if (left && it === t.items[0]) n[it.f] = left;
+          else n[it.f] = it.cat ? cat(it.cat, it.min) : leafP(it.as);
+        }
+      };
+      run(t.items);
+      for (const [l, z] of Object.entries(zips)) {
+        const names = z.name ?? [], types = z.type;
+        n[l] = names.map((name, i) => N(z.node, { name, type: types?.[i] ?? null }));
+        if (!types) continue;
+        const rest = types.slice(names.length);
+        if (!rest.length) fail(`the signature of ${n.name} lists ${types.length} types but the equation has ${names.length} parameters and a result`);
+        n[z.rest] = rest.slice(0, -1).reduceRight((to, from) => N("TFn", { from, to }), rest.at(-1));
+      }
+      return n;
+    }
+    function cat(c, min = 0) {
+      const C = view.cats[c]; let left;
+      if (GROUPABLE.has(c) && isLit("(")) {
+        p++; const inner = cat(c, 0); if (!isLit(")")) fail("expected )"); p++;
+        left = { n: inner, prec: 10 };
+      } else {
+        for (const kind of C.prefix) {
+          const t = view.templates[kind], restrict = (t.prec ?? 10) < min;
+          if (restrict && !t.atomIfEmpty) continue;
+          const n = attempt(() => tpl(kind, t, undefined, restrict));
+          if (n) { left = { n, prec: precOf(view, env, n) }; break; }
+        }
+        if (!left) fail(`expected ${c === "expr" ? "an expression" : "a " + c}`);
+      }
+      for (;;) {
+        let next;
+        const k = peek(), op = k.t === "op" ? k.v : k.t === "lit" && k.v in env.ops && !view.clash.has(k.v) ? k.v : null;
+        if (c === "expr" && op && env.ops[op] >= min && left.prec >= env.ops[op]) {
+          p++; next = N("BinOp", { l: left.n, op, r: cat(c, env.ops[op] + 1) });
+        } else for (const kind of C.led) {
+          const t = view.templates[kind];
+          if ((t.prec ?? 10) < min || left.prec < (t.items[0].min ?? 0)) continue;
+          next = attempt(() => tpl(kind, t, left.n)); if (next) break;
+        }
+        if (!next) return left.n;
+        left = { n: next, prec: precOf(view, env, next) };
+      }
+    }
+    let tree;
+    try { tree = cat("module"); nls(); if (peek().t !== "eof") fail("expected a definition"); }
+    catch (e) { if (e instanceof ParseError) throw new ParseError(far.msg || e.message); throw e; }
+    return tree;
+  }
+
+  // ---------- comparing trees: absent, null, false and an empty list are the same thing
+  const canon = x => Array.isArray(x) ? x.map(canon) : x && typeof x === "object"
+    ? Object.fromEntries(Object.keys(x).sort().filter(k => x[k] != null && x[k] !== false && !(Array.isArray(x[k]) && !x[k].length)).map(k => [k, canon(x[k])]))
+    : x;
+  const same = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
+
+  // ---------- a user's view: changes on top of a base
+  function extend(base, ch) {
+    const t = JSON.parse(JSON.stringify(base.templates));
+    const swap = s => { const l = lit(s); return s[0] !== "\n" && l.text in ch.respell ? (l.gl ? "~" : "") + ch.respell[l.text] + (l.gr ? "~" : "") : s; };
+    const sw = its => its.map(it => typeof it === "string" ? swap(it) : it.opt ? { ...it, opt: sw(it.opt) } : it.sep ? { ...it, sep: swap(it.sep) } : it.lit ? { ...it, lit: swap(it.lit) } : it);
+    if (ch.respell) for (const k in t) t[k].items = sw(t[k].items);
+    Object.assign(t, ch.templates);
+    return compile({ name: ch.name, base: base.name, comment: ch.comment ?? base.comment, escape: base.escape, annot: ch.annot ?? base.annot, templates: t });
+  }
+
+  // ---------- a check run when a view is defined. Partial: see the README for what it does not prove.
+  function conflicts(view) {
+    const out = [];
+    const cls = it => it === undefined ? "end" : typeof it === "string" ? "lit " + lit(it).text : it.cat ? "a " + it.cat : it.zip ? "names" : it.list ? "a list" : it.as;
+    const must = t => t.items.filter(it => typeof it === "string" ? it[0] !== "\n" : !it.flag && !it.opt && !it.q);
+    const sig = k => { const m = must(view.templates[k]); return [cls(m[0]), cls(m[1])]; };
+    for (const C of Object.values(view.cats)) {
+      C.prefix.forEach((a, i) => C.prefix.slice(i + 1).forEach(b => {
+        if (sig(a).join() === sig(b).join()) out.push(`${a} and ${b} begin the same way (${sig(a).join(", then ")})`);
+      }));
+      C.led.forEach((l, i) => {
+        const x = sig(l)[1]; if (!x.startsWith("lit ")) return;
+        C.led.slice(i + 1).forEach(o => { if (sig(o)[1] === x) out.push(`${l} and ${o} both continue with ${x.slice(4)}`); });
+        for (const q of C.prefix) { const s = sig(q); if (s[1] === x && /ident$/.test(s[0])) out.push(`${q} and ${l} both read a name followed by ${x.slice(4)}`); }
+      });
+    }
+    const groups = (k, its) => its.forEach(it => { if (it?.opt) { if (typeof it.opt[0] !== "string" || it.opt[0][0] === "\n") out.push(`${k}: an optional group must begin with a literal`); groups(k, it.opt); } });
+    for (const [k, t] of Object.entries(view.templates)) groups(k, t.items);
+    return out;
+  }
+
+  // ================= the view definitions (data only) =================
+  const shared = {
+    Module: { cat: "module", items: [{ list: "items", cat: "item", sep: "\n\n" }] },
+    Comment: { cat: "item", items: [{ f: "text", as: "comment" }] },
+    TypeDecl: { cat: "item", items: ["type", { f: "name", as: "ident" }, "{", { list: "cases", cat: "case", sep: "~," }, "}"] },
+    Arm: { cat: "arm", items: [{ f: "pat", cat: "pat" }, { opt: ["if", { f: "guard", cat: "expr", min: 2 }], on: "guard" }, "->", { f: "body", cat: "expr" }] },
+    Match: { cat: "expr", prec: 1, items: ["match", { f: "on", cat: "expr", min: 2 }, "{", "\n?", { list: "arms", cat: "arm", sep: "\n" }, "\n?", "}"] },
+    Do: { cat: "expr", prec: 1, items: ["do", "{", "\n?", { list: "steps", cat: "step", sep: "\n" }, "\n?", "}"] },
+    Bind: { cat: "step", items: [{ f: "name", as: "lident" }, "<-", { f: "value", cat: "expr" }] },
+    Run: { cat: "step", items: [{ f: "expr", cat: "expr" }] },
+    Lambda: { cat: "expr", prec: 1, items: [{ f: "param", as: "lident" }, "->", { f: "body", cat: "expr", min: 1 }] },
+    BinOp: { cat: "expr", native: "binop", items: [] },
+    IntLit: { cat: "expr", items: [{ f: "value", as: "int" }] },
+    StrLit: { cat: "expr", items: [{ f: "value", as: "str" }] },
+    Hole: { cat: "expr", items: ["_"] },
+    Var: { cat: "expr", items: [{ f: "name", as: "ident" }] },
+    PWild: { cat: "pat", items: ["_"] },
+    PVar: { cat: "pat", items: [{ f: "name", as: "lident" }] },
+    TFn: { cat: "type", prec: 1, items: [{ f: "from", cat: "type", min: 2 }, "->", { f: "to", cat: "type", min: 1 }] },
+  };
+
+  const PAREN = compile({ name: "Paren", comment: "//", escape: "#", templates: { ...shared,
+    FnDef: { cat: "item", scope: "name", items: [{ flag: "pub", lit: "pub" }, "fn", { f: "name", as: "ident" }, "~(~", { list: "params", cat: "param", sep: "~," }, "~)",
+      { opt: ["~:", { f: "ret", cat: "type" }], on: "ret" }, "=", { f: "body", cat: "expr" }] },
+    Param: { cat: "param", items: [{ f: "name", as: "lident" }, { opt: ["~:", { f: "type", cat: "type" }], on: "type" }] },
+    Case: { cat: "case", items: [{ f: "name", as: "uident" }, { opt: ["~(~", { list: "fields", cat: "field", sep: "~," }, "~)"], on: "fields" }] },
+    Field: { cat: "field", items: [{ f: "name", as: "lident" }, "~:", { f: "type", cat: "type" }] },
+    Call: { cat: "expr", prec: 10, items: [{ f: "fn", cat: "expr", min: 10 }, "~(~", { list: "args", cat: "expr", sep: "~,", pad: "arity" }, "~)"] },
+    PCon: { cat: "pat", items: [{ f: "name", as: "uident" }, { opt: ["~(~", { list: "args", cat: "pat", sep: "~," }, "~)"], on: "args" }] },
+    TCon: { cat: "type", items: [{ f: "name", as: "ident" }, { opt: ["~<~", { list: "args", cat: "type", sep: "~," }, "~>"], on: "args" }] },
+  } });
+
+  const CURRY = compile({ name: "Curry", comment: "//", escape: "#", templates: { ...shared,
+    FnDef: { cat: "item", scope: "name", items: [{ flag: "pub", lit: "pub" }, { f: "name", as: "ident" },
+      { opt: [":", { zip: "params", pick: "type", cat: "type", min: 2, sep: "->", rest: "ret" }, "\n", { same: "name" }], onAny: ["params.type", "ret"] },
+      { zip: "params", pick: "name", as: "lident", node: "Param" }, "=", { f: "body", cat: "expr" }] },
+    Case: { cat: "case", items: [{ f: "name", as: "uident" }, { opt: ["(~", { list: "fields", cat: "field", sep: "~," }, "~)"], on: "fields" }] },
+    Field: { cat: "field", items: [{ f: "name", as: "lident" }, ":", { f: "type", cat: "type" }] },
+    Call: { cat: "expr", prec: 9, items: [{ f: "fn", cat: "expr", min: 10 }, { list: "args", cat: "expr", sep: "", min: 10, atLeast: 1 }] },
+    PCon: { cat: "pat", prec: 9, atomIfEmpty: "args", items: [{ f: "name", as: "uident" }, { list: "args", cat: "pat", sep: "", min: 10 }] },
+    TCon: { cat: "type", prec: 9, atomIfEmpty: "args", items: [{ f: "name", as: "ident" }, { list: "args", cat: "type", sep: "", min: 10 }] },
+  } });
+
+  // Users' views: each is only the changes.
+  const CHANGES = {
+    "Fat arrow (on Paren)": { base: "Paren", respell: { "->": "=>" } },
+    "Haskell habit (on Curry)": { base: "Curry", comment: "--", templates: {
+      Lambda: { cat: "expr", prec: 1, items: ["\\~", { f: "param", as: "lident" }, "->", { f: "body", cat: "expr", min: 1 }] },
+      Match: { cat: "expr", prec: 1, items: ["case", { f: "on", cat: "expr", min: 2 }, "of", "{", "\n?", { list: "arms", cat: "arm", sep: "\n" }, "\n?", "}"] },
+    } },
+    "Agent (on Paren)": { base: "Paren", annot: ["«", "»"], templates: {
+      FnDef: { cat: "item", scope: "name", items: [{ flag: "pub", lit: "pub" }, "fn", { f: "name", as: "ident" }, "~(~", { list: "params", cat: "param", sep: "~," }, "~)",
+        { opt: ["~:", { f: "ret", cat: "type" }], on: "ret" }, { q: "resultType", unless: "ret" }, "=", { f: "body", cat: "expr" }] },
+      Param: { cat: "param", items: [{ f: "name", as: "lident" }, { opt: ["~:", { f: "type", cat: "type" }], on: "type" }, { q: "paramType", unless: "type" }] },
+    } },
+  };
+  const views = { Paren: PAREN, Curry: CURRY };
+  for (const [name, ch] of Object.entries(CHANGES)) views[name] = extend(views[ch.base], { ...ch, name });
+
+  // A later edition of the language adds a construct spelled with =>.
+  const PAREN_2 = extend(PAREN, { name: "Paren, next edition", templates: {
+    Implies: { cat: "expr", prec: 2, items: [{ f: "l", cat: "expr", min: 3 }, "=>", { f: "r", cat: "expr", min: 2 }] } } });
+  const FAT_ARROW_2 = extend(PAREN_2, { ...CHANGES["Fat arrow (on Paren)"], name: "Fat arrow on the next edition" });
+
+  // ================= sample programs, written in Paren =================
+  // Stand-in for the type checker: what it would answer for the samples.
+  const INFERRED = { paramType: { "isEven.n": "Int", "incAll.xs": "List<Int>" }, resultType: { isEven: "Bool", incAll: "List<Int>" } };
+  const query = (q, def, n) => { const a = q === "paramType" ? INFERRED.paramType[`${def}.${n.name}`] : INFERRED.resultType[def]; return a && ": " + a; };
+  const samples = [
+    { name: "Sum type and matching", src: `// A light and how long to wait at it
+type Light { Red, Amber, Flashing(perMinute: Int) }
+
+pub fn wait(light: Light): Int = match light {
+  Red -> 30
+  Amber -> 5
+  Flashing(n) if n > 60 -> 1
+  Flashing(_) -> 2
+}` },
+    { name: "Pipeline and partial application", src: `fn isEven(n) = Int.rem(n, 2) == 0
+
+pub fn evens(ns: List<Int>): Int = ns |> List.filter(isEven, _) |> List.length
+
+fn incAll(xs) = List.map(Int.add(1, _), xs)
+
+fn halve(xs: List<Int>): List<Int> = List.map(Int.div(_, 2), xs)` },
+    { name: "A function that returns a function", src: `fn adder(n: Int): Int -> Int = m -> n + m
+
+pub fn total(xs: List<Int>): Int = List.sum(List.map(adder(1), xs))
+
+fn twice(f: Int -> Int, x) = f(f(x))` },
+    { name: "An effect", src: `pub fn greet(path: String): Effect<Unit, IoError> = do {
+  text <- File.read(path)
+  Console.log(String.trim(text))
+}` },
+    { name: "Names and an operator that clash with a view", ops: { "=>": 2 }, src: `fn of(case) = case + 1
+
+fn rule(a, b) = a => b` },
+  ];
+
+  // Round trip for one sample in one view. Returns { ok, text, error }.
+  function roundTrip(sample, viewName) {
+    try {
+      const base = makeEnv(null, { ops: sample.ops });
+      const tree = parse(PAREN, base, sample.src), env = makeEnv(tree, { ops: sample.ops, query });
+      const v = views[viewName], text = print(v, env, tree), back = parse(v, env, text);
+      if (!same(tree, back)) return { ok: false, text, error: "the tree changed" };
+      if (print(v, env, back) !== text) return { ok: false, text, error: "printing twice gave different text" };
+      return { ok: true, text, tree };
+    } catch (e) { return { ok: false, error: e.message }; }
+  }
+
+  function convert(src, fromName, toName, ops) {
+    const base = makeEnv(null, { ops });
+    const tree = parse(views[fromName], base, src), env = makeEnv(tree, { ops, query });
+    return { tree: canon(tree), text: print(views[toName], env, tree) };
+  }
+
+  return { views, samples, CHANGES, roundTrip, convert, conflicts, PAREN_2, FAT_ARROW_2, same, parse, print, makeEnv, query };
+})();
+</script>
+
+<script>
+// The page: a thin shell over SV. Nothing here is part of the answer.
+const $ = id => document.getElementById(id), names = Object.keys(SV.views);
+let ops;
+for (const id of ["from", "to"]) $(id).innerHTML = names.map(n => `<option>${n}</option>`).join("");
+
+$("matrix").innerHTML = `<table><tr><th></th>${names.map(n => `<th>${n}</th>`).join("")}</tr>` + SV.samples.map(s =>
+  `<tr><th>${s.name}</th>${names.map(n => { const r = SV.roundTrip(s, n); return `<td class="${r.ok ? "ok" : "bad"}">${r.ok ? "same tree" : r.error}</td>`; }).join("")}</tr>`).join("") + "</table>";
+
+function render() {
+  try {
+    const r = SV.convert($("src").value, $("from").value, $("to").value, ops);
+    $("out").textContent = r.text; $("tree").textContent = JSON.stringify(r.tree, null, 1);
+    $("status").innerHTML = `<span class="ok">Read as ${$("from").value}, shown as ${$("to").value}.</span>`;
+  } catch (e) { $("out").textContent = ""; $("status").innerHTML = `<span class="bad">Cannot read this as ${$("from").value}: ${e.message}</span>`; }
+}
+for (const id of ["src", "from", "to"]) $(id).addEventListener("input", render);
+
+function load(sampleIndex, from, to, note, edit) {
+  const s = SV.samples[sampleIndex]; ops = s.ops;
+  const text = from === "Paren" ? s.src : SV.roundTrip(s, from).text;
+  $("src").value = edit ? edit(text) : text; $("from").value = from; $("to").value = to;
+  $("scenarioNote").textContent = note; render();
+}
+const scenarios = [
+  ["One definition, two statements", () => load(0, "Paren", "Curry", "Paren writes types inline. Curry writes a signature line and then an equation, and the name appears twice. Both come from one node in the tree.")],
+  ["Holes against omission", () => load(1, "Paren", "Curry", "Paren must write a trailing hole (Int.add(1, _)). Curry leaves the argument off (Int.add 1). A hole in the middle (Int.div(_, 2)) stays a hole in both.")],
+  ["Where does the signature split?", () => load(2, "Curry", "Paren", "adder : Int -> Int -> Int has one parameter and returns a function. Only the equation says so: adder n has one name. Add a second name to the equation and watch the Paren side change.")],
+  ["A signature that disagrees with its equation", () => load(2, "Curry", "Paren", "The signature now has too few types for the equation. The text is rejected with a message, not converted wrongly.", t => t.replace("total : List Int -> Int", "total : List Int"))],
+  ["Names that are keywords in my view", () => load(4, "Paren", "Haskell habit (on Curry)", "The program has a function called of and a parameter called case. In this view those are keywords, so each use is shown escaped with #. The tree is unchanged.")],
+  ["An operator spelled like my arrow", () => load(4, "Paren", "Fat arrow (on Paren)", "The program defines an operator =>. This view uses => for arrows, so the operator is shown as #=>.")],
+  ["Derived information for an agent", () => load(1, "Paren", "Agent (on Paren)", "Types the checker worked out are shown between « and ». They are not in the tree.")],
+  ["A stale annotation is ignored", () => load(1, "Agent (on Paren)", "Paren", "The annotation on isEven was edited to say String. Reading the text back ignores it: the Paren side is unchanged.", t => t.replace("«: Int»", "«: String»"))],
+];
+$("scenarios").innerHTML = scenarios.map((s, i) => `<button data-i="${i}">${s[0]}</button>`).join("");
+$("scenarios").addEventListener("click", e => { if (e.target.dataset.i) scenarios[e.target.dataset.i][1](); });
+
+$("defs").textContent = Object.entries(SV.CHANGES).map(([n, c]) => `${n}\n${JSON.stringify(c, null, 1)}`).join("\n\n");
+const report = v => { const c = SV.conflicts(v); return `${v.name}: ${c.length ? "REJECTED\n  " + c.join("\n  ") : "no conflicts found"}`; };
+$("edition").textContent = [SV.views.Paren, SV.views.Curry, ...Object.keys(SV.CHANGES).map(n => SV.views[n]), SV.PAREN_2, SV.FAT_ARROW_2].map(report).join("\n")
+  + "\n\nA rejected view is not used: files are shown in the official syntax until the view is changed.";
+scenarios[0][1]();
+</script>
+</body>
+</html>

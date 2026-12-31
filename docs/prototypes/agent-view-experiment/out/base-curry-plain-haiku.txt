@@ -1,0 +1,106 @@
+// Task 1: Shapes
+
+type Shape {
+  Circle (radius : Float),
+  Rectangle (width : Float, height : Float),   // GUESS multi-field variants: comma-separated named fields, as the guide shows for one field
+  Triangle (a : Float, b : Float, c : Float),
+}
+
+area : Shape -> Float
+area shape =
+  match shape {
+    Circle r -> Float.pi * r * r
+    Rectangle w h -> w * h                     // GUESS positional patterns for multi-field variants
+    Triangle a b c -> do {                     // GUESS match arm whose body is a do block
+      s = (a + b + c) / 2.0
+      Float.sqrt (s * (s - a) * (s - b) * (s - c))
+    }
+  }
+
+describe : Option<Shape> -> String
+describe found =
+  match found {
+    None -> "nothing"
+    Some (Circle r) if r > 100.0 -> "a big circle"
+    Some (Rectangle w h) if w == h -> "a square"
+    Some _ -> "some other shape"
+  }
+
+// Task 2: Orders
+
+type Order = { id: Int, customer: String, total: Float, paid: Bool }
+
+discount : (Float, Order) -> Order
+discount percent order = order with { total: order.total * (1.0 - percent / 100.0) }
+
+revenue : List<Order> -> Float
+revenue orders =
+  orders
+    |> List.filter (o -> o.paid)
+    |> List.map (o -> discount 10.0 o)
+    |> List.map (_.total)
+    |> List.sum
+
+// GUESS no annotation as the task asks; field access on an unannotated parameter assumed to resolve the record type by inference
+isLarge order = order.total > 1000.0
+
+// Task 3: Line counter
+
+failure NoPath
+failure Unreadable (path : String, reason : String)   // GUESS failure with two fields; the guide shows one
+
+readText : String -> Effect<String, Unreadable, FileSystem>
+readText path = FileSystem.read path |> mapFailure (e -> Unreadable path e.message)
+
+// GUESS a trailing newline adds an empty line to String.lines; the guide does not say how an empty file is counted
+countLines : String -> Int
+countLines text = text |> String.lines |> List.length
+
+main : Effect<Unit, [NoPath, Unreadable], [FileSystem, Process, Console]>
+main = do {
+  args <- Process.args
+  path <- args |> List.first |> Option.toResult NoPath
+  text <- readText path
+  count = countLines text
+  Console.log "${path}: ${count} lines"
+}
+
+// Task 4: Manager name
+
+// GUESS user ids are Int; the task does not give their type
+type User = { name: String, managerId: Option<Int> }
+
+managerName : (Map<Int, User>, Int) -> Option<String>
+managerName users userId = do {
+  user <- Map.get userId users
+  managerId <- user.managerId
+  manager <- Map.get managerId users
+  Some (manager.name)                          // GUESS an Option block ends with a bare Some value; the guide only shows pure for Effect
+}
+
+// Task 5: Pretty
+
+type Suit { Hearts, Spades } deriving (Eq, Ord, Debug)
+
+type Card = { rank: Int, suit: Suit } deriving (Eq, Ord, Debug)   // GUESS deriving on a record type; the guide shows it on a sum type
+
+class Pretty<a> extends Debug<a> {
+  pretty : a -> String
+}
+
+instance Pretty<Card> {
+  pretty c = "${c.rank} of ${debug (c.suit)}"   // GUESS field access inside interpolation; debug of Hearts gives "Hearts"
+}
+
+instance Pretty<List<a>> where Pretty<a> {       // GUESS Debug<List<a>> is assumed to come from the library
+  pretty xs = xs |> List.map pretty |> String.join ", "
+}
+
+announce : a -> Effect<Unit, [], Console> where Pretty<a>
+announce value = Console.log "Dealt: ${pretty value}"
+
+sevenOfHearts : Card
+sevenOfHearts = { rank: 7, suit: Hearts }
+
+same : Bool
+same = sevenOfHearts == { rank: 7, suit: Hearts }

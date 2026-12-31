@@ -1,0 +1,105 @@
+// ---------- 1. Shapes ----------
+
+// GUESS: a case with several fields lists them separated by commas
+type Shape {
+  Circle (radius : Float),
+  Rectangle (width : Float, height : Float),
+  Triangle (a : Float, b : Float, c : Float),
+}
+
+area : Shape -> Float
+area shape =
+  match shape {
+    Circle r -> Float.pi * r * r
+    // GUESS: a pattern for a several-field case binds the fields by juxtaposition
+    Rectangle w h -> w * h
+    Triangle a b c -> do {
+      s = (a + b + c) / 2.0
+      Float.sqrt (s * (s - a) * (s - b) * (s - c))
+    }
+  }
+
+describe : Option<Shape> -> String
+describe shape =
+  match shape {
+    None -> "nothing"
+    Some (Circle r) if r > 100.0 -> "a big circle"
+    Some (Rectangle w h) if w == h -> "a square"
+    Some _ -> "some other shape"
+  }
+
+// ---------- 2. Orders ----------
+
+type Order = { id: Int, customer: String, total: Float, paid: Bool }
+
+discount : (Float, Order) -> Order
+discount percent order = order with { total: order.total * (1.0 - percent / 100.0) }
+
+revenue : List<Order> -> Float
+revenue orders =
+  orders
+    |> List.filter _.paid
+    |> List.map (discount 10.0)
+    |> List.map _.total
+    |> List.sum
+
+isLarge order = order.total > 1000.0
+
+// ---------- 3. Line counter ----------
+
+failure NoArgument
+// GUESS: a failure with two fields lists them separated by commas
+failure Unreadable (path : String, reason : String)
+
+readText : String -> Effect<String, Unreadable, FileSystem>
+readText path = FileSystem.read path |> mapFailure (e -> Unreadable path e.message)
+
+countLines : String -> Int
+countLines text = text |> String.lines |> List.length
+
+main : Effect<Unit, [NoArgument, Unreadable], [Process, FileSystem, Console]>
+main = do {
+  args <- Process.args
+  path <- List.first args |> Option.toResult NoArgument
+  text <- readText path
+  Console.log "${path}: ${countLines text} lines"
+}
+
+// ---------- 4. Manager name ----------
+
+type User = { name: String, managerId: Option<Int> }
+
+managerName : (Map<Int, User>, Int) -> Option<String>
+managerName users id = do {
+  user <- Map.get id users
+  managerId <- user.managerId
+  manager <- Map.get managerId users
+  pure manager.name
+}
+
+// ---------- 5. Pretty ----------
+
+type Suit { Hearts, Spades } deriving (Eq, Ord, Debug)
+
+// GUESS: a record type can take a deriving clause
+type Card = { rank: Int, suit: Suit } deriving (Eq, Ord, Debug)
+
+class Pretty<a> extends Debug<a> {
+  pretty : a -> String
+}
+
+instance Pretty<Card> {
+  // GUESS: debug of a derived case with no fields gives its name, "Hearts"
+  pretty card = "${card.rank} of ${debug card.suit}"
+}
+
+// GUESS: List<a> already has Debug when a does
+instance Pretty<List<a>> where Pretty<a> {
+  pretty items = items |> List.map pretty |> String.join ", "
+}
+
+announce : a -> Effect<Unit, [], Console> where Pretty<a>
+announce value = Console.log "Dealt: ${pretty value}"
+
+same : Bool
+same = { rank: 7, suit: Hearts } == { rank: 7, suit: Hearts }

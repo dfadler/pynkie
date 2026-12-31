@@ -1,0 +1,114 @@
+// Task 1: Shapes
+type Shape {
+  Circle (radius : Float),
+  Rectangle (width : Float, height : Float), // GUESS: multi-field constructors are not shown in the guide
+  Triangle (a : Float, b : Float, c : Float), // GUESS: multi-field constructors are not shown in the guide
+}
+
+area : Shape -> Float
+area shape =
+  match shape {
+    Circle r -> Float.pi * r * r
+    Rectangle w h -> w * h // GUESS: positional patterns with two fields
+    Triangle a b c -> do {
+      s = (a + b + c) / 2.0
+      Float.sqrt (s * (s - a) * (s - b) * (s - c))
+    }
+  }
+
+describe : Option<Shape> -> String
+describe maybeShape =
+  match maybeShape {
+    None -> "nothing"
+    Some (Circle r) if r > 100.0 -> "a big circle"
+    Some (Rectangle w h) if w == h -> "a square" // GUESS: guards and positional patterns nested inside Some
+    Some _ -> "some other shape"
+  }
+
+// Task 2: Orders
+type Order = { id: Int, customer: String, total: Float, paid: Bool }
+
+discount : (Float, Order) -> Order
+discount percent order = order with { total: order.total * (1.0 - percent / 100.0) }
+
+revenue : List<Order> -> Float
+revenue orders =
+  orders
+  |> List.filter (o -> o.paid)
+  |> List.map (o -> (discount 10.0 o).total) // GUESS: field access on a parenthesised call
+  |> List.sum
+
+isLarge o = o.total > 1000.0 // no annotation, as the task asks; the type is inferred from the field
+
+// Task 3: Line counter
+failure NoPath
+failure Unreadable (path : String, reason : String) // GUESS: two-field failure constructor
+
+readText : String -> Effect<String, Unreadable, FileSystem>
+readText path = FileSystem.read path |> mapFailure (e -> Unreadable path e.message)
+
+countLines : String -> Int
+countLines text = text |> String.lines |> List.length // GUESS: whether a trailing newline adds an empty line
+
+main : Effect<Unit, [NoPath, Unreadable], [Process, FileSystem, Console]>
+main = do {
+  args <- Process.args
+  path <- args |> List.first |> Option.toResult NoPath
+  text <- readText path
+  n = countLines text // GUESS: local definition between steps inside an Effect do block
+  Console.log "${path}: ${n} lines"
+}
+
+// Task 4: Manager name
+type User = { name: String, managerId: Option<Int> }
+
+managerName : (Map<Int, User>, Int) -> Option<String>
+managerName users userId = do {
+  user <- Map.get userId users
+  mid <- user.managerId
+  manager <- Map.get mid users
+  Some manager.name // GUESS: the last line of an Option do block as a plain Option value
+}
+
+// Task 5: Pretty
+type Suit { Hearts, Spades } deriving (Eq, Ord, Debug)
+
+// GUESS: ToString is not listed as derivable in the guide, so it is written by hand
+instance ToString<Suit> {
+  toString s = match s {
+    Hearts -> "Hearts"
+    Spades -> "Spades"
+  }
+}
+
+type Card = { rank: Int, suit: Suit } deriving (Eq, Ord, Debug) // GUESS: deriving on a record type
+
+// GUESS: ToString for Card, needed as the superclass of Pretty
+instance ToString<Card> {
+  toString c = "${c.rank} of ${c.suit}"
+}
+
+class Pretty<a> extends ToString<a> {
+  pretty : a -> String
+}
+
+instance Pretty<Card> {
+  pretty c = toString c
+}
+
+instance Pretty<List<a>> where Pretty<a> {
+  pretty xs = xs |> List.map pretty |> String.join ", "
+}
+
+// GUESS: ToString for List is needed as the superclass of Pretty; the library may already provide it
+instance ToString<List<a>> where ToString<a> {
+  toString xs = "[" + String.join ", " (List.map toString xs) + "]"
+}
+
+announce : a -> Effect<Unit, [], Console> where Pretty<a>
+announce value = Console.log "Dealt: ${pretty value}"
+
+sevenOfHearts = { rank: 7, suit: Hearts }
+
+same : Bool
+same = sevenOfHearts == { rank: 7, suit: Hearts }

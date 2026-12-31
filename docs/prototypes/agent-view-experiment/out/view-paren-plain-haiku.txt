@@ -1,0 +1,98 @@
+// Task 1: Shapes
+type Shape {
+  Circle(radius: Float),
+  Rectangle(width: Float, height: Float),
+  Triangle(a: Float, b: Float, c: Float),
+}
+
+fn area(shape: Shape): Float =
+  match shape {
+    Circle(r) -> Float.pi * r * r
+    Rectangle(w, h) -> w * h
+    Triangle(a, b, c) -> do {
+      let s = (a + b + c) / 2.0
+      Float.sqrt(s * (s - a) * (s - b) * (s - c))
+    }
+  }
+
+fn describe(shape: Option<Shape>): String =
+  match shape {
+    None -> "nothing"
+    Some(Circle(r)) if r > 100.0 -> "a big circle"
+    Some(Rectangle(w, h)) if w == h -> "a square"
+    Some(_) -> "some other shape"
+  }
+
+// Task 2: Orders
+type Order = { id: Int, customer: String, total: Float, paid: Bool }
+
+fn discount(percent: Float, order: Order): Order =
+  order with { total: order.total * (1.0 - percent / 100.0) }   // GUESS: the percentage is the first argument
+
+fn revenue(orders: List<Order>): Float =
+  orders
+    |> List.filter(o -> o.paid)
+    |> List.map(o -> discount(10.0, o).total)
+    |> List.sum   // GUESS: List.sum on Float totals, the guide gives no element type
+
+fn isLarge(order) = order.total > 1000.0   // GUESS: field access on an unannotated parameter is inferred from the record field name
+
+// Task 3: Line counter
+failure NoPath
+failure Unreadable(path: String, reason: String)
+
+fn readText(path: String): Effect<String, Unreadable, FileSystem> =
+  FileSystem.read(path) |> mapFailure(e -> Unreadable(path, e.message))
+
+fn countLines(text: String): Int =
+  text |> String.lines |> List.length   // GUESS: how String.lines treats a trailing newline or empty text
+
+pub let main: Effect<Unit, [NoPath, Unreadable], [FileSystem, Console, Process]> = do {
+  args <- Process.args
+  path <- args |> List.first |> Option.toResult(NoPath)
+  text <- readText(path)
+  Console.log("${path}: ${countLines(text)} lines")   // GUESS: a call inside ${ } is allowed
+}
+
+// Task 4: Manager name
+type User = { name: String, managerId: Option<Int> }
+
+fn managerName(users: Map<Int, User>, id: Int): Option<String> = do {   // GUESS: argument order (map first, then id)
+  user <- Map.get(id, users)
+  managerId <- user.managerId
+  manager <- Map.get(managerId, users)
+  Some(manager.name)   // GUESS: the last line of an Option block is a plain Option value, as pure is not documented for Option
+}
+
+// Task 5: Pretty
+type Suit { Hearts, Spades }
+derive Eq, Ord, Debug for Suit
+
+type Card = { rank: Int, suit: Suit }
+derive Eq, Ord, Debug for Card
+
+class Pretty<a> extends Debug<a> {   // GUESS: "showable" read as Debug, which derive writes; ToString would also fit
+  fn pretty(value: a): String
+}
+
+fn suitName(suit: Suit): String =   // GUESS: written by hand so the output does not depend on the Debug text format
+  match suit {
+    Hearts -> "Hearts"
+    Spades -> "Spades"
+  }
+
+instance Pretty<Card> {
+  fn pretty(c) = "${toString(c.rank)} of ${suitName(c.suit)}"
+  //: pretty : Card -> String
+}
+
+instance Pretty<List<a>> where Pretty<a> {   // GUESS: the Debug superclass is assumed to hold for List<a>
+  fn pretty(xs) = xs |> List.map(x -> pretty(x)) |> String.join(", ")
+}
+
+fn announce(value: a): Effect<Unit, [], Console> where Pretty<a> =
+  Console.log("Dealt: ${pretty(value)}")
+
+let sevenOfHearts: Card = { rank: 7, suit: Hearts }
+let anotherSevenOfHearts: Card = { rank: 7, suit: Hearts }
+let same: Bool = sevenOfHearts == anotherSevenOfHearts

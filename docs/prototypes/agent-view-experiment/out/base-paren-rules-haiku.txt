@@ -1,0 +1,105 @@
+// Task 1: Shapes
+type Shape {
+  Circle(radius: Float),
+  Rectangle(width: Float, height: Float),
+  Triangle(a: Float, b: Float, c: Float),
+}
+
+fn area(shape: Shape): Float =
+  match shape {
+    Circle(r) -> Float.pi * r * r
+    Rectangle(w, h) -> w * h
+    Triangle(a, b, c) -> do {
+      let s = (a + b + c) / 2.0
+      Float.sqrt(s * (s - a) * (s - b) * (s - c))
+    }
+  }
+
+fn describe(shape: Option<Shape>): String =
+  match shape {
+    None -> "nothing"
+    Some(Circle(r)) if r > 100.0 -> "a big circle"
+    Some(Rectangle(w, h)) if w == h -> "a square"
+    Some(_) -> "some other shape"
+  }
+
+// Task 2: Orders
+type Order = { id: Int, customer: String, total: Float, paid: Bool }
+
+fn discount(percent: Float, order: Order): Order =
+  order with { total: order.total * (1.0 - percent / 100.0) }
+
+fn revenue(orders: List<Order>): Float =
+  orders
+    |> List.filter(o -> o.paid)
+    |> List.map(o -> discount(10.0, o).total)
+    |> List.sum
+
+// GUESS: the guide does not say how a field is found on an unannotated parameter, so isLarge relies on inference from the field name total.
+fn isLarge(order) = order.total > 1000.0
+
+// Task 3: Line counter
+failure NoPath
+failure Unreadable(path: String, reason: String)
+
+fn readText(path: String): Effect<String, Unreadable, FileSystem> =
+  FileSystem.read(path) |> mapFailure(e -> Unreadable(path, e.message))
+
+// GUESS: the guide does not say how String.lines treats a trailing newline, so a file ending in a newline may count one extra line.
+fn countLines(text: String): Int = text |> String.lines |> List.length
+
+pub let main: Effect<Unit, [NoPath, Unreadable], [Process, FileSystem, Console]> = do {
+  args <- Process.args
+  path <- List.first(args) |> Effect.fromOption(NoPath)
+  text <- readText(path)
+  Console.log("${path}: ${countLines(text)} lines")
+}
+
+// Task 4: Manager name
+type User = { name: String, managerId: Option<Int> }
+
+fn managerName(users: Map<Int, User>, id: Int): Option<String> =
+  match Map.get(id, users) {
+    None -> None
+    Some(user) -> match user.managerId {
+      None -> None
+      Some(managerId) -> match Map.get(managerId, users) {
+        None -> None
+        Some(manager) -> Some(manager.name)
+      }
+    }
+  }
+
+// Task 5: Pretty
+type Suit { Hearts, Spades }
+derive Eq, Ord, Debug for Suit
+
+// GUESS: the guide shows derive for sum types only, so deriving for a record type is assumed to work.
+type Card = { rank: Int, suit: Suit }
+derive Eq, Ord, Debug for Card
+
+fn suitName(suit: Suit): String =
+  match suit {
+    Hearts -> "Hearts"
+    Spades -> "Spades"
+  }
+
+class Pretty<a> extends Debug<a> {
+  fn pretty(value: a): String
+}
+
+// GUESS: the interpolation of c.rank assumes Int has a ToString instance.
+instance Pretty<Card> {
+  fn pretty(c) = "${c.rank} of ${suitName(c.suit)}"
+}
+
+// GUESS: the guide does not say that Debug holds for List<a>, so the superclass requirement of this instance is assumed to be met.
+instance Pretty<List<a>> where Pretty<a> {
+  fn pretty(xs) = xs |> List.map(x -> pretty(x)) |> String.join(", ")
+}
+
+fn announce(value: a): Effect<Unit, [], Console> where Pretty<a> =
+  Console.log("Dealt: ${pretty(value)}")
+
+let sevenOfHearts: Card = { rank: 7, suit: Hearts }
+let same: Bool = sevenOfHearts == { rank: 7, suit: Hearts }

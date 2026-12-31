@@ -1,0 +1,95 @@
+// 1. Shapes
+
+type Shape {
+  Circle(radius: Float),
+  Rectangle(width: Float, height: Float),
+  Triangle(a: Float, b: Float, c: Float),
+}
+
+fn area(shape: Shape): Float =
+  match shape {
+    Circle(r) -> Float.pi * r * r
+    Rectangle(w, h) -> w * h
+    Triangle(a, b, c) -> do {
+      let s = (a + b + c) / 2.0
+      Float.sqrt(s * (s - a) * (s - b) * (s - c))
+    }
+  }
+
+fn describe(shape: Option<Shape>): String =
+  match shape {
+    None -> "nothing"
+    Some(Circle(r)) if r > 100.0 -> "a big circle"
+    Some(Rectangle(w, h)) if w == h -> "a square"
+    Some(_) -> "some other shape"
+  }
+
+// 2. Orders
+
+type Order = { id: Int, customer: String, total: Float, paid: Bool }
+
+fn discount(percent: Float, order: Order): Order =
+  order with { total: order.total * (1.0 - percent / 100.0) }
+
+fn revenue(orders: List<Order>): Float =
+  orders
+    |> List.filter(o -> o.paid)
+    |> List.map(o -> discount(10.0, o).total)
+    |> List.sum
+
+fn isLarge(order) = order.total > 1000.0
+
+// 3. Line counter
+
+failure NoArgument
+failure Unreadable(path: String, reason: String)
+
+fn readText(path: String): Effect<String, Unreadable, FileSystem> =
+  FileSystem.read(path) |> mapFailure(e -> Unreadable(path, e.message))
+
+fn countLines(text: String): Int =
+  text |> String.lines |> List.length
+
+pub let main: Effect<Unit, [NoArgument, Unreadable], [Process, FileSystem, Console]> = do {
+  args <- Process.args
+  path <- args |> List.first |> Option.toResult(NoArgument)
+  text <- readText(path)
+  Console.log("${path}: ${countLines(text)} lines")
+}
+
+// 4. Manager name
+
+type User = { name: String, managerId: Option<Int> }
+
+fn managerName(id: Int, users: Map<Int, User>): Option<String> = do {
+  user <- Map.get(id, users)
+  managerId <- user.managerId
+  manager <- Map.get(managerId, users)
+  pure(manager.name)
+}
+
+// 5. Pretty
+
+type Suit { Hearts, Spades }
+type Card = { rank: Int, suit: Suit }
+derive Eq, Ord, Debug for Suit
+derive Eq, Ord, Debug for Card   // GUESS: derive also works for a record type
+
+class Pretty<a> extends Debug<a> {
+  fn pretty(value: a): String
+}
+
+instance Pretty<Card> {
+  fn pretty(c) = "${c.rank} of ${debug(c.suit)}"   // GUESS: debug of a case with no fields gives its name, "Hearts"
+}
+
+// GUESS: List<a> already has a Debug instance when a does
+instance Pretty<List<a>> where Pretty<a> {
+  fn pretty(xs) = xs |> List.map(x -> pretty(x)) |> String.join(", ")
+}
+
+fn announce(value: a): Effect<Unit, [], Console> where Pretty<a> =
+  Console.log("Dealt: " + pretty(value))
+
+let sevenOfHearts: Card = { rank: 7, suit: Hearts }
+let same = sevenOfHearts == { rank: 7, suit: Hearts }

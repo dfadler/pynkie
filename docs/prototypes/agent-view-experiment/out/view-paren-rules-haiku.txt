@@ -1,0 +1,108 @@
+// Task 1: Shapes
+type Shape {
+  Circle(radius: Float),
+  Rectangle(width: Float, height: Float),
+  Triangle(a: Float, b: Float, c: Float),
+}
+
+fn area(shape: Shape): Float =
+  match shape {
+    Circle(r) -> Float.pi * r * r
+    Rectangle(w, h) -> w * h
+    Triangle(a, b, c) -> do {
+      let s = (a + b + c) / 2.0
+      Float.sqrt(s * (s - a) * (s - b) * (s - c))
+    }
+  }
+
+fn describe(shape: Option<Shape>): String =
+  match shape {
+    None -> "nothing"
+    Some(Circle(r)) if r > 100.0 -> "a big circle"
+    Some(Rectangle(w, h)) if w == h -> "a square"
+    Some(_) -> "some other shape"
+  }
+
+// Task 2: Orders
+// GUESS: the guide does not give the type of total; Float is used.
+type Order = { id: Int, customer: String, total: Float, paid: Bool }
+
+// GUESS: the guide does not give the argument order for user functions; percent comes first.
+fn discount(percent: Float, order: Order): Order =
+  order with { total: order.total * (1.0 - percent / 100.0) }
+
+fn revenue(orders: List<Order>): Float =
+  orders
+    |> List.filter(o -> o.paid)
+    |> List.map(o -> discount(10.0, o))
+    |> List.map(o -> o.total)
+    |> List.sum
+
+// GUESS: no annotation is written as the task asks; assumes the record type is inferred from the field name total.
+fn isLarge(order) = order.total > 1000.0
+
+// Task 3: Line counter
+failure NoPath
+failure Unreadable(path: String, reason: String)
+
+fn readText(path: String): Effect<String, [Unreadable], FileSystem> =
+  FileSystem.read(path) |> mapFailure(e -> Unreadable(path, e.message))
+
+// GUESS: a trailing newline is treated as ending the last line, so it adds no extra line.
+fn countLines(text: String): Int =
+  text |> String.lines |> List.length
+
+// GUESS: assumes Process.args holds only the user's arguments, not the program name.
+pub let main: Effect<Unit, [NoPath, Unreadable], [Process, FileSystem, Console]> = do {
+  args <- Process.args
+  path <- List.first(args) |> Option.toResult(NoPath)
+  text <- readText(path)
+  let n = countLines(text)
+  Console.log("${path}: ${n} lines")
+}
+
+// Task 4: Manager name
+type User = { name: String, managerId: Option<Int> }
+
+// GUESS: the guide shows the do { } form for Option but not its final line; the last line is written as Some(...).
+fn managerName(users: Map<Int, User>, id: Int): Option<String> = do {
+  user <- Map.get(id, users)
+  managerId <- user.managerId
+  manager <- Map.get(managerId, users)
+  Some(manager.name)
+}
+
+// Task 5: Pretty
+type Suit { Hearts, Spades }
+derive Eq, Ord, Debug for Suit
+
+type Card = { rank: Int, suit: Suit }
+derive Eq, Ord, Debug for Card
+
+// GUESS: "showable" is read as Debug, following the guide's Describe example.
+class Pretty<a> extends Debug<a> {
+  fn pretty(value: a): String
+}
+
+fn suitName(suit: Suit): String =
+  match suit {
+    Hearts -> "Hearts"
+    Spades -> "Spades"
+  }
+
+instance Pretty<Card> {
+  fn pretty(c) = "${c.rank} of ${suitName(c.suit)}"
+}
+
+// GUESS: assumes the library gives Debug for List<a> when Debug<a> holds, as the superclass requires.
+instance Pretty<List<a>> where Pretty<a> {
+  fn pretty(items) = String.join(", ", List.map(x -> pretty(x), items))
+}
+
+// GUESS: a function returning an Effect with a where clause is assumed to be allowed.
+fn announce(value: a): Effect<Unit, [], Console> where Pretty<a> =
+  Console.log("Dealt: ${pretty(value)}")
+
+let sevenA: Card = { rank: 7, suit: Hearts }
+let sevenB: Card = { rank: 7, suit: Hearts }
+let same: Bool = sevenA == sevenB

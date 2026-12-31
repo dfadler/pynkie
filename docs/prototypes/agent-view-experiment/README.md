@@ -79,4 +79,89 @@ Forms the guides need that no ADR fixes. Each keeps the round-two spelling unles
 
 ## Results
 
-Filled in after the runs.
+Sixteen runs, all with output. Every file holds the five tasks as source and nothing else. No run used a form that `rules.md` rules out, with or without `rules.md`. Per-task notes for every run are in [grading.md](grading.md).
+
+How the counts were made:
+
+- **A marked guess** is one thing a participant flagged with `GUESS`. One comment that flags two things counts twice. Two comments on the same thing count once.
+- **An unmarked error** is code that contradicts the guide the participant saw, with no `GUESS` on it.
+- **Kinds.** Spelling: a syntax form or a name. Types: what is inferred, or the type of a field or argument. Effects: how a `do` block is sequenced or ends. Library: whether a function or instance exists, what it gives, or an argument order. A guess about `derive` on a record, or about `Debug` for a list, is library.
+- **Uncovered forms.** Eleven forms that the tasks pull in are not shown in the guide. Using one without a `GUESS` does not contradict the guide, so it is not an unmarked error. It is counted on its own in the last column of the totals. `grading.md` has the full grid.
+
+### 1. Per run
+
+| Run | Marked: spelling | types | effects | library | all | Unmarked errors: spelling | types | effects | library | all | Annotation-caused |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `base-paren-plain-fable` | 0 | 0 | 0 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | n/a |
+| `base-paren-plain-haiku` | 0 | 1 | 1 | 4 | 6 | 0 | 0 | 0 | 0 | 0 | n/a |
+| `base-paren-rules-fable` | 0 | 1 | 0 | 3 | 4 | 0 | 0 | 0 | 0 | 0 | n/a |
+| `base-paren-rules-haiku` | 0 | 1 | 0 | 4 | 5 | 0 | 0 | 0 | 0 | 0 | n/a |
+| `base-curry-plain-fable` | 3 | 2 | 0 | 3 | 8 | 0 | 0 | 0 | 0 | 0 | n/a |
+| `base-curry-plain-haiku` | 5 | 2 | 1 | 4 | 12 | 0 | 0 | 0 | 0 | 0 | n/a |
+| `base-curry-rules-fable` | 3 | 0 | 0 | 3 | 6 | 0 | 0 | 0 | 0 | 0 | n/a |
+| `base-curry-rules-haiku` | 5 | 0 | 2 | 5 | 12 | 0 | 0 | 0 | 0 | 0 | n/a |
+| `view-paren-plain-fable` | 0 | 1 | 0 | 3 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `view-paren-plain-haiku` | 1 | 2 | 1 | 6 | 10 | 1 | 0 | 0 | 0 | 1 | 1 |
+| `view-paren-rules-fable` | 0 | 1 | 0 | 3 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `view-paren-rules-haiku` | 1 | 2 | 1 | 5 | 9 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `view-curry-plain-fable` | 3 | 0 | 0 | 3 | 6 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `view-curry-plain-haiku` | 4 | 0 | 0 | 6 | 10 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `view-curry-rules-fable` | 3 | 0 | 0 | 2 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `view-curry-rules-haiku` | 1 | 1 | 0 | 4 | 6 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+### 2. Totals
+
+| Group | Runs | Marked: spelling | types | effects | library | all | per run | Unmarked errors | Unmarked uncovered forms |
+|---|---|---|---|---|---|---|---|---|---|
+| base | 8 | 16 | 7 | 4 | 29 | 56 | 7.0 | 0 | 26 |
+| view | 8 | 13 | 7 | 2 | 32 | 54 | 6.8 | 1 | 35 |
+| paren | 8 | 2 | 9 | 3 | 31 | 45 | 5.6 | 1 | 33 |
+| curry | 8 | 27 | 5 | 3 | 30 | 65 | 8.1 | 0 | 28 |
+| plain | 8 | 16 | 8 | 3 | 32 | 59 | 7.4 | 1 | 28 |
+| rules | 8 | 13 | 6 | 3 | 29 | 51 | 6.4 | 0 | 33 |
+| fable | 8 | 12 | 5 | 0 | 23 | 40 | 5.0 | 0 | 31 |
+| haiku | 8 | 17 | 9 | 6 | 38 | 70 | 8.8 | 1 | 30 |
+| all | 16 | 29 | 14 | 6 | 61 | 110 | 6.9 | 1 | 61 |
+
+Arm by syntax:
+
+| Arm and syntax | Runs | Marked: spelling | types | effects | library | all | Unmarked uncovered forms |
+|---|---|---|---|---|---|---|---|
+| base, paren | 4 | 0 | 3 | 1 | 14 | 18 | 16 |
+| base, curry | 4 | 16 | 4 | 3 | 15 | 38 | 10 |
+| view, paren | 4 | 2 | 6 | 2 | 17 | 27 | 17 |
+| view, curry | 4 | 11 | 1 | 0 | 15 | 27 | 18 |
+
+### 3. Errors the annotations caused
+
+One, in one of eight view runs.
+
+- `out/view-paren-plain-haiku.txt`, line 86, inside `instance Pretty<Card>`:
+
+  ```text
+    //: pretty : Card -> String
+  ```
+
+  The participant wrote an annotation line under its own instance member. It copies the guide's `//: describe : Colour -> String`, which sits in the same place under `instance Describe<Colour>`. The guide says "Do not write them in your answers."
+
+No run treated an annotation as source in any other way. No run drew a wrong inference from one that shows in its code.
+
+### 4. What issue 70 asks for that this cannot answer
+
+- **Item 1, "against the existing arms".** The existing arms are the runs behind ADR 0007. Their guides use an older syntax, so the base arm was rerun here on updated guides. The view arm can be set against this base arm only. It cannot be set against the earlier numbers.
+- **Item 2, "treating a stale one as true".** Every annotation matched the code it sat on. No task asked a participant to change annotated code. A stale annotation never came up, so nothing is known about one.
+- **Item 3, a view that only respells.** There is no such arm. The two arms differ only in annotations. The Paren and Curry split is the same as before and says nothing new about a third spelling.
+- **Item 4, the recommendation.** The counts do not separate the arms, so they support neither "ship" nor "do not ship". A run that could decide it would need: several runs per cell; a respell-only arm; tasks that edit annotated code, some with a stale annotation; and tasks whose answer depends on what an annotation says. Here the common guesses were about things no annotation states: `derive` on a record, `Debug` for a list, the text `debug` gives, and cases with several fields.
+
+### 5. Reading
+
+This is sixteen runs with one run per cell. It is a small sample, and one run can move a total by several counts. Base and view do not differ in marked guesses: 56 against 54, and no kind differs by more than three. They do not differ in unmarked errors: 0 against 1, and the one error is the copied annotation. So the counts show no benefit from the annotations and one small cost. They do not show that annotations cannot help. Most guesses were about library contents (61 of 110) and about syntax the guide leaves out, and the annotations carry neither. Types and effects, which the annotations do carry, drew 20 marked guesses in all, split 11 base and 9 view. View runs used more uncovered forms without a mark, 35 against 26. The gap is all in Curry (18 against 10), one run supplies 7 of the 18, and Paren shows none (17 against 16). That is too thin to call an effect. Two differences are larger and steady across cells, and neither is about the view. Curry runs marked 27 spelling guesses and Paren runs 2: Paren runs wrote a case or failure with several fields 24 times and marked none, and Curry runs marked 22 of 24. Haiku runs marked more than Fable runs in all eight matched pairs, 70 against 40. Plain and rules runs do not differ (59 against 51).
+
+### 6. Limits
+
+- One run per cell. No cell has a spread, so no difference can be tested.
+- The participants were coding-agent subagents with their own system prompt. They were not bare model calls.
+- The base arm used guides updated to the current syntax. Its numbers are not comparable to the earlier experiment's.
+- The annotations were inferred by hand. No tool produced them, and six of them are unsure (see above).
+- One model graded by reading. Nothing was compiled, and no second reader checked the kinds or the counts.
+- "Unmarked error" is strict: only code that contradicts the guide. Unmarked use of a form the guide does not show is counted apart, and the list of such forms is the grader's.

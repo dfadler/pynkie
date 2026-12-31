@@ -1,0 +1,100 @@
+// Task 1: Shapes
+type Shape {
+  Circle (radius : Float),
+  Rectangle (width : Float, height : Float),
+  Triangle (a : Float, b : Float, c : Float),
+}
+
+// GUESS: constructor patterns with several fields are assumed to be positional, like single-field ones.
+area : Shape -> Float
+area shape =
+  match shape {
+    Circle r -> Float.pi * r * r
+    Rectangle w h -> w * h
+    Triangle a b c -> do {
+      s = (a + b + c) / 2.0
+      Float.sqrt (s * (s - a) * (s - b) * (s - c))
+    }
+  }
+
+describe : Option<Shape> -> String
+describe maybe =
+  match maybe {
+    None -> "nothing"
+    Some (Circle r) if r > 100.0 -> "a big circle"
+    Some (Rectangle w h) if w == h -> "a square"
+    Some _ -> "some other shape"
+  }
+
+// Task 2: Orders
+// GUESS: the total is taken to be a Float, since a percentage discount gives fractions.
+type Order = { id: Int, customer: String, total: Float, paid: Bool }
+
+discount : (Float, Order) -> Order
+discount percent o = o with { total: o.total * (1.0 - percent / 100.0) }
+
+revenue : List<Order> -> Float
+revenue orders =
+  orders
+    |> List.filter _.paid
+    |> List.map (discount 10.0)
+    |> List.map _.total
+    |> List.sum
+
+isLarge o = o.total > 1000.0
+
+// Task 3: Line counter
+failure MissingPath
+failure Unreadable (path : String, reason : String)
+
+readText : String -> Effect<String, Unreadable, FileSystem>
+readText path = FileSystem.read path |> mapFailure (e -> Unreadable path e.message)
+
+// GUESS: String.lines on text with a trailing newline is not specified; an empty final line may be counted.
+countLines : String -> Int
+countLines text = text |> String.lines |> List.length
+
+main : Effect<Unit, [MissingPath, Unreadable], [FileSystem, Process, Console]>
+main = do {
+  args <- Process.args
+  path <- args |> List.first |> Option.toResult MissingPath
+  text <- readText path
+  n = countLines text
+  Console.log "${path}: ${n} lines"
+}
+
+// Task 4: Manager name
+type User = { name: String, managerId: Option<Int> }
+
+managerName : (Map<Int, User>, Int) -> Option<String>
+managerName users userId = do {
+  user <- Map.get userId users
+  mid <- user.managerId
+  manager <- Map.get mid users
+  Some (manager.name)
+}
+
+// Task 5: Pretty
+// GUESS: deriving on a record type is assumed to use the same syntax as on a sum type.
+type Suit { Hearts, Spades } deriving (Eq, Ord, Debug)
+type Card = { rank: Int, suit: Suit } deriving (Eq, Ord, Debug)
+
+class Pretty<a> extends Debug<a> {
+  pretty : a -> String
+}
+
+instance Pretty<Card> {
+  pretty c = "${c.rank} of ${debug c.suit}"
+  // GUESS: debug on Suit is assumed to print the constructor name, such as Hearts.
+}
+
+instance Pretty<List<a>> where Pretty<a> {
+  pretty xs = xs |> List.map pretty |> String.join ", "
+  // GUESS: the Debug superclass for List<a> is assumed to come from the library.
+}
+
+announce : a -> Effect<Unit, [], Console> where Pretty<a>
+announce value = Console.log "Dealt: ${pretty value}"
+
+same : Bool
+same = { rank: 7, suit: Hearts } == { rank: 7, suit: Hearts }

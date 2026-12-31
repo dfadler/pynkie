@@ -1,0 +1,99 @@
+// 1. Shapes
+type Shape {
+  Circle (radius : Float),
+  Rectangle (width : Float, height : Float), // GUESS: several fields in one constructor, read and matched positionally
+  Triangle (a : Float, b : Float, c : Float),
+}
+
+area : Shape -> Float
+area shape =
+  match shape {
+    Circle r -> Float.pi * r * r
+    Rectangle w h -> w * h
+    Triangle a b c ->
+      do {
+        s = (a + b + c) / 2.0
+        Float.sqrt (s * (s - a) * (s - b) * (s - c))
+      }
+  }
+
+describe : Option<Shape> -> String
+describe maybe =
+  match maybe {
+    None -> "nothing"
+    Some (Circle r) if r > 100.0 -> "a big circle"
+    Some (Rectangle w h) if w == h -> "a square"
+    Some _ -> "some other shape"
+  }
+
+// 2. Orders
+type Order = { id: Int, customer: String, total: Float, paid: Bool }
+
+discount : (Float, Order) -> Order
+discount percent order = order with { total: order.total * (1.0 - percent / 100.0) }
+
+revenue : List<Order> -> Float
+revenue orders =
+  orders
+  |> List.filter (o -> o.paid)
+  |> List.map (o -> (discount 10.0 o).total) // GUESS: field access on a parenthesised call
+  |> List.sum
+
+isLarge order = order.total > 1000.0
+
+// 3. Line counter
+failure NoPath
+failure Unreadable (path : String, reason : String) // GUESS: several fields in one failure, built positionally
+
+readText : String -> Effect<String, Unreadable, FileSystem>
+readText path =
+  FileSystem.read path |> mapFailure (e -> Unreadable path e.message)
+
+countLines : String -> Int
+countLines text = text |> String.lines |> List.length // GUESS: a trailing newline may count as an extra line
+
+main : Effect<Unit, [NoPath, Unreadable], [FileSystem, Console, Process]>
+main = do {
+  args <- Process.args
+  path <- List.first args |> Effect.fromOption NoPath // GUESS: Process.args holds only the arguments, not the program name
+  text <- readText path
+  n = countLines text
+  Console.log "${path}: ${n} lines"
+}
+
+// 4. Manager name
+type User = { name: String, managerId: Option<Int> }
+
+managerName : (Map<Int, User>, Int) -> Option<String>
+managerName users id = do {
+  user <- Map.get id users
+  mgrId <- user.managerId
+  manager <- Map.get mgrId users
+  Some (manager.name)
+}
+
+// 5. Pretty
+type Suit { Hearts, Spades } deriving (Eq, Ord, Debug)
+type Card = { rank: Int, suit: Suit } deriving (Eq, Ord, Debug) // GUESS: deriving on a record type
+
+class Pretty<a> extends Debug<a> {
+  pretty : a -> String
+}
+
+instance Pretty<Card> {
+  pretty c = do {
+    rank = toString (c.rank) // GUESS: toString of an Int is available
+    suit = debug (c.suit)    // GUESS: debug of a constructor gives its name, such as "Hearts"
+    rank + " of " + suit
+  }
+}
+
+instance Pretty<List<a>> where Pretty<a> {  // GUESS: List<a> also has Debug when a has Debug, as the superclass needs
+  pretty xs = xs |> List.map pretty |> String.join ", "
+}
+
+announce : a -> Effect<Unit, [], Console> where Pretty<a>
+announce value = Console.log ("Dealt: " + pretty value)
+
+same : Bool
+same = { rank: 7, suit: Hearts } == { rank: 7, suit: Hearts }

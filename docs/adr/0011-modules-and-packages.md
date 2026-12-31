@@ -6,7 +6,7 @@ A module is one source file and its path is its name: `src/Text/Lines.p.pnk` is 
 
 - **Naming:** the path under the package's source root is the module's name. The file has no module header.
 - **Exports:** a definition is private to its module unless it carries `pub`.
-- **Imports:** `import Text.Lines` gives qualified names (`Lines.count`). An alias and a selective list (`exposing (count, Stats)`) are available. Importing everything unqualified is allowed only from a module of the same package.
+- **Imports:** `import Text.Lines` gives qualified names (`Lines.count`). An alias and a selective list (`exposing (count, Stats)`) are available. Importing everything unqualified is allowed only from a module of the same package. A fixed list of standard library modules and names is in scope with no import (amended by ADR 0021).
 - **Cycles:** modules of one package may import each other in a cycle, and the compiler checks them as one unit. Packages form no cycle.
 - **Annotations:** exported definitions must carry type annotations when a package is published; the formatter writes them (ADR 0007). Applications and unpublished code stay fully inferred.
 - **Instance location:** an instance may be declared in any module of the package that defines the type or the type class. Each package keeps an index of its instance heads; lookup reads the index, never a module's import list.

@@ -15,7 +15,7 @@ Indentation is never significant in either. A line break ends a statement; this 
 - Each syntax can express every feature of the language. Neither is a subset.
 - The formatter converts any file between the two without loss, so anyone can read any code in the syntax they prefer.
 - Errors and documentation are shown in the reader's chosen syntax.
-- The set is fixed at two and ships with the compiler. Users cannot add a syntax.
+- The set is fixed at two and ships with the compiler. Users cannot add a syntax. This was replaced by ADR 0020: the two stay the only official syntaxes, and a user may define a view on top of either.
 - The compiler has two front ends over one shared tree, and the error-message corpus, documentation and editor tooling cover both.
 - The gradual path into the language comes from the standard library's concrete names beside the general ones (ADR 0003), not from a reduced syntax.
 

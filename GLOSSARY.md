@@ -24,6 +24,14 @@ _Avoid_: starter syntax, Middle, TS-style
 The surface syntax in which a function is applied as `f a b`. Its files end in `.c.pnk`. It can express everything **Paren** can.
 _Avoid_: Haskell-leaning syntax, Far, full syntax, advanced syntax
 
+**View**:
+A way of writing Pynkie source that spells the same programs differently and adds nothing to the language. **Paren** and **Curry** are views, and a person may define their own on top of either.
+_Avoid_: dialect, DSL, custom syntax, skin
+
+**Official syntax**:
+**Paren** or **Curry**: the two **views** that ship with the compiler, and the only ones source is committed and published in.
+_Avoid_: canonical syntax, default syntax, core syntax
+
 **Hole**:
 A `_` in an argument position that leaves the argument open, so the expression is a function of it.
 _Avoid_: placeholder, wildcard (a `_` in a pattern)

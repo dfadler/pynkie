@@ -9,7 +9,15 @@ Recursion through Pynkie code never overflows the stack: a tree walk or a `foldr
 - **Depth limit:** one fixed, conservative limit in counted calls, the same on every runtime. It affects speed only, never results, effects or errors. Tests may lower it to exercise twins.
 - **Engine overflow:** the counter is the trigger. If the engine overflows anyway, pure code restarts in the twin, effectful code gets a defined Pynkie error, and a development build reports it as a compiler defect.
 - **Targets:** the guarantee is target-neutral and each target picks its mechanism: twins on JavaScript and WebAssembly, a growable stack on native. The middle stage records that a call is non-tail and may be deep; it does not contain twins.
-- **Effects:** pure and effectful code share one heap stack per fiber, so recursion that mixes pure calls and effect steps has one depth budget. The sequencing class's stack-safe loop (ADR 0010) stays a required operation, and the compiler puts recursive effectful definitions onto it; users do not call it by hand. A prototype must confirm this for user-defined sequencing types.
+- **Effects:** pure and effectful code share one heap stack per fiber, so recursion that mixes pure calls and effect steps has one depth budget. The sequencing class's stack-safe loop (ADR 0010) stays a required operation, and the compiler puts recursive effectful definitions onto it; users do not call it by hand. A prototype confirmed this for user-defined sequencing types, within the limits below (amended on 2026-12-31, issue 49).
+- **The rewrite onto the loop:**
+  - the compiler rewrites a recursive group onto `loop` when every recursive call reached through `bind` is in tail position, including mutual recursion. This holds for any lawful instance, and the instance need not be known at compile time;
+  - everything else is left as written and is made safe by twins on the one heap stack: a recursive call with work left after it, a recursive call passed as an argument to another function, and depth that does not come from recursion. The rewrite does not keep its own stack of remaining work;
+  - recursion under `handle` is left as written. It is an `Effect` program (ADR 0010), and the `Effect` runtime keeps handlers on its heap stack;
+  - plain tail calls with no `bind` are ADR 0005's tail-call removal, not this rewrite, which is also what keeps an instance's own `loop` from being rewritten onto itself;
+  - where the instance is known at compile time the compiler inlines its `loop`, so the step is a plain loop. Where the instance declares its `bind` stack-safe, there is no rewrite (ADR 0022);
+  - both build modes use the same rewrite, so a program never differs between development and release (ADR 0005);
+  - the rewrite is valid only for a lawful instance. The instance author owes four laws: left identity, right identity, associativity, and that `loop` equals its defining equation. The standard library's law check covers all four, which widens ADR 0022's check of the loop law.
 - **Foreign calls:**
   - a foreign function is called natively, as a leaf, and a Pynkie function passed to foreign code is wrapped so each re-entry starts a nested driver;
   - the common higher-order functions (`map`, `reduce`, `sort` with a comparator and similar) are Pynkie implementations with twins, not the host's;
@@ -35,8 +43,12 @@ Recursion through Pynkie code never overflows the stack: a tree walk or a `foldr
 - Changing a function from shallow to recursive changes its module's interface and recompiles its dependants.
 - A wrong call-back declaration on a foreign function can overflow; nothing checks it.
 - The effect runtime and the code generator share the heap stack's layout, so ADR 0006's runtime and the twin encoding change together.
-- If the prototype shows the compiler cannot put effectful recursion onto the loop for user-defined sequencing types, those types' users call the loop themselves; `Effect` is unaffected.
+- The fallback first recorded here, that users of user-defined sequencing types call the loop themselves, is not needed: the prototype rewrote tail recursion through `bind` on two user-defined types with the instance passed as a dictionary.
+- An instance that breaks a law gives a different result once its recursion is rewritten, and the compiler cannot tell. In the prototype an instance that broke left identity differed on 98 of 131 calls, and one whose `loop` broke its equation on 7.
+- The rewrite costs 1.2 to 2.2 times per step while shallow in the prototype (one run, one machine). Inlining a known instance's `loop` and skipping stack-safe instances are what pay for it, and neither is built.
+- Twins are not built in the loop prototype. The cases the rewrite leaves alone overflow there, and are safe only by this ADR's twin encoding.
+- The rewrite's validity is a paper argument plus tests on six lawful and two unlawful instances. Nothing is mechanised, and that the rewritten step type-checks is argued, not run through the checker.
 - Stack exhaustion stays on the crash list for the foreign-frame exception and for a native stack that cannot grow.
 - Not decided here: the limit's value, the list of Pynkie-implemented higher-order functions, the syntax of the call-back declaration, and loading twins lazily on servers.
 
-Decided in [Stack safety](https://github.com/dfadler/pynkie/issues/37). Options and measurements: [stack option sheet](https://github.com/dfadler/pynkie/blob/prototype/stack-options/docs/prototypes/stack-options/README.md).
+Decided in [Stack safety](https://github.com/dfadler/pynkie/issues/37). Options and measurements: [stack option sheet](https://github.com/dfadler/pynkie/blob/prototype/stack-options/docs/prototypes/stack-options/README.md). The rewrite onto the loop was confirmed in [issue 49](https://github.com/dfadler/pynkie/issues/49); prototype and results: [sequencing gaps, Part B](https://github.com/dfadler/pynkie/blob/prototype/sequencing-gaps/docs/prototypes/sequencing-gaps/README.md).

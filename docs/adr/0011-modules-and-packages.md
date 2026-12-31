@@ -13,7 +13,7 @@ A module is one source file and its path is its name: `src/Text/Lines.p.pnk` is 
 - **A third package joining a type class and a type** has three routes:
   - a wrapper type, which derives every instance of the wrapped type in one line;
   - an optional dependency: the type's package declares the instance in a module built only when the type class's package is installed;
-  - the application, and only the application, may declare the missing instance. Nothing depends on an application, so no one downstream can break.
+  - the application, and only the application, may declare the missing instance. Nothing depends on an application, so no one downstream can break. (ADR 0019 lets an application expose modules, and forbids those modules from exporting anything that depends on such an instance.)
 - **Re-exports:** `pub import Text.Lines exposing (count)` is allowed only for modules of the same package.
 - **Public surface:** the package manifest lists the exposed modules. Other packages can import only those. `pub` keeps one meaning: visible to other modules.
 

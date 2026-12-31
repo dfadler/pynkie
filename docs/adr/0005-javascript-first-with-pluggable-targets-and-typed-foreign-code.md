@@ -17,7 +17,7 @@ Nothing in the language or the standard library may assume JavaScript. A native 
 **Output**
 
 - Output is modules only, states one ECMAScript edition as its floor, is tree-shakeable by existing bundlers, and carries source-map scopes so debuggers show Pynkie names.
-- Values are plain, unfrozen JavaScript values. Immutability is the compiler's guarantee. The runtime form of every sum type and record is specified and is the same in every build mode.
+- Values are plain, unfrozen JavaScript values, except that a sum type's case with no fields is one shared frozen object (amended by ADR 0019). Immutability is the compiler's guarantee. The runtime form of every sum type and record is specified (in ADR 0019) and is the same in every build mode.
 - Sequencing compiles to nested closures, not generators.
 - Functions are not curried in the output. A function has a declared number of parameters and compiles to one JavaScript function taking all of them, and a call that supplies all of them is a direct call, whichever syntax wrote it. A partial application compiles to a closure at the place it is written. A function that returns a function is a different type and compiles to exactly that. PureScript's one function per argument costs both call speed and interop.
 - Output runs wherever standard modules run: Node, browsers, Deno and Bun. The runtime core uses no platform-specific API.

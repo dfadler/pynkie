@@ -8,7 +8,7 @@ This settles what ADR 0011 left open about npm, and it builds on ADR 0015's proj
 
 **What the compiler writes into `package.json`**
 
-- **Fields:** `"type": "module"`, `exports`, and `"engines": { "node": ">=24" }`. `pynkie build` writes them. Name, version, dependencies and every other field stay the author's (ADR 0015).
+- **Fields:** `"type": "module"`, `exports`, and `"engines": { "node": ">=24" }`. `pynkie build` writes them. Name, version, dependencies and every other field stay the author's (ADR 0015). ADR 0019 adds a fourth compiler-owned field, `bin`.
 - **Where:** the committed `package.json`, not only the published tarball. `pynkie check` fails when the three fields differ from what `pynkie.toml` implies, and names the command that fixes them.
 - **`exports`:** one entry per exposed module and no others. Module `Text.Lines` becomes `"./Text/Lines": "./dist/Text/Lines.js"`. There is no pattern entry, no `main`, and no entry for the bare package name.
 - **Types for TypeScript:** each `.js` file has its `.d.ts` beside it under the same name. The entries are plain strings with no `types` condition.

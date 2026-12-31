@@ -57,7 +57,7 @@ A set of **modules** published and versioned together. A package says which of i
 _Avoid_: library, crate, project
 
 **Application**:
-A **package** that has a `main` and that nothing else depends on. It may declare an **instance** that neither the type's package nor the type class's package provides.
+A **package** that has a `main` that nothing imports. It may expose **modules** for JavaScript and TypeScript to import. It may declare an **instance** that neither the type's package nor the type class's package provides.
 _Avoid_: app, binary, executable
 
 **Foreign declaration**:

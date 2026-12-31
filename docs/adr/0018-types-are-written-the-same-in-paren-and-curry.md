@@ -14,6 +14,7 @@ A function has a declared number of parameters, and a function that returns a fu
 - **A set of several failure cases or services is a bracketed list,** as `only [Exit]` already is: `Effect<String, [NotFound, Denied], [FileSystem, Clock]>`. One item may drop the brackets. `NotFound | Denied` is an error that names the fix.
 - **The type sets the parameter count.** When a Curry definition has a signature line, its equation binds all of the type's parameters or none of them: `add : (Int, Int) -> Int` goes with `add a b = ...` or `add = ...`. Anything else is an error. A definition with no signature takes its count from the equation.
 - **An error about a parameter count states the counts in words beside the types** ("a function of 2 parameters") and carries a fix the tool can apply: the holes, the brackets or the wrapping lambda.
+- **A type's angle brackets are brackets, not operators, where line ends are concerned.** A `>` that closes them never continues a statement onto the next line, so a signature that ends in `List<Int>` ends there. Line ends are suspended while they are open, as they are inside `(` and `[`, so a long type can be wrapped. A comparison `>` at the end of a line still continues. Added after this ADR was first recorded, from [issue 73](https://github.com/dfadler/pynkie/issues/73).
 
 ## Considered Options
 
@@ -28,6 +29,7 @@ A function has a declared number of parameters, and a function that returns a fu
 - **Names required in function types, or none allowed:** required names are TypeScript's rule and make `String -> Int` invalid; no names leaves `.d.ts` to invent them.
 - **A union (`NotFound | Denied`) for a set:** the TypeScript writer's guess. But ADR 0017 refuses `|` in type declarations, and `only [Exit]` already writes a set as a list.
 - **Messages that print the two types only:** enough when the types look different, but a count stated in words costs little and is what Elm, Roc, Gleam and ReScript do.
+- **No line continues after any `>`, or a type may never end a line:** the first is decided by the character alone, but makes the comparison the one operator that does not continue. The second needs a terminator or a new signature form and reopens ADR 0017.
 
 ## Consequences
 
@@ -38,6 +40,8 @@ A function has a declared number of parameters, and a function that returns a fu
 - ADR 0010's `mapFailure : (e -> x) -> p<v, e> -> p<v, x>` is now written `(e -> x, p<v, e>) -> p<v, x>`.
 - ADR 0004 says Curry has "curried functions". That describes how a call looks. Curry's function types are not curried.
 - `Parser<List<Int>>= q` must be read as `>`, `>`, `=` in Curry as well as Paren, and `decode @List<User> body` puts angle brackets inside a Curry expression.
+- ADR 0008 continues a statement when a line ends in an operator. That now means an operator waiting for its right side, which a closing angle bracket is not. ADR 0017's list of brackets that suspend line ends, `(` and `[`, gains a type's angle brackets.
+- Whether `<` or `>` is a bracket or an operator depends on whether the reader is inside a type. It already has to know that to split `>>=`, and ADR 0008 keeps it knowable: `<` never begins a type inside an expression, and a type at a call is marked with `@`.
 - The Curry guide that ADR 0007's evidence rests on wrote `List a` and one arrow per parameter. It is rewritten and rerun to see whether agents slip.
 - Not decided here: the spelling of the `Unit` value, the foreign boundary's rule for JavaScript's `() => T`, how a function type fits ADR 0010's written-order rule, and the `.d.ts` output for each function type.
 

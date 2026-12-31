@@ -47,6 +47,6 @@ A service is a declaration in a module, a platform is a package that says what `
 - Deleting a failing call can turn a handler arm into a compile error.
 - A fake for a large service is written per test or shared by hand until a test platform exists.
 - The layers library needs `provide` to accept a record built by an effect when its fields are known. The row checker has not been run against that, or against any sample behind this decision.
-- Not decided here: the syntax of `service`, `platform`, `mismatch` and `span`; whether the compiler opens a span per exported function; the contents of a crash report; what a JavaScript caller receives when it passes a wrong argument to a synchronous exported function; whether an `Exit` raised in a child task ends the program; and whether a test suite counts as an application (open in ADR 0011).
+- Not decided here: the syntax of `service`, `platform`, `mismatch` and `span`; whether the compiler opens a span per exported function; the contents of a crash report; what a JavaScript caller receives when it passes a wrong argument to a synchronous exported function (since decided by ADR 0023); whether an `Exit` raised in a child task ends the program; and whether a test suite counts as an application (open in ADR 0011).
 
 Decided in [Services, main and foreign code](https://github.com/dfadler/pynkie/issues/38). Options: [services option sheet](https://github.com/dfadler/pynkie/blob/prototype/services-options/docs/prototypes/services-options/README.md).

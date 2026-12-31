@@ -61,6 +61,6 @@ The built-in types are defined by the language, not by JavaScript: an `Int` is a
 - `x == x` no longer detects NaN; `Float.isNaN` does.
 - Errors about literals and operators must not name a type class the user did not write (ADR 0003's error-message requirement).
 - Functions such as `sin` and `pow` need Pynkie's own implementations, or a stated exception, to be identical on every target. Not decided here.
-- Not decided here: the names and levels of the algebraic ladder, what a crash is at run time and whether the `Effect` runtime can observe it, whether a failed boundary check is a crash or a typed failure (since decided by ADRs 0014 and 0023), and 128-bit integers.
+- Not decided here: the names and levels of the algebraic ladder (since decided by ADR 0029), what a crash is at run time and whether the `Effect` runtime can observe it, whether a failed boundary check is a crash or a typed failure (since decided by ADRs 0014 and 0023), and 128-bit integers.
 
 Decided in [Numbers and the other built-in types on every output target](https://github.com/dfadler/pynkie/issues/36). Options: [numbers option sheet](https://github.com/dfadler/pynkie/blob/prototype/numbers-options/docs/prototypes/numbers-options/README.md).

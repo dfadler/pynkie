@@ -21,7 +21,7 @@ This specifies what ADR 0005 promised ("the runtime form of every sum type and r
 - **The `Effect` type:** one named type, `Effect<A, E>`, declared in the standard library's npm package. It is a function returning a `Promise<A>` (ADR 0005) that also carries a `result()` method. It is used wherever an `Effect` appears in a `.d.ts`: as an export, as a function's result, and as a record field, so a service field reads `(path: string) => Effect<string, NotFound>`.
 - **A failed `Effect`:** calling it, `run()`, rejects with a `PynkieFailure`, an `Error` that carries the failure value and its trace (ADR 0014). `run.result()` never rejects for a typed failure: it resolves to a `Result` whose failure cases TypeScript sees.
 - **Readonly:** in a `.d.ts`, every field and every list in a result is `readonly`. Parameters accept plain mutable values.
-- **Branded types:** the brands of ADR 0012 are declared once, in the standard library's npm package, with a string brand: `import type { Int } from "@pynkie/std/Int"`.
+- **Branded types:** the brands of ADR 0012 are declared once, in the standard library's npm package, with a string brand: `import type { Int } from "@pynkie/std/Int"`. ADR 0029 moves them to the base layer's package, `@pynkie/base/Int`.
 - **The boundary check:** an exported function is a checked wrapper around an unchecked function. JavaScript callers reach the wrapper; Pynkie callers call the unchecked function directly, because the compiler has already checked their arguments.
 
 **Edition floor**

@@ -57,6 +57,6 @@ The toolchain is one binary called `pynkie` with five everyday verbs (`build`, `
 - Dependencies can be stated in two places, `package.json` and a single file's own declaration, never both for one file.
 - Owning the registry client means owning a lockfile format and its interplay with npm, pnpm, Yarn and Bun lockfiles in mixed projects.
 - Before the names are fixed in a release: confirm who holds the `@pynkie` npm scope, and whether npm's similarity rule accepts `pynkie`.
-- Not decided here: the list under `pynkie query`, the fields of `pynkie.toml`, the syntax of in-file dependencies, the lockfile, the event stream's schema, and the split of the workspace into crates beyond the naming rule.
+- Not decided here: the list under `pynkie query`, the fields of `pynkie.toml` (since decided by ADR 0024), the syntax of in-file dependencies, the lockfile, the event stream's schema, and the split of the workspace into crates beyond the naming rule.
 
 Decided in [Command line](https://github.com/dfadler/pynkie/issues/39). Options and name checks: [command line option sheet](https://github.com/dfadler/pynkie/blob/prototype/cli-options/docs/prototypes/cli-options/README.md). Research: [package manifest](https://github.com/dfadler/pynkie/blob/research/package-manifest/docs/research/package-manifest.md).

@@ -52,14 +52,14 @@
 globalThis.SV = (() => {
   const N = (kind, o = {}) => ({ kind, ...o });
   const LANG_OPS = { "|>": 3, "==": 4, "!=": 4, ">": 5, "<": 5, "+": 6, "-": 6, "*": 7 };
-  const LIB_ARITY = { "Int.rem": 2, "Int.div": 2, "Int.add": 2, "List.filter": 2, "List.map": 2, "List.sum": 1, "List.length": 1, "File.read": 1, "Console.log": 1, "String.trim": 1 };
+  const LIB_ARITY = { "Int.rem": 2, "Int.div": 2, "Int.add": 2, "List.filter": 2, "List.map": 2, "List.sum": 1, "List.length": 1, "List.fold": 3, "File.read": 1, "Console.log": 1, "String.trim": 1 };
   const GROUPABLE = new Set(["expr", "type", "pat"]);
   class ParseError extends Error {}
 
   // A literal may carry "~" on either side: no space on that side when printed.
   const lit = s => ({ text: s.replace(/^~(?=.)/, "").replace(/(?<=.)~$/, ""), gl: s.length > 1 && s[0] === "~", gr: s.length > 1 && s.at(-1) === "~" });
   const lits = items => items.flatMap(it => typeof it === "string" ? (it[0] === "\n" ? [] : [it])
-    : it.opt ? lits(it.opt) : [it.lit, it.sep].filter(s => s && s[0] !== "\n"));
+    : it.opt ? lits(it.opt) : [it.lit, it.sep, ...(it.wrap ?? [])].filter(s => s && s[0] !== "\n"));
 
   function compile(def) {
     const v = { ...def, cats: {}, words: new Set(), puncts: new Set(["(", ")"]), clash: new Set() };
@@ -99,7 +99,7 @@ globalThis.SV = (() => {
       const ch = src[i];
       if (ch === "\n") {
         const prev = toks.at(-1);
-        const continues = prev && (prev.t === "op" || (prev.t === "lit" && !/^\w+$/.test(prev.v) && !")]}{".includes(prev.v)));
+        const continues = prev && (prev.t === "op" || (prev.t === "lit" && !/^\w+$/.test(prev.v) && !")]}{>".includes(prev.v)));
         if (prev && prev.t !== "nl" && depth === 0 && !continues) push("nl");
         line++; i++; continue;
       }
@@ -147,20 +147,19 @@ globalThis.SV = (() => {
         else if (it.opt) { if (present(it, n)) items(it.opt, n); }
         else if (it.same) leaf("ident", n[it.same]);
         else if (it.q) { const a = n[it.unless] == null && env.query?.(it.q, ctx.def, n); if (a && view.annot) emit(view.annot[0] + a + view.annot[1]); }
-        else if (it.zip) {
-          const xs = n[it.zip] ?? [];
-          if (!it.cat) xs.forEach(x => leaf(it.as, x[it.pick]));
-          else [...xs.map(x => x[it.pick]), n[it.rest]].forEach((t, i, all) => {
-            if (i) emitLit(it.sep);
-            if (t == null) emit("_"); else node(t, i === all.length - 1 ? 1 : it.min);
-          });
-        }
         else if (it.list) {
           let xs = n[it.list] ?? [];
+          if (it.pick) xs = xs.map(x => x[it.pick]);
           if (it.pad) { const k = env.arity[n.fn?.name]; if (k > xs.length) xs = [...xs, ...Array(k - xs.length).fill(N("Hole"))]; }
-          xs.forEach((x, i) => { if (i && it.sep) emitLit(it.sep); it.cat ? node(x, it.min) : leaf(it.as, x); });
+          const bare = it.wrap && xs.length === 1;
+          if (it.wrap && !bare) emitLit(it.wrap[0]);
+          xs.forEach((x, i) => {
+            if (i && it.sep) emitLit(it.sep);
+            if (x == null) emit(it.absent); else it.cat ? node(x, it.wrap && !bare ? 0 : it.min) : leaf(it.as, x);
+          });
+          if (it.wrap && !bare) emitLit(it.wrap[1]);
         }
-        else if (it.cat) node(n[it.f], it.min);
+        else if (it.cat) { if (n[it.f] == null && it.absent) emit(it.absent); else node(n[it.f], it.min); }
         else leaf(it.as, n[it.f]);
       }
     }
@@ -202,19 +201,19 @@ globalThis.SV = (() => {
       p++; return k.v;
     }
     function listP(it) {
-      const xs = [], one = () => it.cat ? cat(it.cat, it.min) : leafP(it.as);
-      if (it.sep === "") { for (let x; (x = attempt(one)) !== undefined;) xs.push(x); }
-      else if (it.sep[0] === "\n") { nls(); for (let x; (x = attempt(one)) !== undefined;) { xs.push(x); if (!nls()) break; } }
-      else { const s = lit(it.sep).text, x = attempt(one); if (x !== undefined) { xs.push(x); while (isLit(s)) { p++; xs.push(one()); } } }
+      const one = min => { if (it.absent && isLit(it.absent)) { p++; return null; } return it.cat ? cat(it.cat, min) : leafP(it.as); };
+      let xs = [];
+      if (it.wrap && !isLit(lit(it.wrap[0]).text)) xs = [one(it.min)];   // one element may drop the brackets
+      else {
+        if (it.wrap) p++;
+        const el = () => one(it.wrap ? 0 : it.min);
+        if (it.sep === "") { for (let x; (x = attempt(el)) !== undefined;) xs.push(x); }
+        else if (it.sep[0] === "\n") { nls(); for (let x; (x = attempt(el)) !== undefined;) { xs.push(x); if (!nls()) break; } }
+        else { const s = lit(it.sep).text, x = attempt(el); if (x !== undefined) { xs.push(x); while (isLit(s)) { p++; xs.push(el()); } } }
+        if (it.wrap) litItem(it.wrap[1]);
+      }
       if (it.atLeast && xs.length < it.atLeast) fail(`expected ${it.cat ?? it.as}`);
       if (it.pad) while (xs.at(-1)?.kind === "Hole") xs.pop();
-      return xs;
-    }
-    function zipP(it) {
-      const xs = [];
-      if (!it.cat) { for (let x; (x = attempt(() => leafP(it.as))) !== undefined;) xs.push(x); return xs; }
-      const s = lit(it.sep).text;
-      do { if (isLit("_")) { p++; xs.push(null); } else xs.push(cat(it.cat, it.min)); } while (isLit(s) && ++p);
       return xs;
     }
     function tpl(kind, t, left, restrict) {
@@ -226,37 +225,36 @@ globalThis.SV = (() => {
           else if (it.opt) { if (isLit(lit(it.opt[0]).text)) run(it.opt); }
           else if (it.same) { if (peek().v !== n[it.same]) fail(`expected ${n[it.same]} again`); p++; }
           else if (it.q) { /* derived information: printed only, never read */ }
-          else if (it.zip) { const z = (zips[it.zip] ??= {}); z[it.pick] = zipP(it); if (it.rest) z.rest = it.rest; if (it.node) z.node = it.node; }
-          else if (it.list) n[it.list] = restrict ? [] : listP(it);
+          else if (it.list) {
+            const xs = restrict ? [] : listP(it);
+            if (it.pick) { const z = (zips[it.list] ??= {}); z[it.pick] = xs; if (it.node) z.node = it.node; } else n[it.list] = xs;
+          }
           else if (left && it === t.items[0]) n[it.f] = left;
+          else if (it.absent && isLit(it.absent)) { p++; n[it.f] = null; }
           else n[it.f] = it.cat ? cat(it.cat, it.min) : leafP(it.as);
         }
       };
       run(t.items);
       for (const [l, z] of Object.entries(zips)) {
         const names = z.name ?? [], types = z.type;
+        if (types && types.length !== names.length) fail(`the signature of ${n.name} is a function of ${types.length} parameter${types.length === 1 ? "" : "s"} but its equation binds ${names.length}`);
         n[l] = names.map((name, i) => N(z.node, { name, type: types?.[i] ?? null }));
-        if (!types) continue;
-        const rest = types.slice(names.length);
-        if (!rest.length) fail(`the signature of ${n.name} lists ${types.length} types but the equation has ${names.length} parameters and a result`);
-        n[z.rest] = rest.slice(0, -1).reduceRight((to, from) => N("TFn", { from, to }), rest.at(-1));
       }
       return n;
     }
     function cat(c, min = 0) {
       const C = view.cats[c]; let left;
-      if (GROUPABLE.has(c) && isLit("(")) {
+      for (const kind of C.prefix) {
+        const t = view.templates[kind], restrict = (t.prec ?? 10) < min;
+        if (restrict && !t.atomIfEmpty) continue;
+        const n = attempt(() => tpl(kind, t, undefined, restrict));
+        if (n) { left = { n, prec: precOf(view, env, n) }; break; }
+      }
+      if (!left && GROUPABLE.has(c) && isLit("(")) {
         p++; const inner = cat(c, 0); if (!isLit(")")) fail("expected )"); p++;
         left = { n: inner, prec: 10 };
-      } else {
-        for (const kind of C.prefix) {
-          const t = view.templates[kind], restrict = (t.prec ?? 10) < min;
-          if (restrict && !t.atomIfEmpty) continue;
-          const n = attempt(() => tpl(kind, t, undefined, restrict));
-          if (n) { left = { n, prec: precOf(view, env, n) }; break; }
-        }
-        if (!left) fail(`expected ${c === "expr" ? "an expression" : "a " + c}`);
       }
+      if (!left) fail(`expected ${c === "expr" ? "an expression" : "a " + c}`);
       for (;;) {
         let next;
         const k = peek(), op = k.t === "op" ? k.v : k.t === "lit" && k.v in env.ops && !view.clash.has(k.v) ? k.v : null;
@@ -296,7 +294,7 @@ globalThis.SV = (() => {
   // ---------- a check run when a view is defined. Partial: see the README for what it does not prove.
   function conflicts(view) {
     const out = [];
-    const cls = it => it === undefined ? "end" : typeof it === "string" ? "lit " + lit(it).text : it.cat ? "a " + it.cat : it.zip ? "names" : it.list ? "a list" : it.as;
+    const cls = it => it === undefined ? "end" : typeof it === "string" ? "lit " + lit(it).text : it.list ? it.as ?? "a list" : it.cat ? "a " + it.cat : it.as;
     const must = t => t.items.filter(it => typeof it === "string" ? it[0] !== "\n" : !it.flag && !it.opt && !it.q);
     const sig = k => { const m = must(view.templates[k]); return [cls(m[0]), cls(m[1])]; };
     for (const C of Object.values(view.cats)) {
@@ -324,7 +322,7 @@ globalThis.SV = (() => {
     Do: { cat: "expr", prec: 1, items: ["do", "{", "\n?", { list: "steps", cat: "step", sep: "\n" }, "\n?", "}"] },
     Bind: { cat: "step", items: [{ f: "name", as: "lident" }, "<-", { f: "value", cat: "expr" }] },
     Run: { cat: "step", items: [{ f: "expr", cat: "expr" }] },
-    Lambda: { cat: "expr", prec: 1, items: [{ f: "param", as: "lident" }, "->", { f: "body", cat: "expr", min: 1 }] },
+    Lambda: { cat: "expr", prec: 1, items: [{ list: "params", as: "lident", sep: "~,", wrap: ["(~", "~)"] }, "->", { f: "body", cat: "expr", min: 1 }] },
     BinOp: { cat: "expr", native: "binop", items: [] },
     IntLit: { cat: "expr", items: [{ f: "value", as: "int" }] },
     StrLit: { cat: "expr", items: [{ f: "value", as: "str" }] },
@@ -332,7 +330,9 @@ globalThis.SV = (() => {
     Var: { cat: "expr", items: [{ f: "name", as: "ident" }] },
     PWild: { cat: "pat", items: ["_"] },
     PVar: { cat: "pat", items: [{ f: "name", as: "lident" }] },
-    TFn: { cat: "type", prec: 1, items: [{ f: "from", cat: "type", min: 2 }, "->", { f: "to", cat: "type", min: 1 }] },
+    // TFn is listed before TCon: ordered choice tries the longer form first.
+    TFn: { cat: "type", prec: 1, items: [{ list: "params", cat: "type", sep: "~,", wrap: ["(~", "~)"], min: 2 }, "->", { f: "to", cat: "type", min: 1 }] },
+    TCon: { cat: "type", items: [{ f: "name", as: "ident" }, { opt: ["~<~", { list: "args", cat: "type", sep: "~," }, "~>"], on: "args" }] },
   };
 
   const PAREN = compile({ name: "Paren", comment: "//", escape: "#", templates: { ...shared,
@@ -343,25 +343,24 @@ globalThis.SV = (() => {
     Field: { cat: "field", items: [{ f: "name", as: "lident" }, "~:", { f: "type", cat: "type" }] },
     Call: { cat: "expr", prec: 10, items: [{ f: "fn", cat: "expr", min: 10 }, "~(~", { list: "args", cat: "expr", sep: "~,", pad: "arity" }, "~)"] },
     PCon: { cat: "pat", items: [{ f: "name", as: "uident" }, { opt: ["~(~", { list: "args", cat: "pat", sep: "~," }, "~)"], on: "args" }] },
-    TCon: { cat: "type", items: [{ f: "name", as: "ident" }, { opt: ["~<~", { list: "args", cat: "type", sep: "~," }, "~>"], on: "args" }] },
   } });
 
   const CURRY = compile({ name: "Curry", comment: "//", escape: "#", templates: { ...shared,
     FnDef: { cat: "item", scope: "name", items: [{ flag: "pub", lit: "pub" }, { f: "name", as: "ident" },
-      { opt: [":", { zip: "params", pick: "type", cat: "type", min: 2, sep: "->", rest: "ret" }, "\n", { same: "name" }], onAny: ["params.type", "ret"] },
-      { zip: "params", pick: "name", as: "lident", node: "Param" }, "=", { f: "body", cat: "expr" }] },
+      { opt: [":", { list: "params", pick: "type", cat: "type", sep: "~,", wrap: ["(~", "~)"], min: 2, absent: "_" }, "->", { f: "ret", cat: "type", min: 1, absent: "_" }, "\n", { same: "name" }], onAny: ["params.type", "ret"] },
+      { list: "params", pick: "name", as: "lident", sep: "", node: "Param" }, "=", { f: "body", cat: "expr" }] },
     Case: { cat: "case", items: [{ f: "name", as: "uident" }, { opt: ["(~", { list: "fields", cat: "field", sep: "~," }, "~)"], on: "fields" }] },
     Field: { cat: "field", items: [{ f: "name", as: "lident" }, ":", { f: "type", cat: "type" }] },
     Call: { cat: "expr", prec: 9, items: [{ f: "fn", cat: "expr", min: 10 }, { list: "args", cat: "expr", sep: "", min: 10, atLeast: 1 }] },
     PCon: { cat: "pat", prec: 9, atomIfEmpty: "args", items: [{ f: "name", as: "uident" }, { list: "args", cat: "pat", sep: "", min: 10 }] },
-    TCon: { cat: "type", prec: 9, atomIfEmpty: "args", items: [{ f: "name", as: "ident" }, { list: "args", cat: "type", sep: "", min: 10 }] },
   } });
 
   // Users' views: each is only the changes.
   const CHANGES = {
     "Fat arrow (on Paren)": { base: "Paren", respell: { "->": "=>" } },
     "Haskell habit (on Curry)": { base: "Curry", comment: "--", templates: {
-      Lambda: { cat: "expr", prec: 1, items: ["\\~", { f: "param", as: "lident" }, "->", { f: "body", cat: "expr", min: 1 }] },
+      Lambda: { cat: "expr", prec: 1, items: ["\\~", { list: "params", as: "lident", sep: "" }, "->", { f: "body", cat: "expr", min: 1 }] },
+      TCon: { cat: "type", prec: 9, atomIfEmpty: "args", items: [{ f: "name", as: "ident" }, { list: "args", cat: "type", sep: "", min: 10 }] },
       Match: { cat: "expr", prec: 1, items: ["case", { f: "on", cat: "expr", min: 2 }, "of", "{", "\n?", { list: "arms", cat: "arm", sep: "\n" }, "\n?", "}"] },
     } },
     "Agent (on Paren)": { base: "Paren", annot: ["«", "»"], templates: {
@@ -403,7 +402,11 @@ fn halve(xs: List<Int>): List<Int> = List.map(Int.div(_, 2), xs)` },
 
 pub fn total(xs: List<Int>): Int = List.sum(List.map(adder(1), xs))
 
-fn twice(f: Int -> Int, x) = f(f(x))` },
+fn twice(f: Int -> Int, x) = f(f(x))
+
+fn add(a: Int, b: Int): Int = a + b
+
+fn sum(xs: List<Int>): Int = List.fold((acc, x) -> acc + x, 0, xs)` },
     { name: "An effect", src: `pub fn greet(path: String): Effect<Unit, IoError> = do {
   text <- File.read(path)
   Console.log(String.trim(text))
@@ -462,8 +465,8 @@ function load(sampleIndex, from, to, note, edit) {
 const scenarios = [
   ["One definition, two statements", () => load(0, "Paren", "Curry", "Paren writes types inline. Curry writes a signature line and then an equation, and the name appears twice. Both come from one node in the tree.")],
   ["Holes against omission", () => load(1, "Paren", "Curry", "Paren must write a trailing hole (Int.add(1, _)). Curry leaves the argument off (Int.add 1). A hole in the middle (Int.div(_, 2)) stays a hole in both.")],
-  ["Where does the signature split?", () => load(2, "Curry", "Paren", "adder : Int -> Int -> Int has one parameter and returns a function. Only the equation says so: adder n has one name. Add a second name to the equation and watch the Paren side change.")],
-  ["A signature that disagrees with its equation", () => load(2, "Curry", "Paren", "The signature now has too few types for the equation. The text is rejected with a message, not converted wrongly.", t => t.replace("total : List Int -> Int", "total : List Int"))],
+  ["The type sets the parameter count", () => load(2, "Curry", "Paren", "ADR 0018: add : (Int, Int) -> Int binds two names. adder : Int -> Int -> Int is a function of one parameter that returns a function, so its equation binds one.")],
+  ["A signature written from Haskell habit", () => load(2, "Curry", "Paren", "add : Int -> Int -> Int is a valid type that means something else: one parameter. The equation binds two, so the text is rejected with the counts in words.", t => t.replace("add : (Int, Int) -> Int", "add : Int -> Int -> Int"))],
   ["Names that are keywords in my view", () => load(4, "Paren", "Haskell habit (on Curry)", "The program has a function called of and a parameter called case. In this view those are keywords, so each use is shown escaped with #. The tree is unchanged.")],
   ["An operator spelled like my arrow", () => load(4, "Paren", "Fat arrow (on Paren)", "The program defines an operator =>. This view uses => for arrows, so the operator is shown as #=>.")],
   ["Derived information for an agent", () => load(1, "Paren", "Agent (on Paren)", "Types the checker worked out are shown between « and ». They are not in the tree.")],

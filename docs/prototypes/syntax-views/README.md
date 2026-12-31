@@ -2,6 +2,8 @@
 
 Throwaway prototype for [issue 69](https://github.com/dfadler/pynkie/issues/69). It is not compiler code and nothing here ships.
 
+**Corrected on 2026-12-31.** The first version was written without ADR 0018, which landed on `main` the same day. It spelled Curry types as `List Int` and let the equation decide where a signature splits. ADR 0018 says types are the same text in both syntaxes and the type sets the parameter count. The engine, the views, the checks and points 1 and 6 below now follow ADR 0018. The verdict did not change; the recommendation in point 6 did.
+
 ## Question
 
 Can data templates, one per kind of tree node and read in both directions, express Paren and Curry and the ways they differ?
@@ -14,7 +16,7 @@ Three results change the design recorded on [issue 68](https://github.com/dfadle
 
 1. **Printing Paren needs the compiler, not only the templates.** A trailing hole (`Int.add(1, _)`) can only be printed by knowing how many parameters the function declares. Curry needs no such lookup.
 2. **An operator that clashes with a view should be escaped, not replaced by its named function.** The replacement reads back as a call, which is a different tree.
-3. **"Proven when defined" is not yet met.** The engine uses ordered choice with backtracking. That gives one parse for any text, but it does not prove that printed text reads back as the tree it came from. A stricter class is needed; see point 6.
+3. **"Proven when defined" is not met, and the obvious way to meet it is closed.** The engine uses ordered choice with backtracking. That gives one parse for any text, but it does not prove that printed text reads back as the tree it came from. A class with fixed lookahead would give that proof, but ADR 0018's `(a, b) -> e` cannot be read with fixed lookahead. See point 6.
 
 ## Run it
 
@@ -26,12 +28,12 @@ The engine is the `<script id="engine">` block in `index.html`. The page around 
 ## What was built
 
 - **One tree.** Twenty-four kinds of node: definitions, type declarations, calls, lambdas, `match`, `do`, patterns, types.
-- **Two official views.** Paren and Curry share 17 templates. Paren has 7 of its own and Curry has 6: the function definition, calls, constructor patterns, type application, and case fields.
+- **Two official views.** Paren and Curry share 18 templates, including every type and the lambda (ADR 0018). Paren has 6 of its own and Curry has 5: the function definition, calls, constructor patterns and case fields.
 - **Three users' views**, each written as changes on a base:
   - *Fat arrow (on Paren)*: one line, `respell: { "->": "=>" }`.
-  - *Haskell habit (on Curry)*: `--` comments, `\x -> e` lambdas and `case x of { }`.
+  - *Haskell habit (on Curry)*: `--` comments, `\a b -> e` lambdas, `case x of { }`, and `List Int` for type application. These are the spellings ADRs 0017 and 0018 turned down for Curry, kept as one person's view.
   - *Agent (on Paren)*: shows inferred types as annotations.
-- **Checks.** 25 round trips (5 programs in 5 views), 7 exact spellings from ADR 0008 and 0017, Paren to Curry and back for each program, and the cases in the sections below. Breaking the engine in two places made the checks fail, so they are not passing by accident.
+- **Checks.** 53 in all: 25 round trips (5 programs in 5 views), 11 exact spellings from ADRs 0008, 0017 and 0018, Paren to Curry and back for each program, and the cases in the sections below. Breaking the engine in two places (trailing holes, and the parameter-count check) made the checks fail, so they are not passing by accident.
 
 ## The six points
 
@@ -40,17 +42,24 @@ The engine is the `<script id="engine">` block in `index.html`. The page around 
 Expressible. One `FnDef` node prints as one statement in Paren and two in Curry:
 
 ```text
-pub fn wait(light: Light): Int = ...        pub wait : Light -> Int
-                                            wait light = ...
+fn add(a: Int, b: Int): Int = a + b         add : (Int, Int) -> Int
+                                            add a b = a + b
 ```
 
-It needed three template features beyond a sequence, a list and an optional group:
+It needed four template features beyond a sequence, a list and an optional group:
 
 - **A list shown in two places.** The parameters appear once as types in the signature and once as names in the equation. Reading back joins the two by position.
 - **A repeated field.** The name appears twice and both must match.
-- **A group that depends on several fields.** The signature line is printed when any parameter or the result has a written type. A missing one is `_`, as ADR 0017 says.
+- **A group that depends on several fields.** The signature line is printed when any parameter or the result has a written type. A missing one is `_`, as ADR 0017 says: `twice : (Int -> Int, _) -> _`.
+- **A bracketed list that drops its brackets for one element.** ADR 0018 uses it three times: a function type, a signature, and a lambda's parameters.
 
-One thing only the equation can decide: where the signature splits. `adder : Int -> Int -> Int` with `adder n = ...` is a one-parameter function returning a function. With `adder n m = ...` it is a two-parameter function. The engine takes as many types as there are names and folds the rest into the result. A signature with too few types is an error with a message.
+The type sets the count, as ADR 0018 decides. `add : (Int, Int) -> Int` binds two names. `adder : Int -> Int -> Int` is a function of one parameter that returns a function, so its equation binds one. A signature written from Haskell habit is rejected with the counts in words:
+
+```text
+the signature of add is a function of 1 parameter but its equation binds 2
+```
+
+Not covered: an equation that binds none of the type's parameters (`add = ...`), which ADR 0018 also allows.
 
 ### 2. Calls and partial application
 
@@ -79,7 +88,7 @@ fn rule(a, b) = a => b          rule a b = a => b           fn rule(a, b) = a #=
 
 ### 4. A user's view as changes on a base
 
-Works. A change is either a respelling of a literal everywhere it appears, or a replacement template for one kind of node. The Fat arrow view is one line; the Haskell habit view is two templates and a comment marker.
+Works. A change is either a respelling of a literal everywhere it appears, or a replacement template for one kind of node. The Fat arrow view is one line; the Haskell habit view is three templates and a comment marker.
 
 When the base gains a clashing spelling: the prototype adds a construct spelled `a => b` to a "next edition" of Paren. The check that runs when a view is defined then reports, for Fat arrow on that edition:
 
@@ -115,28 +124,38 @@ Facts checked against sources this session:
 | For a fixed k, whether a grammar is LL(k) can be decided, and an LL(k) grammar is unambiguous | confirmed | [LL grammar](https://en.wikipedia.org/wiki/LL_grammar) |
 | One description can yield both a parser and a printer (Rendel and Ostermann, Haskell Symposium 2010) | confirmed that it was published; the paper was not read | [schedule](https://www.haskell.org/haskell-symposium/2010/schedule.html) |
 
-What the engine does: ordered choice with backtracking among templates that start a node, and precedence climbing for templates that continue one (calls, operators, function types). That is the parsing expression grammar style.
+**What the engine does.** Ordered choice with backtracking among templates that start a node, and precedence climbing for templates that continue one (calls and operators). That is the parsing expression grammar style.
 
-Why that is not enough: one parse per text is not the round-trip law. The law is that printing a tree and reading the text gives back that tree. With ordered choice, text printed from a later alternative could be read by an earlier one. Ruling that out for every pair of alternatives is the question the third row says cannot be decided in general.
+**Why that is not enough.** One parse per text is not the round-trip law. The law is that printing a tree and reading the text gives back that tree. With ordered choice, text printed from a later alternative could be read by an earlier one. Ruling that out for every pair of alternatives is the question the third row says cannot be decided in general.
 
-**Recommended class:** templates that are LL(k) for a small fixed k, with operator precedence for the continuing templates. Then each alternative is chosen by its next k tokens, and the round trip follows by induction on the tree, given three further conditions: every field of a node is printed or fixed by a condition, printed tokens lex back to themselves (the escape handles names), and parentheses are added by precedence.
+**Why fixed lookahead does not rescue it.** A class where each alternative is chosen by its next k tokens (LL(k)) would give the law by induction on the tree. The official syntaxes are not in that class, by my own reasoning and not from a source:
 
-What is and is not shown here:
+- ADR 0018 writes a lambda as `(a, b) -> e` and a function type as `(A, B) -> T`.
+- ADR 0008 writes a tuple as `(a, b)`.
+- A reader at the opening bracket cannot tell which it has until after the closing bracket, and the brackets can hold any number of names. No fixed k covers that.
 
-- The official syntaxes are not LL(1). A lambda against a name (`x -> e` against `x`) and a step against an expression (`x <- e` against `x`) each need two tokens. I found those two by hand; the prototype does not compute k.
-- The check that runs when a view is defined is a heuristic. It compares the first two required items of each template and flags a template that continues with a literal another one starts with. It caught the planted clash. It does not prove the law.
-- The law was tested on 5 programs in 5 views, not proven.
+The engine handles it by trying the lambda first and backing up. JavaScript has the same shape in its arrow functions.
+
+**Where that leaves "proven when defined".** Open. Three ways forward, none settled here:
+
+1. **Fixed lookahead plus a short list of named forms** that read a bracket and then decide. The law would be argued once for each named form and by induction elsewhere.
+2. **Restrict template shapes** until the overlap question becomes decidable for them. I do not know whether a useful restriction exists.
+3. **Test, do not prove.** Generate trees and check the round trip when a view is defined. ADR 0007 already puts a property-test runner in the compiler. This changes the issue 68 answer from "proven" to "tested".
+
+**What the prototype's own check is.** A heuristic. It compares the first two required items of each template and flags a template that continues with a literal another one starts with. It caught the planted clash. It does not prove the law. The law itself was tested on 5 programs in 5 views.
 
 ## Other things found
 
+- **A line that ends in `>` is ambiguous.** ADR 0008 says a statement continues when a line ends in an operator. Under ADR 0018 a Curry signature can end in `List<Int>`, and `>` is also an operator. The prototype's lexer treats `>` at a line end as the end of a type. The real one needs a rule. ADR 0018 notes that `>>=` must be split in a type but does not mention this.
 - **The lexer needs the program's operators.** ADR 0008 lets a program define operators, so the set of punctuation depends on the program. This is true of Paren and Curry with or without views.
 - **Spacing is partly the view's.** Curry's `File (path : String)` against Paren's `File(path: String)` is the same tokens with different spacing. The templates carry it as a mark on a literal, so "layout is regenerated" leaves the view a say in spacing.
-- **Operators are not templates.** A binary operator is built into the engine, with precedence from a table, because operators belong to the program. Grouping parentheses are also fixed in the engine.
+- **Operators are not templates.** A binary operator is built into the engine, with precedence from a table, because operators belong to the program. Grouping brackets are also fixed in the engine.
+- **Template order carries meaning.** The function type is listed before the plain type so the longer form is tried first. A view written as changes on a base inherits that order.
 
 ## Not covered
 
-Definitions with no parameters and calls with no arguments, lambdas with several parameters, records and `with`, `provide` and `handle`, `if`, type classes, operator definitions, foreign declarations, block and documentation comments, and comments anywhere but on their own line between definitions.
+Definitions with no parameters and calls with no arguments, tuples, records and `with`, `provide` and `handle`, `if`, type classes, operator definitions, foreign declarations, named parameters in a function type, block and documentation comments, and comments anywhere but on their own line between definitions.
 
 One of these is more than an omission: **a string is not a leaf.** `"total: ${f(x)}"` holds an expression that Curry spells `${f x}`. The prototype copies strings unchanged, which is wrong for any string with a call inside.
 
-The samples use the spellings of ADR 0008 and ADR 0017. The guides under `docs/prototypes/agent-guide-experiment/round-2/` are older and differ (`--` comments, `\x ->`, `case ... of`).
+The guides under `docs/prototypes/agent-guide-experiment/round-2/` are older than ADRs 0017 and 0018 and use different spellings (`--` comments, `\x ->`, `case ... of`, `List a`).

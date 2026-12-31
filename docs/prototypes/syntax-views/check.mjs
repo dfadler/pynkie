@@ -25,7 +25,11 @@ check("Curry leaves off a trailing argument", curry(1).includes("incAll xs = Lis
 check("Curry keeps a hole in the middle", curry(1).includes("List.map (Int.div _ 2) xs"));
 check("no signature line when nothing is annotated", curry(1).includes("\n\nincAll xs ="));
 check("a one-parameter function that returns a function", curry(2).includes("adder : Int -> Int -> Int\nadder n = m -> n + m"));
-check("a function-typed parameter is parenthesised in a signature", curry(2).includes("twice : (Int -> Int) -> _ -> _\ntwice f x = f (f x)"));
+check("a function-typed parameter and unwritten types in a signature", curry(2).includes("twice : (Int -> Int, _) -> _\ntwice f x = f (f x)"));
+check("ADR 0018: a two-parameter signature lists its parameters in brackets", curry(2).includes("add : (Int, Int) -> Int\nadd a b = a + b"));
+check("ADR 0018: type application is the same text in Curry", curry(1).includes("halve : List<Int> -> List<Int>\nhalve xs =") && curry(3).includes("pub greet : String -> Effect<Unit, IoError>"));
+check("ADR 0018: a lambda with several parameters", curry(2).includes("List.fold ((acc, x) -> acc + x) 0 xs"));
+check("a view can still spell types and lambdas the Haskell way", (SV.roundTrip(SV.samples[2], "Haskell habit (on Curry)").text ?? "").includes("sum : List Int -> Int\nsum xs = List.fold (\\acc x -> acc + x) 0 xs"));
 
 // Cross-view: Paren -> Curry -> Paren gives the same tree and the same Paren text.
 for (const s of SV.samples) {
@@ -47,8 +51,8 @@ check("a stale annotation is ignored", stale.text === SV.convert(SV.samples[1].s
 
 // A signature that disagrees with its equation is an error.
 let msg = "";
-try { SV.convert(curry(2).replace("total : List Int -> Int", "total : List Int"), "Curry", "Paren"); } catch (e) { msg = e.message; }
-check("a short signature is rejected with a message", /signature of total/.test(msg), msg);
+try { SV.convert(curry(2).replace("add : (Int, Int) -> Int", "add : Int -> Int -> Int"), "Curry", "Paren"); } catch (e) { msg = e.message; }
+check("ADR 0018: a Haskell-habit signature is rejected with the counts", /signature of add is a function of 1 parameter but its equation binds 2/.test(msg), msg);
 
 // The definition-time check.
 for (const name of Object.keys(SV.views)) check(`no conflicts found in ${name}`, SV.conflicts(SV.views[name]).length === 0, SV.conflicts(SV.views[name]).join("; "));

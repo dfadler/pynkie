@@ -195,8 +195,13 @@ Every surveyed language implements structural equality in its own runtime as a g
 - Using collections as map keys or set members is reported to perform poorly in Clojure, with equality on persistent collections identified as improvable (secondary, mostly JVM) — [ask.clojure.org, persistent collections implement equiv more efficiently](https://ask.clojure.org/index.php/11124/persistent-collections-implement-equiv-more-efficiently)
 - Fable: a `Dictionary` or `HashSet` that needs custom or structural equality is compiled to a generated custom type rather than a native `Map`/`Set` — [Fable compatibility](https://fable.io/docs/javascript/compatibility.html)
 - Native JS: object keys in `Map` are compared by reference — [MDN Map.prototype.getOrInsert](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map/getOrInsert)
+- Immutable.js `hash()` (source read 2026-12-30, `main`): dispatches at run time on a `hashCode` method, then `valueOf`, then `typeof`; strings use the JVM 31-polynomial, with a 255-entry cache for strings longer than 16 characters; objects and functions get an incrementing id held in a `WeakMap` (identity, not structure); `NaN` and `Infinity` hash to 0 and an integral number to `n | 0`, so `-0` and `0` hash alike — [immutable-js src/Hash.ts](https://github.com/immutable-js/immutable-js/blob/main/src/Hash.ts)
+- Immutable.js collision fix, from source: the public `hash()` stays deterministic; a second string hash with a per-process random odd base (`COLLISION_HASH_BASE`) indexes entries only inside a `HashCollisionNode`, once it holds 16 or more entries (`MIN_HASH_COLLISION_INDEX_SIZE`); `is()` still decides equality — [immutable-js src/Hash.ts](https://github.com/immutable-js/immutable-js/blob/main/src/Hash.ts); [src/Map.js](https://github.com/immutable-js/immutable-js/blob/main/src/Map.js)
+- Immutable.js `is()`, from source: `===` or both `NaN`, then the same on `valueOf()` results, then `equals()` if both are value objects — [immutable-js src/is.ts](https://github.com/immutable-js/immutable-js/blob/main/src/is.ts)
 
 ### Inferences
+- Immutable.js's number hash already agrees with an equality in which `NaN` equals itself and `-0.0` equals `0.0` (ADR 0012), so a hashing type class consistent with that equality has a working precedent.
+- Seeding only the collision bucket keeps the primary hash, and so anything derived from it, the same in every run; whether iteration order inside a collision bucket can vary between runs was not checked and matters for ADR 0005's "same in every build mode".
 - The design choice is between (a) one generic runtime `equals` that inspects values (Elm, Gleam), which needs every value to carry enough runtime structure and has to decide what to do with functions and foreign objects, and (b) type-directed equality (PureScript dictionaries), which lets the type checker reject equality on functions at compile time and avoids the generic walk but passes dictionaries at runtime.
 - Elm's restriction of `Dict` keys to `comparable` and its tree-based Dict avoid hashing entirely, at O(log n) cost; Gleam and ClojureScript pay for a full hashing scheme and get near-constant-time maps. A language with records as keys needs one or the other.
 - A generic hash over plain objects has to hash key names as well as values (Gleam does); a fixed-shape record known at compile time could hash only values, which is an advantage of type-directed hashing.
@@ -205,7 +210,7 @@ Every surveyed language implements structural equality in its own runtime as a g
 - If Composites ship, they would give native Map/Set keying only for values built entirely from primitives and other composites, not for a language's own linked lists or tries.
 
 ### Gaps
-- ClojureScript `IEquiv`/`IHash` protocol definitions and Immutable.js `hashCode` internals were not read from source; findings above come from docs and forum threads.
+- ClojureScript `IEquiv`/`IHash` protocol definitions were not read from source; those findings come from docs and forum threads. (Immutable.js hashing and `is()` were read from source on 2026-12-30.)
 - No benchmarks comparing generic deep equality against type-directed equality were found.
 - Documented behaviour of Elm `==` on values containing functions inside records, JSON values or `Regex` was not fetched beyond the crash call in the kernel.
 - Whether Gleam's `isEqual` loops forever on two distinct cyclic JS objects was not tested; the source simply has no cycle tracking.
@@ -217,6 +222,11 @@ Persistent collections on JS are still library or runtime code: Immutable.js is 
 
 ### Cited Findings
 - Immutable.js: v5.2.1 marked Latest (13 Nov, page footer 2026); v6.0.0-beta.1 pre-release (16 Aug); 4.x and 3.x still receive security backports (v4.3.9, v3.8.4); v5.1.9 fixed `List` losing `undefined` values when grown past 32 elements — [immutable-js releases](https://github.com/immutable-js/immutable-js/releases)
+- Immutable.js `Map`, from source (read 2026-12-30, `main`): a hash trie with 5-bit steps and five node kinds: `ArrayMapNode` (a flat entry array scanned linearly, up to 8 entries, no hashing), `BitmapIndexedNode` (up to 16 children), `HashArrayMapNode` (full 32 slots, packed back down below 8), `HashCollisionNode` and `ValueNode`. It is the older HAMT layout, not CHAMP — [immutable-js src/Map.js](https://github.com/immutable-js/immutable-js/blob/main/src/Map.js); [src/TrieUtils.ts](https://github.com/immutable-js/immutable-js/blob/main/src/TrieUtils.ts)
+- Immutable.js `Map` update, from source: an update that alters nothing returns the same map object (`didAlter`); the collection's own hash is cached in `__hash` and cleared on change; every node carries an `ownerID`, and a node whose owner matches the current `withMutations` owner is edited in place — [immutable-js src/Map.js](https://github.com/immutable-js/immutable-js/blob/main/src/Map.js)
+- Immutable.js `List`, from source: a 32-way trie (`_root`, `_level`) with a separate `_tail` leaf and `_origin`/`_capacity` offsets, so both ends can grow or shrink without re-indexing; maximum size 2^30 — [immutable-js src/List.js](https://github.com/immutable-js/immutable-js/blob/main/src/List.js)
+- Immutable.js `OrderedMap`, from source: a `Map` from key to index plus a `List` of entries; removal leaves a hole, and the list is compacted once it has at least 32 slots and twice as many slots as live keys — [immutable-js src/OrderedMap.js](https://github.com/immutable-js/immutable-js/blob/main/src/OrderedMap.js)
+- Immutable.js 6.0 (beta changelog): build targets modern browsers only (minified file 67 KB to 57 KB); `Map()`, `List()` and the rest are factories, so `instanceof` no longer works; empty collections are no longer singletons. The 5.2 entries are mostly TypeScript typing repairs for key paths (`getIn`), and several entries fix lazy `Seq` of unknown size — [immutable-js CHANGELOG at v6.0.0-beta.1](https://github.com/immutable-js/immutable-js/blob/v6.0.0-beta.1/CHANGELOG.md); [CHANGELOG on main](https://github.com/immutable-js/immutable-js/blob/main/CHANGELOG.md)
 - Elm `Array`: "implemented as a tree with a high branching factor"; "This makes writes slower (more to copy per level), but reads faster (fewer traversals)"; "In practice, 32 is a good compromise"; depth at most 7; a tail buffer "makes operations at the end (push, pop, read, write) fast"; type is `Array_elm_builtin Int Int (Tree a) (JsArray a)`. The source does not call it an RRB tree — [elm/core Array.elm](https://raw.githubusercontent.com/elm/core/master/src/Array.elm)
 - Elm `Dict`: red-black tree, O(log n) insert/remove/query, comparable keys only — [elm/core Dict.elm](https://raw.githubusercontent.com/elm/core/master/src/Dict.elm)
 - Gleam `Dict` (JS): CHAMP with a single `Node` class holding `datamap` and `nodemap` bitmaps and one data array; beyond 32 bits of hash an overflow node is scanned linearly; a `generation` field supports transient (single-use, in-place) updates; source comments: "Insert is the second-most performance-sensitive operation", "the fastest way to insert a pair is to always copy" — [gleam-lang/stdlib dict.mjs](https://raw.githubusercontent.com/gleam-lang/stdlib/main/src/dict.mjs)
@@ -230,6 +240,10 @@ Persistent collections on JS are still library or runtime code: Immutable.js is 
 ### Inferences
 - A JS array used as an immutable sequence gives the best interop and read speed but O(n) update (`with`, `toSpliced`); a persistent vector gives O(log32 n) update but is opaque to JS callers. Kotlin's "view" approach (expose a read-only native-looking view over the internal structure) is a middle path with precedent.
 - The transient pattern (ClojureScript, Gleam's `generation`) matters for bulk construction: builders such as `fromList` mutate privately and freeze logically, which a pure language can do in its runtime without exposing mutation.
+- Small-map specialisation (Immutable.js's flat array up to 8 entries) is independent of the trie layout and could sit in front of a CHAMP dict.
+- Returning the same object from a no-op update, plus a cached collection hash, lets equality start with a reference check; this is what makes change detection cheap for UI code.
+- A hash trie iterates in hash order, while native `Map` iterates in insertion order, which is what a TypeScript writer expects. Immutable.js's `OrderedMap` (key-to-index map plus entry list) is a cheap way to promise insertion order.
+- Immutable.js's key-path typing repairs and lazy-`Seq` fixes are costs of a dynamically typed, lazy collection API; a typed, strict language (ADR 0002, ADR 0003) does not need either feature in that form.
 - Linked lists as the default sequence (Elm, Gleam) need conversion for sorting and for any JS API; ReScript and PureScript default to JS arrays instead.
 
 ### Gaps
@@ -237,7 +251,9 @@ Persistent collections on JS are still library or runtime code: Immutable.js is 
 - No RRB-vector implementations were verified (Elm's source does not describe RRB; ClojureScript `core.rrb-vector` appeared only as a hash-calculation doc).
 - Scala.js collection implementation on JS was not researched.
 - `structuredClone` behaviour and cost as a building block was not researched.
-- No benchmarks (Immutable.js vs native copy vs CHAMP) were found; contents of Immutable.js 6.0 beta are unknown because the release notes only link to the changelog.
+- No benchmarks (Immutable.js vs native copy vs CHAMP) were found. Immutable.js ships `perf/` scripts for `List`, `Map` and `Record` that were not run.
+- That CHAMP outperforms Immutable.js's HAMT layout on iteration and equality rests on memory of Steindorfer and Vinju 2015, not on a source fetched here.
+- That boundary conversion (`toJS`/`fromJS`) was Immutable.js users' main complaint is from memory; no source was fetched.
 
 ## 6. Numbers: Int versus Float on a double-only platform
 

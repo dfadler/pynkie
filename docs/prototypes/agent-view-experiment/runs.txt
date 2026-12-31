@@ -1,0 +1,16 @@
+prompts/base-paren-plain-fable.md out/base-paren-plain-fable.txt fable
+prompts/base-paren-plain-haiku.md out/base-paren-plain-haiku.txt haiku
+prompts/base-paren-rules-fable.md out/base-paren-rules-fable.txt fable
+prompts/base-paren-rules-haiku.md out/base-paren-rules-haiku.txt haiku
+prompts/base-curry-plain-fable.md out/base-curry-plain-fable.txt fable
+prompts/base-curry-plain-haiku.md out/base-curry-plain-haiku.txt haiku
+prompts/base-curry-rules-fable.md out/base-curry-rules-fable.txt fable
+prompts/base-curry-rules-haiku.md out/base-curry-rules-haiku.txt haiku
+prompts/view-paren-plain-fable.md out/view-paren-plain-fable.txt fable
+prompts/view-paren-plain-haiku.md out/view-paren-plain-haiku.txt haiku
+prompts/view-paren-rules-fable.md out/view-paren-rules-fable.txt fable
+prompts/view-paren-rules-haiku.md out/view-paren-rules-haiku.txt haiku
+prompts/view-curry-plain-fable.md out/view-curry-plain-fable.txt fable
+prompts/view-curry-plain-haiku.md out/view-curry-plain-haiku.txt haiku
+prompts/view-curry-rules-fable.md out/view-curry-rules-fable.txt fable
+prompts/view-curry-rules-haiku.md out/view-curry-rules-haiku.txt haiku

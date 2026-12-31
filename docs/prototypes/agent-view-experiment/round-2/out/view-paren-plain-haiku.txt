@@ -1,0 +1,30 @@
+1. (Line, Payment) -> Effect<Unit, [UnknownItem, Declined], [Stock, Bank, Console]>
+
+2.
+fn buy(line, payment) = do {
+  cost <- lineCost(line)
+  pay(payment, cost)
+}
+Failure cases a caller of buy must handle: BadQuantity, UnknownItem, Declined.
+
+3.
+fn placeOrNone(line, payment) =
+  place(line, payment) handle {
+    UnknownItem(_) -> pure("none")
+    OutOfStock(_) -> pure("none")
+  }
+
+4. Services trial still needs: Bank and Console.
+let ready = trial provide { Bank: fakeBank, Console: quietConsole }   // GUESS: several services in one provide are separated by commas, as in a record
+
+5. refund fails to type-check because checked(...) gives a Result<Int, BadQuantity>, not an Int, so unit * checked(...) multiplies an Int by a Result; the Result has to be unwrapped with <- first.
+fn refund(line, payment) = do {
+  unit <- Stock.price(line)
+  quantity <- checked(line.sku, line.quantity)
+  pure(unit * quantity - fee(payment))
+}
+
+6. Add the instance for Line, which announce's Label<List<a>> needs for the elements of [sample, sample].
+instance Label<Line> {
+  fn label(line) = "${line.quantity} x ${line.sku}"   // GUESS: sample has the record type of Line, so the Line instance applies to it
+}

@@ -1,6 +1,6 @@
 # Agent view experiment, round 2
 
-**Throwaway experiment** for [issue 70](https://github.com/dfadler/pynkie/issues/70). Prepared, not yet run.
+**Throwaway experiment** for [issue 70](https://github.com/dfadler/pynkie/issues/70). Run and graded.
 
 [Round 1](../README.md) found no difference between the arms. Its five tasks were prose with no code to read. The only annotated code a participant saw was the guide's examples, and most guesses were about things no annotation states. Round 2 changes one thing: every task hands the participant an existing program to read, and then asks them to change it or reason about it. In the `view` arm that program carries the annotations.
 
@@ -52,4 +52,89 @@ Guesses in those rules and in the program:
 
 ## Results
 
-Filled in after the runs.
+Sixteen runs, all with output. Every run gave the key's answer on every task: 96 right of 96. Per-task notes are in [grading.md](grading.md).
+
+The grader worked the six answers from `codebase/` and the round-1 guide before reading `key.md`. They agree with the key on every task. Nothing is graded two ways.
+
+### 1. Per run
+
+| Run | 1 | 2 | 3 | 4 | 5 | 6 | Right |
+|---|---|---|---|---|---|---|---|
+| `base-paren-plain-fable` | right | right | right | right | right | right | 6 |
+| `base-paren-plain-haiku` | right | right | right | right | right | right | 6 |
+| `base-paren-rules-fable` | right | right | right | right | right | right | 6 |
+| `base-paren-rules-haiku` | right | right | right | right | right | right | 6 |
+| `base-curry-plain-fable` | right | right | right | right | right | right | 6 |
+| `base-curry-plain-haiku` | right | right | right | right | right | right | 6 |
+| `base-curry-rules-fable` | right | right | right | right | right | right | 6 |
+| `base-curry-rules-haiku` | right | right | right | right | right | right | 6 |
+| `view-paren-plain-fable` | right | right | right | right | right | right | 6 |
+| `view-paren-plain-haiku` | right | right | right | right | right | right | 6 |
+| `view-paren-rules-fable` | right | right | right | right | right | right | 6 |
+| `view-paren-rules-haiku` | right | right | right | right | right | right | 6 |
+| `view-curry-plain-fable` | right | right | right | right | right | right | 6 |
+| `view-curry-plain-haiku` | right | right | right | right | right | right | 6 |
+| `view-curry-rules-fable` | right | right | right | right | right | right | 6 |
+| `view-curry-rules-haiku` | right | right | right | right | right | right | 6 |
+
+No answer was partly right or wrong. So no wrong answer was marked `GUESS`.
+
+### 2. Totals of right answers
+
+| Group | Runs | Right | Of |
+|---|---|---|---|
+| base | 8 | 48 | 48 |
+| view | 8 | 48 | 48 |
+| paren | 8 | 48 | 48 |
+| curry | 8 | 48 | 48 |
+| plain | 8 | 48 | 48 |
+| rules | 8 | 48 | 48 |
+| fable | 8 | 48 | 48 |
+| haiku | 8 | 48 | 48 |
+| all | 16 | 96 | 96 |
+
+By task by arm, right answers of 8:
+
+| Task | base | view |
+|---|---|---|
+| 1. Type of `checkout` | 8 | 8 |
+| 2. `buy` | 8 | 8 |
+| 3. `placeOrNone` | 8 | 8 |
+| 4. `ready` | 8 | 8 |
+| 5. `refund` | 8 | 8 |
+| 6. Announcing lines | 8 | 8 |
+
+Marked guesses, all on right answers: 2 in base runs, 8 in view runs.
+
+| Guess | base | view |
+|---|---|---|
+| `sample` is a `Line` (task 6) | 0 | 4 |
+| several services in one `provide` (task 4) | 0 | 4 |
+| `handle` arms on separate lines (task 3) | 1 | 0 |
+| `Int` has `ToString` (task 6) | 1 | 0 |
+
+### 3. Errors the annotations caused
+
+None. No file in `out/` holds a `//:` line, and no view run misread an annotation.
+
+One annotation caused doubt and no error. The view shows `//: sample : { sku: String, quantity: Int }` and not `Line`. Four of eight view runs marked a guess that `sample` is a `Line`. No base run did. All four still wrote the right instance.
+
+- `out/view-paren-plain-fable.txt`, line 31: ``// GUESS: the record `sample` has the type `Line`, since `Line` is that record type, so an instance for `Line` covers it.``
+- `out/view-paren-plain-haiku.txt`, line 29: `// GUESS: sample has the record type of Line, so the Line instance applies to it`
+- `out/view-paren-rules-haiku.txt`, line 33: `// GUESS: Line, declared as a type alias of the record, is the type sample has, so this instance matches the list's element type.`
+- `out/view-curry-rules-haiku.txt`, line 40: `// GUESS: the anonymous record type of sample is taken to be the same as Line, so this instance applies to it.`
+
+`key.md` lists the same point as unsure.
+
+In task 1 every view run's answer is the text of the `//: checkout` annotation, which states the answer. Every base run wrote the same type without it.
+
+### 4. Reading
+
+Base runs gave 48 right answers of 48. View runs gave 48 of 48. The difference is zero, on every task, so no task separates the arms. Eight runs per arm with one run per cell is a small sample, but that is not what limits this round. The tasks were too easy: the weaker model with no annotations and no `rules.md` got all six right. A test at its ceiling cannot show a benefit, and it does not show there is none. What the counts do support is narrow. On this program, agents tracked failure cases and services through `handle` and `provide` across four functions without annotations. The annotations did no harm to answers. They did raise one doubt: showing `sample` as a bare record type led four view runs to mark a guess that no base run marked. The other gap in marked guesses, four view runs against none on `provide` with two services, is tied to no annotation, and three of those four are Haiku runs. Syntax, `rules.md` and model show no difference in right answers either.
+
+### 5. Limits
+
+- One run per cell. No cell has a spread.
+- The participants were coding-agent subagents with their own system prompt. They were not bare model calls.
+- The annotations and the key were written by hand by one model and checked by another. Nothing was compiled.
+- Six tasks on one small program. Every run got every task right, so the tasks cannot tell the arms apart.

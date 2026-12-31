@@ -1,0 +1,34 @@
+1.
+(Line, Payment) -> Effect<Unit, [UnknownItem, Declined], [Stock, Bank, Console]>
+
+2.
+fn buy(line, payment) = do {
+  cost <- lineCost(line)
+  pay(payment, cost)
+}
+Failure cases a caller must handle: BadQuantity, UnknownItem, Declined
+
+3.
+fn placeOrNone(line, payment) =
+  place(line, payment) handle {
+    UnknownItem(_) -> pure("none")
+    OutOfStock(_) -> pure("none")
+  }
+
+4.
+Services trial still needs: Bank, Console
+let ready = trial provide { Bank: fakeBank, Console: quietConsole }
+
+5.
+`checked(...)` is a `Result<Int, BadQuantity>`, not an `Int`, so it cannot be used in arithmetic; it must be taken out with a step.
+fn refund(line, payment) = do {
+  unit <- Stock.price(line)
+  quantity <- checked(line.sku, line.quantity)
+  pure(unit * quantity - fee(payment))
+}
+
+6.
+// GUESS: the record `sample` has the type `Line`, since `Line` is that record type, so an instance for `Line` covers it.
+instance Label<Line> {
+  fn label(line) = "${line.quantity} x ${line.sku}"
+}

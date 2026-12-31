@@ -1,0 +1,43 @@
+1. Type of checkout
+
+(Line, Payment) -> Effect<Unit, [UnknownItem, Declined], [Stock, Bank, Console]>
+
+2. buy
+
+fn buy(line, payment) = do {
+  cost <- lineCost(line)
+  receipt <- pay(payment, cost)
+  pure(receipt)
+}
+
+Failure cases a caller must handle: BadQuantity, UnknownItem, Declined
+
+3. placeOrNone
+
+fn placeOrNone(line, payment) =
+  place(line, payment) handle {
+    UnknownItem(_) -> pure("none")
+    OutOfStock(_) -> pure("none")
+  }
+
+4. ready
+
+Services trial still needs: Bank, Console
+
+let ready = trial provide { Bank: fakeBank, Console: quietConsole }
+
+5. refund
+
+Wrong: checked(...) returns Result<Int, BadQuantity>, not Int, so `*` cannot multiply by it (nothing converts).
+
+fn refund(line, payment) = do {
+  unit <- Stock.price(line)
+  quantity <- checked(line.sku, line.quantity)
+  pure(unit * quantity - fee(payment))
+}
+
+6. Announcing lines
+
+instance Label<Line> {
+  fn label(line) = "${line.quantity} x ${line.sku}"
+}

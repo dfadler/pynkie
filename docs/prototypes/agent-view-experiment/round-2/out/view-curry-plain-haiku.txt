@@ -1,0 +1,37 @@
+1.
+(Line, Payment) -> Effect<Unit, [UnknownItem, Declined], [Stock, Bank, Console]>
+
+2.
+buy : (Line, Payment) -> Effect<String, [BadQuantity, UnknownItem, Declined], [Stock, Bank]>
+buy line payment = do {
+  cost <- lineCost line
+  pay payment cost
+}
+Failure cases a caller of buy must handle: BadQuantity, UnknownItem, Declined.
+
+3.
+placeOrNone : (Line, Payment) -> Effect<String, Declined, [Stock, Bank]>
+placeOrNone line payment =
+  place line payment handle {
+    UnknownItem _ -> pure "none"
+    OutOfStock _ -> pure "none"
+  }
+
+4.
+Services trial still needs: Bank, Console.
+// GUESS: a single provide block takes several services at once.
+ready = trial provide { Bank: fakeBank, Console: quietConsole }
+
+5.
+Wrong: checked returns Result<Int, BadQuantity>, not Int, so it cannot be multiplied; it must be taken out of the Result with <-.
+refund : (Line, Payment) -> Effect<Int, [UnknownItem, BadQuantity], Stock>
+refund line payment = do {
+  unit <- Stock.price line
+  quantity <- checked line.sku line.quantity
+  pure (unit * quantity - fee payment)
+}
+
+6.
+instance Label<Line> {
+  label line = "${line.quantity} x ${line.sku}"
+}

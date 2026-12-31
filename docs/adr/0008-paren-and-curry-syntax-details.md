@@ -9,7 +9,7 @@ ADR 0004 fixed two surface syntaxes over one language. This records what they ar
 - **Line ends.** A line break ends a statement in both syntaxes. A statement continues onto the next line while a bracket is open, when the line ends in an operator, comma or arrow, or when the next line starts with `.`, a pipe, or one of the postfix keywords `with`, `provide` and `handle`. `;` separates two statements on one line. Indentation never means anything. This amends ADR 0004, which said whitespace is never significant.
 - **Sequencing.** A step is written `name <- effect` in both syntaxes. A step nested inside an expression is `(<- effect)`.
 - **The optional type** is `Option`, with cases `Some` and `None`, in both syntaxes. The names appear in exported `.d.ts` types.
-- **Operators.** Programs may define operators in both syntaxes. Each operator is an alias of a named function, so every use can be searched for and converted.
+- **Operators.** Programs may define operators in both syntaxes. Each operator is an alias of a named function, so every use can be searched for and converted. ADR 0027 gives the definition: `operator <> = append like +`.
 - **`Effect`'s parameters** are written value first, then failures, then services, in both syntaxes: `Effect<String, AppError, FileSystem>`. `Effect<String>` cannot fail and needs nothing.
 - **Record update** is `record with { field: value }` in both syntaxes, and nests: `c with { address with { city } }`. An update may change a field's type. It may not add a field, so a mistyped field name is an error.
 - **Tuples** are written with parentheses in both syntaxes: `("ada", 36)`.

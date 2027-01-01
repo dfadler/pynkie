@@ -1,6 +1,6 @@
 # Ideas from popular languages for Pynkie
 
-Date: 2027-01-01. Eight readers each took a group of languages and wrote a cited note in `research_notes/Ideas from popular languages/`. This report ranks what they found by how soon it needs a decision. Nothing here is decided, and nothing proposes cutting scope.
+Date: 2027-01-01. Eight readers each took a group of languages and wrote a cited note. The notes are kept outside this repository. This report ranks what they found by how soon it needs a decision. Nothing here is decided, and nothing proposes cutting scope.
 
 "Gap" means a keyword search of `docs/adr` (open ADR pull requests included for the repeated ideas) and the project map found no decision. It is not a full read of every ADR.
 
@@ -57,9 +57,9 @@ Suggested start: 1, then 3, then 2. Idea 1 is small and closes a silent failure,
 
 ## Decisions these challenge
 
-- **Map, "no extension flags, ever":** it leaves no way to trial a feature before it is permanent. A separate `next` compiler whose packages cannot be published would keep the rule for the ecosystem (JVM note, idea 8).
-- **ADR 0019 at the boundary:** TypeScript data often uses `kind` or string literals as discriminators. Foreign types could declare the name and values (TypeScript note, idea 5).
-- **ADR 0017:** naming case fields at construction and in patterns (TypeScript note, idea 12).
+- **Map, "no extension flags, ever":** it leaves no way to trial a feature before it is permanent. A separate `next` compiler whose packages cannot be published would keep the rule for the ecosystem.
+- **ADR 0019 at the boundary:** TypeScript data often uses `kind` or string literals as discriminators. Foreign types could declare the name and values.
+- **ADR 0017:** naming case fields at construction and in patterns.
 
 ## Traps other languages fell into
 
@@ -73,7 +73,7 @@ Suggested start: 1, then 3, then 2. Idea 1 is small and closes a silent failure,
 
 ## External claims
 
-A second reader checked these eight against official sources. The other claims in the notes are as their reader reported them.
+A second reader checked these eight against official sources. The other claims in this report are as one reader reported them, without a source here.
 
 - [TypeScript 7.0](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/) (2026-07-08) shipped without a programmatic API; [7.1](https://devblogs.microsoft.com/typescript/announcing-typescript-7-1/) (2026-12-17) ships a new, different one. ADR 0005's binding generator should be designed against it.
 - [Go](https://go.dev/blog/inliner) inlines calls to `//go:fix inline` functions, refusing some cases.
@@ -86,4 +86,4 @@ A second reader checked these eight against official sources. The other claims i
 
 ## Not covered
 
-Visual Basic, Delphi, Fortran, COBOL, Prolog, Solidity, Groovy and assembly had no reader. Haskell, PureScript, Elm, JavaScript and the FP books were already researched. Most web pages were read through a summarising fetch tool, and each note lists what its reader could not open or recalled from memory.
+Visual Basic, Delphi, Fortran, COBOL, Prolog, Solidity, Groovy and assembly had no reader. Haskell, PureScript, Elm, JavaScript and the FP books were already researched. Most web pages were read through a summarising fetch tool, and some claims were recalled from memory.

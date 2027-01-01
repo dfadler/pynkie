@@ -28,8 +28,8 @@ Treat each idea below as plausible, not proven.
 
 Blood's CI checks the skill against the compiler: the command table against the parser, one error-reference row per diagnostic code, no hint that teaches removed syntax, and advertised standard-library signatures that compile. Zero shows what happens without it: its documents ran ahead of and disagreed with its tool.
 
-- **Pynkie has:** a guide and skill generated from one source, and tested guide coverage (ADR 0007).
-- **Add:** compile every example in the guide and skill; check command and diagnostic-code lists against the binary; give each guide topic a size budget.
+- **Pynkie has:** a guide and skill generated from one source, tested guide coverage (ADR 0007), and documentation examples that run as tests (ADR 0040).
+- **Add:** make sure that covers every example in the guide and skill; check command and diagnostic-code lists against the binary; give each guide topic a size budget.
 - **Cost:** small if commands and codes each have one registry from the start.
 
 ### 2. A gate on the agent's experience
@@ -60,8 +60,8 @@ Zero's CI hashes everything an agent sees (skills, `--help`, tool list). A chang
 
 The common failure across all three: a check passes because the specification is weak. Rattle documents many ways this happens and only advises breaking the code by hand. Zero's CI rejects impossible preconditions and trivial postconditions.
 
-- **Pynkie has:** law checks (`Seq.checkLaws`), property tests with `cover` (ADR 0033, unmerged).
-- **Add:** a command that mutates a definition and reports whether any test notices; fail a property whose generated cases are all discarded; report what a run did not check.
+- **Pynkie has:** law checks (`Seq.checkLaws`), property tests with `cover` and `Test.pre`, whose discards count against a bound (ADR 0033).
+- **Add:** a command that mutates a definition and reports whether any test notices; report what a run did not check.
 - **Cost:** mutation runs are slow and heuristic.
 
 ### 6. Skip tests that cannot have changed

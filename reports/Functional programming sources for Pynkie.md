@@ -1,6 +1,6 @@
 # Functional programming sources for Pynkie
 
-A second pass after the book notes in [pynkie#97](https://github.com/dfadler/pynkie/pull/97). Six reading notes in [research_notes/Functional programming sources for Pynkie](../research_notes/Functional%20programming%20sources%20for%20Pynkie/) cover Okasaki's thesis, Harper's *Programming in Standard ML*, Van Roy and Haridi (two notes), King and Syme on abstraction and recursion, and Haxl, structured concurrency and the laziness debate.
+A second pass after the book notes in [pynkie#97](https://github.com/dfadler/pynkie/pull/97), which was closed unmerged. Six reading notes in [research_notes/Functional programming sources for Pynkie](../research_notes/Functional%20programming%20sources%20for%20Pynkie/) cover Okasaki's thesis, Harper's *Programming in Standard ML*, Van Roy and Haridi (two notes), King and Syme on abstraction and recursion, and Haxl, structured concurrency and the laziness debate.
 
 Nothing here proposes cutting a feature. The designs are proposals; none is built or prototyped.
 
@@ -23,7 +23,7 @@ These change what programs mean or what a package promises.
 
 ### 1. Do `&&` and `||` short-circuit?
 
-ADR 0029 lists both, and ADR 0027 makes operators named functions, so as written both sides would be evaluated. A TypeScript writer will assume otherwise. Proposal: a parameter marker, `fn and(left: Bool, right: lazy Bool): Bool`. The caller writes a plain expression, the compiler delays it, and `&&`, `Option.withDefault` and user control functions become ordinary Pynkie. Inline the two operators to JavaScript's own. To settle: the marker's place in the function's type when passed as a value, and how it meets `|>` and holes.
+ADR 0029 lists both, and ADR 0027 makes operators named functions, so as written both sides would be evaluated (ADRs re-checked on `main` after ADR 0040). A TypeScript writer will assume otherwise. Proposal: a parameter marker, `fn and(left: Bool, right: lazy Bool): Bool`. The caller writes a plain expression, the compiler delays it, and `&&`, `Option.withDefault` and user control functions become ordinary Pynkie. Inline the two operators to JavaScript's own. To settle: the marker's place in the function's type when passed as a value, and how it meets `|>` and holes.
 
 ### 2. Can a module export a type and hide its constructors?
 

@@ -17,7 +17,7 @@ This settles what ADRs 0017 and 0027 left open.
 
 - `derive Eq, Ord, Debug for Colour` is a statement at the top level of a module. It declares the named instances, written by the compiler from the type's description (ADR 0003).
 - It follows the rule for where an instance may live (ADR 0011): the module is in the package of the type or of the class.
-- A class is derivable when its package supplies a derivation; `Eq`, `Ord`, `Debug` and `Mappable` are (ADRs 0003, 0029). `ToString` is not: text for people is written by hand.
+- A class is derivable when its package supplies a derivation; `Eq`, `Ord`, `Debug` and `Mappable` are (ADRs 0003, 0029), and so is the test library's `Arbitrary` (ADR 0033). `ToString` is not: text for people is written by hand.
 - For a type with parameters the compiler adds the constraints the instance needs: `derive Eq for Option` gives `instance Eq<Option<a>> where Eq<a>`.
 
 ## Considered Options
@@ -33,7 +33,7 @@ This settles what ADRs 0017 and 0027 left open.
 - `fail` is not a keyword, so `Effect.fail` in the last line of a `handle` arm is how a program turns one failure into another.
 - `derive`, `for` and `throw` join the reserved words of both syntaxes.
 - A type's derived instances are not visible at its declaration; the instances-in-scope query of ADR 0007 is how a reader finds them.
-- How a library supplies a derivation for its own class is not decided here; the first library needs only the built-in four.
+- How a library supplies a derivation for its own class is not decided here; the first slice needs only the five named above, which the compiler derives itself.
 - Not decided here: deriving through a wrapper type, unnamed instances, and the syntax by which a class's package states its derivation.
 
 Decided on 2026-12-31. The project owner asked for the session's recommendations to be taken without a round of questions, and no option sheet was written; the options weighed are the ones listed above. Issue: [100](https://github.com/dfadler/pynkie/issues/100).

@@ -37,6 +37,7 @@ test "a final line end starts no line" =
 - The source tree holds files that are not part of the package's modules. `exposed` and `entry` in `pynkie.toml` cannot name them (ADR 0024).
 - `Test.equal` in the example is a placeholder. The assertion functions, and how a property test of ADR 0025 is declared, belong to the test library.
 - Nothing here was parsed.
-- Not decided here: the `Test` module's functions, selecting tests by name, a set-up shared between tests, and snapshot tests.
+- ADR 0033 decides the `Test` module's functions and adds one service a test may leave unprovided, `Test.Draw`.
+- Not decided here: selecting tests by name, a set-up shared between tests, and snapshot tests.
 
 Decided on 2026-12-31. The project owner asked for the session's recommendations to be taken without a round of questions, and no option sheet was written; the options weighed are the ones listed above. Issue: [102](https://github.com/dfadler/pynkie/issues/102).

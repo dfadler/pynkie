@@ -1,3 +1,7 @@
+## Private sources
+
+This repository is public. Ask before committing, pushing or posting anything derived from the private `pynkie-sources` material (notes, summaries, reports).
+
 ## Agent skills
 
 ### Issue tracker

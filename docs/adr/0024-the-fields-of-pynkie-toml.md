@@ -39,8 +39,8 @@ The line counter's file, with the platform package's name still a placeholder:
 edition = "2027"
 entry = ["Main"]
 exposed = ["Text.Lines"]
-platform = "@pynkie/cli-platform"
-foreign = ["@pynkie/cli-platform"]
+platform = "@pynkie/cli"
+foreign = ["@pynkie/cli"]
 ```
 
 ## Considered Options

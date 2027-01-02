@@ -15,7 +15,7 @@ This amends ADR 0017, under which construction and patterns were positional only
 
 **Calls**
 
-- A call never names its arguments, and a parameter has no default. The way to do both is a record of options: `connect({ defaults with port: 80 })`, as `with` is already written (ADR 0008). `f(name: x)` and a default in a signature are errors that name this.
+- A call never names its arguments, and a parameter has no default. The way to do both is a record of options: `connect(defaults with { port: 80 })`, as `with` is already written (ADR 0008). `f(name: x)` and a default in a signature are errors that name this.
 
 **`??`**
 

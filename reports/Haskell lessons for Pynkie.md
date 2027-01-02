@@ -228,3 +228,36 @@ Not tested: Safari and Firefox, recursion through a foreign JavaScript callback 
 - **Instances for records:** the compiler supplies equality, ordering, printing and encoding structurally. Anything else needs a named wrapper type.
 - **Operators:** a fixed set backed by type classes, plus a pipe. No user-defined operators.
 - **Extensions:** none. Change comes only through editions.
+
+## Outcomes
+
+Routed from the backlog by one agent per report group; see `.claude/skills/research/routing.md`.
+
+| finding | outcome | where |
+|---|---|---|
+| Settle which instances structural records get, and whether users may write them. | decided | #32 |
+| Design editions: what changes, per-package scope, coexistence in one program. | fog | #2 |
+| Ship one explicit lazy type in the standard library so nobody invents several. | fog | #2 |
+| One text type and one bytes type; no bare length or integer index. | decided | ADR 0012 |
+| Distinct Int and Float, checked 53-bit, sized ladder, no Haskell numeric hierarchy. | decided | ADR 0012 |
+| No partial functions; head and indexing return an optional. | decided | ADR 0029 |
+| Nested record update built in so optics stay optional. | fog | #2 |
+| No extension flags ever; one language per edition; record as ADR. | fog | #2 |
+| Compiler reports per-definition checking time and solving depth. | fog | #2 |
+| Formatter or linter decides when concrete names like List.map beat general map. | fog | #2 |
+| Blessed way for dependencies, test substitution and state; failure cases infer and merge. | decided | ADR 0006 |
+| Scoped child tasks, cleanup always runs, interruption only between steps. | decided | ADR 0042 |
+| Failures carry raise location and effect chain from day one. | decided | ADR 0014 |
+| State compile and editor latency budgets with a benchmark corpus in CI. | decided | #148 |
+| Budget and benchmark for cold and release builds, editor actions on large project. | fog | #2 |
+| Four optimisation profiles, per-dependency override, prebuilt dependency artifacts. | decided | ADR 0019 |
+| One dependency cache keyed by compiler, package and profile, shared across worktrees. | fog | #2 |
+| No compile-time code execution; built-in deriving covers common cases. | fog | #2 |
+| Compiler lists call sites where a class was not resolved statically, and why. | fog | #2 |
+| One toolchain binary; compiler is a query library shared with the language server. | decided | ADR 0009 |
+| New compiler compiles every older edition; upgrading never forces dependency changes. | decided | ADR 0005 |
+| Publish refuses a version number that understates the exported type change. | decided | ADR 0005 |
+| Documentation examples are compiled and run as tests. | decided | ADR 0040 |
+| Publishing requires documentation on every export. | fog | #2 |
+| Book and guides cover intermediate application architecture, not only beginners. | decided | #17 |
+| Retry on engine overflow instead of depth counter; compiled state machine, not generators. | decided | ADR 0013 |

@@ -105,3 +105,24 @@ Each had a wrong part; the note says which. Separately checked claims from the s
 - LeetProof with the Microsoft proof-oriented tests ([paper](https://arxiv.org/html/2604.16584)): property tests caught 2 of 7 bad specs an LLM judge passed, so 5 remained, not 3 (the paper is internally inconsistent here).
 - ParseGap ([paper](https://arxiv.org/html/2611.29546)): only 13 of the 17 root causes are Bash behaviour differences, not all 17. The checker judged the ShellPlan figures (0/4,174 attacks admitted; 93 to 74 of 100 benign tasks) correct.
 - Lean kernel hunt with hacked-proof spread ([postmortem](https://leodemoura.github.io/blog/2026-8-24-postmortem-for-the-kernel-soundness-bug-hunt/), [paper](https://arxiv.org/html/2612.15466v1)): the independent checker nanoda did accept one bogus proof (the `is_prop` bug).
+
+## Outcomes
+
+Routed from the backlog by one agent per report group; see `.claude/skills/research/routing.md`.
+
+| finding | outcome | where |
+|---|---|---|
+| Report proved, tested, assumed or unchecked per run; list exports no law mentions. | fog | #2 |
+| Build executable laws and property tests first; proof is a later labelled tier; show owner accepted and rejected examples. | fog | #2 |
+| Checker runs clean, takes obligations only from the owner file, compares elaborated laws, rejects extra axioms. | fog | #2 |
+| No agent-side foreign replacement of a proved definition; trust markers are assumptions listed in verification reports. | fog | #2 |
+| A law must say whether it holds only on runs that finish without crashing; decide totality. | fog | #2 |
+| Any solver encoding must match ADR 0012 Int and float semantics, not SMT IEEE. | fog | #2 |
+| Differential-test emitted JavaScript against a reference interpreter or executable model from the start. | fog | #2 |
+| Test runtime controls scheduling and faults by seed; every async source goes through the runtime. | fog | #2 |
+| Liveness tests need a phase where faults stop and a recovery budget. | fog | #2 |
+| Effects stay structured values (argument arrays, typed paths), never shell strings. | fog | #2 |
+| Experiment: do laws reject wrong code and mutants? | decided | #131 |
+| Experiment: give agents frozen laws, score on held-out ones, log cheating. | fog | #2 |
+| Experiment: seeded effect interpreter with planted lost update; measure replay and shrinking. | fog | #2 |
+| Use an existing implementation as spec to verify optimisations and refactorings without hand-written laws. | fog | #2 |

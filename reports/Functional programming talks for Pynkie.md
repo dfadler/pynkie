@@ -125,3 +125,57 @@ Not yet avoided:
 - **One reader per lane,** with no second read. This report was written from the notes; no transcript was reopened.
 - **Lane ranks are rough:** lanes share speakers (Feldman, Hickey, Wlaschin appear in several).
 - **Off-topic talks, about 40 of 177** (counted from each note's "off-topic" and "mostly off-topic" labels): Haskell 4 of 5, laziness 4; AI, errors, OCaml, theory, TypeScript and types 3 each; Clojure, concurrency, performance and Scala 2 each; adoption, data, design, Elm, others and tooling 1 each; domain, effects, F#, PureScript and testing 0. The Haskell lane needs a new batch, and the AI and tooling talks are not about functional programming.
+
+## Outcomes
+
+Routed from the backlog by one agent per report group; see `.claude/skills/research/routing.md`.
+
+| finding | outcome | where |
+|---|---|---|
+| Additive promises associativity while Float joins it; regrouping floats changes results. Define promise; forbid regrouping. | defect | #159 |
+| Fixed-percentage Test.cover with random seed can pass then fail; needs statistical or counted rule. | defect | #160 |
+| Shrinker keeps any still-failing edit, so may end on another bug; require same failure, record others. | ticket | #168 |
+| Half of cases enumerate smallest inputs; propose probe for finiteness, interleave and ramp sizes, long tails. | ticket | #169 |
+| No ADR says how Gen.int spreads values; bias to range ends and repeats. | ticket | #170 |
+| Type with private cases assumed by ADR 0033 but no spelling; derived generators and decoders must use checking function. | decided | #140 |
+| Timeout cannot end hung foreign call; add signal clause naming AbortSignal. | decided | ADR 0042 |
+| Exported effects should accept run({ signal }) from JavaScript callers. | fog | #2 |
+| Say how a handle arriving after its task stopped is closed. | fog | #2 |
+| Long pure loop blocks timers; runtime needs yielding step budget. | decided | ADR 0042 |
+| modelRun next never sees the result; allow multiple allowed outcomes and an invariant field. | fog | #2 |
+| checkPure misses argument mutation; snapshot arguments and compare after call. | ticket | #171 |
+| Fail-then-pass record is not shrunk; counted --shrink-repeat would handle races. | fog | #2 |
+| && and \|\| must short-circuit. | decided | ADR 0029 |
+| all, race, timeout, limited traversal, fail-fast versus supervising scopes. | decided | ADR 0042 |
+| One pull-based Stream with scoped cleanup and Web Streams interop; bounded replaceable Queue. | fog | #2 |
+| Command diffing services, failures, trust markers and foreign bindings between versions; review by authority. | fog | #2 |
+| State rewrites as promises; pynkie query says which applied or blocked; tests assert one pass. | fog | #2 |
+| Dict, Set, persistent vector: decide iteration order, export ReadonlyMap, benchmark. | fog | #2 |
+| Unknown-field choice, None and date encodings, decoder shows expected shape. | fog | #2 |
+| Record-shaped all returning each field's failure. | fog | #2 |
+| Report what each _ covers and offer an expand-the-cases fix. | fog | #2 |
+| Project lint rules as pure Pynkie functions over the shared tree with stable codes. | fog | #2 |
+| Redaction per service or type; export a run and replay as test. | fog | #2 |
+| Library receives literal parts and values separately for SQL, shell, HTML. | decided | #139 |
+| Library ships rewrite as data; publish asks for one on a break. | fog | #2 |
+| Checked local block or named-state fold that stays pure. | fog | #2 |
+| Add an empty type Never. | fog | #2 |
+| Decide whether a type variable in an annotation means for all. | ticket | #172 |
+| Opaque foreign types for handles. | fog | #2 |
+| Never run package install scripts. | fog | #2 |
+| Owned scheduler draws interleavings, fakes inject faults, fake clock jumps; replay and shrink races. | fog | #2 |
+| Optimisation rules property-tested; middle stage type-checked after every pass. | fog | #2 |
+| Export recorded run, shrink with pynkie reduce --keeps code, commit it. | fog | #2 |
+| Record extend, merge, pick, per-use selections, lossless decoding, field names as values. | fog | #2 |
+| Packages ship advice keyed to definitions; agent skills cover dependencies. | fog | #2 |
+| Libraries declare own type errors beside signatures, tested with @expect-error. | fog | #2 |
+| Converter generates agreement test between TypeScript original and Pynkie port. | fog | #2 |
+| One service declaration yields client, server, schema and fake; network failure typed. | fog | #2 |
+| Playground with permanent links showing Paren, Curry and emitted JavaScript. | decided | #126 |
+| Hand back original array when unchanged so React callers keep identity. | fog | #2 |
+| Secret type with no printing instance to keep secrets out of browser and output. | fog | #2 |
+| Diagnostic suggests wrapper types for same-shaped records or swapped arguments. | fog | #2 |
+| Measure binding generator coverage of real libraries. | fog | #2 |
+| No latency budget for feedback. | fog | #2 |
+| Publish diff classifies easing a parameter to Option as break and ships rewrite. | fog | #2 |
+| Reference cell operations are undecided; fakes need state inside an effect. | ticket | #173 |

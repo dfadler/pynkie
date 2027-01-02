@@ -238,3 +238,22 @@ Four experiments, one per problem, would convert the remaining inference into ev
 The four problems turn out to share one shape. In each, the tempting single mechanism (compile to Wasm for the stack, `BigInt` for wide integers, one representation everywhere, a smaller feature set for size) is either wrong or expensive, and the cheap answer is a fast path that covers almost all executions plus a slower twin that takes over at a boundary the compiler can see: a depth counter, a type, a load-time capability check. Twins appear four times in this report, for stack depth, for bounced tail calls, for Wasm islands and for the JavaScript fallback, and they are all sound for the same reason: Pynkie is pure and its semantics are defined by the language, so two compiled versions of a function cannot be told apart. That makes "same result on every path" the property worth testing hardest, and it turns ADR 0005's rule that development and release builds must agree from a build-system rule into the foundation of the whole design.
 
 It also reorders the work. The middle stage of the compiler needs three things earlier than a JavaScript-only plan would suggest: a calling convention that can carry a bounce, a numeric primitive layer with defined edge cases, and deterministic output ordering. None of them requires deciding how much Wasm to emit, and all of them keep every option in this report open.
+
+## Outcomes
+
+Routed from the backlog by one agent per report group; see `.claude/skills/research/routing.md`.
+
+| finding | outcome | where |
+|---|---|---|
+| Loops, merged groups, depth-counted bounce for unknown callees | decided | ADR 0013 |
+| Depth counter switching to a flat-stack heap twin | decided | ADR 0013 |
+| Tail recursion modulo context for constructor-guarded recursive calls | fog | #2 |
+| Run programs in a large-stack Node Worker so twins rarely trip | fog | #2 |
+| Scalar Wasm islands for 64-bit and SIMD kernels, each with a JavaScript twin | fog | #2 |
+| Define Int, sized types, overflow, division, shifts, conversions identically across targets | decided | ADR 0012 |
+| Represent Int64 as two words rather than BigInt internally on JavaScript | fog | #2 |
+| Host strings, dead-code elimination, Binaryen, stripped names, code splitting for Wasm output | fog | #2 |
+| Stable function order for dictionary compression; instantiateStreaming loader | fog | #2 |
+| Middle stage needs bounce-capable convention, numeric primitives, deterministic output early | decided | ADR 0013 |
+| Test that every compiled path gives the same result | decided | ADR 0005 |
+| Benchmark twins at realistic program size, unknown dispatch, Firefox and Safari | fog | #2 |

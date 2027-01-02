@@ -1,6 +1,6 @@
-# Research triage: draft for approval
+# Research triage
 
-Nothing here has been filed or added to the map. Each finding was routed by one agent; "verified" means it read the ADR, not that anything was built. Per-finding rows are in [triage/](triage/).
+Approved and filed on 2027-01-01: #159 to #180, comments on #140 and #122, and 25 lines on the map (#2). Each finding was routed by one agent; "verified" means it read the ADR, not that anything was built. Per-finding rows are in [triage/](triage/).
 
 Counts before merging duplicates: 10 defect, 15 ticket, 178 fog, 97 decided, 4 rejected.
 

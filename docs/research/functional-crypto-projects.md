@@ -76,3 +76,18 @@ Awards paid in ada or ETH carry price risk. Applicant-country eligibility and ta
 - On-chain language shares come only from the survey.
 - How well existing TypeScript libraries already handle blueprints.
 - Whether Pynkie's integers, bytes and stack model map onto Plutus Core cost limits.
+
+## Outcomes
+
+Routed from the backlog by one agent per report group; see `.claude/skills/research/routing.md`.
+
+| finding | outcome | where |
+|---|---|---|
+| Crypto grants as near-term income. | rejected | Report found no route that pays for an unimplemented language. Funding itself tracked in #149. |
+| Compare dev and release build outputs on the same inputs. | decided | ADR 0034 |
+| Keep a language-agnostic conformance suite so other backends are checkable. | decided | ADR 0034 |
+| Typed-effect off-chain SDK over Mesh or Lucid Evolution with a fake ledger service. | fog | #2 |
+| Generate typed bindings from CIP-57 contract blueprints; check existing TypeScript libraries first. | fog | #2 |
+| Add an Untyped Plutus Core output target covering on-chain code. | fog | #2 |
+| Run a real Cardano binding through the binding generator coverage target. | fog | #2 |
+| Contribute to Cardano Haskell or Aiken to learn before Pynkie runs. | rejected | A personal activity, not a Pynkie change or decision. |

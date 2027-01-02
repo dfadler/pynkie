@@ -258,3 +258,44 @@ Areas the notes did not research at all, so the report is silent on them: Immer,
 The picture that emerges is that JavaScript in 2026 is a better *host* and a worse *model* than it was when Elm, PureScript and Gleam made their choices. As a host it now offers stable ESM everywhere including from `require`, standard import attributes, a source-map format that can describe a foreign language's scopes, and provenance-backed publishing; these make a small language's packaging and debugging tractable in ways they were not. As a model it has moved away: TC39 withdrew value types, cannot agree on a pipe token, demoted decorators, and has left pattern matching untouched, while TypeScript has committed to adding no expression syntax at all. Pynkie should therefore take everything from the platform's plumbing and nothing from its language-design pipeline.
 
 Three of the remaining decisions interact and are best taken together. The data representation (erased or tagged optionals, public or private variant layout, curried or uncurried functions) determines how cheap interop is and what the `.d.ts` can honestly say. The per-file versus whole-program split determines both bundler integration and how type-class dictionaries are eliminated. And the stack-safety tier determines what the standard library is allowed to assume. Each has a cheap experiment the notes could not substitute for: a benchmark of bind closures against generators and of frozen against unfrozen records on current V8 and JavaScriptCore, and a trampoline overhead measurement. Running those three before writing the compile-target ADR would convert most of this report's inference into evidence.
+
+## Outcomes
+
+Routed from the backlog by one agent per report group; see `.claude/skills/research/routing.md`.
+
+| finding | outcome | where |
+|---|---|---|
+| Emit ESM only; require(esm) covers CommonJS callers | decided | ADR 0016 |
+| Emitted modules never await at load | decided | ADR 0002 |
+| State floor as ECMAScript edition, syntax separate from built-ins | decided | ADR 0019 |
+| Compiler supplies tail calls and stack safety, including mutual recursion | decided | ADR 0013 |
+| JavaScript first; Wasm a later backend | decided | ADR 0005 |
+| Print .d.ts from Pynkie's own types | decided | ADR 0019 |
+| How exports with class constraints or higher-kinded types appear in .d.ts and reach JS callers | ticket | #180 |
+| Ordered tree or hashed trie for the default Map, seeded hashing, collection-specific equality | fog | #2 |
+| Leave room for TC39 Composites as key representation | rejected | Stage 2 and unstable; report says do not design around it |
+| Variant and record layout: tag first, sorted fields, public and TypeScript-readable | decided | ADR 0019 |
+| Do not freeze values by default | decided | ADR 0005 |
+| Whether functions are curried at runtime | decided | ADR 0005 |
+| Tagged or erased Option, Int width, division by zero, String length | decided | ADR 0012 |
+| Effect runtime is an iterative loop with a heap continuation stack | decided | ADR 0013 |
+| Forked task start order, operation budget and host yield, injectable scheduler | fog | #2 |
+| Compile sequencing to nested closures, not generators | decided | ADR 0005 |
+| Adopt Symbol.dispose values into scopes, asyncDispose for JS callers, host context hook | fog | #2 |
+| Surface form for resource scopes and registering cleanup | fog | #2 |
+| Whether interruption is a third visible outcome | fog | #2 |
+| Foreign declaration states throw, reject and decode contract; runtime always catches | decided | ADR 0028 |
+| Whether defects are recoverable or only reported | decided | ADR 0042 |
+| JS caller gets a promise rejecting with a wrapper; sync only if proved | decided | ADR 0019 |
+| Streams over Effect, converting to async iterators and Web Streams | fog | #2 |
+| Date and time on Temporal's model with optional polyfill | fog | #2 |
+| Linked list or array as default sequence | decided | ADR 0021 |
+| Worker offload for parallelism | fog | #2 |
+| Do not wait on TC39; avoid misleading \|>, match, enum, union tokens | decided | ADR 0017 |
+| A Pynkie data import maps to JavaScript import attributes | fog | #2 |
+| Per-module development builds, whole-program release | decided | ADR 0005 |
+| Vite plugin and Node registerHooks loader for .pnk files | decided | #122 |
+| Libraries ship compiled ESM plus source on npm; compiler as per-platform binaries | decided | ADR 0005 |
+| Publish with npm trusted publishing and provenance | fog | #2 |
+| Which language the compiler is written in | decided | ADR 0009 |
+| Emit source-map scopes from the start | decided | ADR 0005 |

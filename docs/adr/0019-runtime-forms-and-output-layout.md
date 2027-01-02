@@ -101,7 +101,7 @@ This specifies what ADR 0005 promised ("the runtime form of every sum type and r
 - `package.json` now holds four fields a person should not edit by hand, and `pynkie check` covers `bin` as it does the other three.
 - Each exported function is two functions in the output.
 - The types resolve only where the standard library's package is installed, and anyone can forge a string brand with a cast. The boundary check, not the brand, guards parameters (ADR 0012).
-- The standard library package, the runtime package and the platform package are named `@pynkie/std`, `@pynkie/runtime` and `@pynkie/cli-platform` in the examples. Those names are placeholders.
+- The standard library package, the runtime package and the platform package are named `@pynkie/std`, `@pynkie/runtime` and `@pynkie/cli-platform` in the examples. Those names are placeholders. ADR 0031 names the platform package `@pynkie/cli`.
 - Not decided here: the layout of the `.pynkie/` cache, the version range a package states for the runtime, the format of the sites table, how chunks are named, and the remaining fields of `pynkie.toml`. What a failed boundary check does, and how the setting for it works, were first listed here and are decided by ADRs 0014 and 0023.
 
 Decided with the project owner on 2026-12-31 in [issue 58](https://github.com/dfadler/pynkie/issues/58). Option sheet: [runtime forms and output layout](https://github.com/dfadler/pynkie/blob/prototype/output-options/docs/prototypes/output-options/README.md).

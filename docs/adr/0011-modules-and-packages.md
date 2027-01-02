@@ -5,7 +5,7 @@ A module is one source file and its path is its name: `src/Text/Lines.p.pnk` is 
 ## Decisions
 
 - **Naming:** the path under the package's source root is the module's name. The file has no module header.
-- **Exports:** a definition is private to its module unless it carries `pub`.
+- **Exports:** a definition is private to its module unless it carries `pub`. A `pub type` exports its cases with it, so an importer may build and match them; `pub failure` and `pub service` likewise export all they declare. A way to export a type and keep its cases private is wanted and not yet decided ([issue 140](https://github.com/dfadler/pynkie/issues/140); amended on 2027-01-01).
 - **Imports:** `import Text.Lines` gives qualified names (`Lines.count`). An alias and a selective list (`exposing (count, Stats)`) are available. Importing everything unqualified is allowed only from a module of the same package. A fixed list of standard library modules and names is in scope with no import (amended by ADR 0021).
 - **Cycles:** modules of one package may import each other in a cycle, and the compiler checks them as one unit. Packages form no cycle.
 - **Annotations:** exported definitions must carry type annotations when a package is published; the formatter writes them (ADR 0007). Applications and unpublished code stay fully inferred.

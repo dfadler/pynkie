@@ -9,7 +9,7 @@ ADR 0008 fixed the spellings the two syntaxes share. This records how a program'
 - **Functions and values.** Paren writes types inline: `pub fn count(text: String): Int = ...`. Curry writes a signature line and an equation: `pub count : String -> Int`, then `count text = ...`. `pub` goes on the signature when there is one. A signature may write `_` for a part it leaves to inference.
 - **One equation.** A Curry function is one equation with a `match`. Several equations with patterns are an error that names the fix, because Paren has no form to convert them to.
 - **Type declarations.** A new type lists its cases in braces in both syntaxes: `type Source { Stdin, File(path: String) }`. `type Stats = { ... }` names an existing type. `type T = A | B` is an error that names the fix.
-- **Case fields are always named:** `failure NotFound(path: String)` in Paren and `failure NotFound (path : String)` in Curry. Construction and patterns stay positional.
+- **Case fields are always named:** `failure NotFound(path: String)` in Paren and `failure NotFound (path : String)` in Curry. Construction and patterns stay positional. ADR 0043 lets a use name them as well.
 - **A closed set** of failure cases or services is written with `only`: `only [Exit]`. `main` needs no annotation. The compiler checks its inferred type against the type the platform declares, and the platform names that type (`Cli.Program`) for anyone who writes it.
 
 ### Expressions
@@ -68,6 +68,6 @@ ADR 0008 fixed the spellings the two syntaxes share. This records how a program'
 - The pipe's property is a new idea in operator definitions, which have no syntax yet. No other language was found that does this.
 - Reading a property of a thrown JavaScript value can run code, so the runtime copies the three fields before Pynkie code sees them. An error whose useful data is elsewhere needs more than this.
 - The name of the text-conversion type class belongs to the core library decision.
-- Not decided here: how Curry writes a lambda with several parameters, raw strings, `if`, a local `let` in Curry, how an operator is defined, list and number literals, type class declarations, how a failure is raised, the keys of `provide`'s record, and the rest of a foreign declaration (renamed exports, promises, the trust marker's spelling; since decided by ADR 0028). ADR 0026 has since decided `if`, local bindings, list and number literals and the keys of `provide`.
+- Not decided here: how Curry writes a lambda with several parameters, raw strings, `if`, a local `let` in Curry, how an operator is defined, list and number literals, type class declarations, how a failure is raised (since decided by ADR 0030), the keys of `provide`'s record, and the rest of a foreign declaration (renamed exports, promises, the trust marker's spelling; since decided by ADR 0028). ADR 0026 has since decided `if`, local bindings, list and number literals and the keys of `provide`.
 
 Decided in [Definition and expression syntax in Paren and Curry](https://github.com/dfadler/pynkie/issues/56). Prototype: [option sheet](https://github.com/dfadler/pynkie/blob/prototype/syntax-options/docs/prototypes/syntax-options/README.md). Its language citations were re-checked by the session that wrote it, not independently.

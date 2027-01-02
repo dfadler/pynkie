@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript"],
-  "ignorePatterns": ["coverage", "node_modules", ".claude", "research_notes"],
+  "ignorePatterns": ["coverage", "node_modules", ".claude", "docs", "research_notes"],
   "rules": {
     "no-unused-vars": [
       "error",

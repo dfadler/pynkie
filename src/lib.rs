@@ -1,3 +1,3 @@
-//! Pynkie: a purely functional TypeScript variant inspired by Haskell.
+//! Pynkie: a purely functional language with TypeScript-flavoured syntax, inspired by Haskell and Elm.
 //!
 //! Placeholder crate. See <https://pynkie.dev>.

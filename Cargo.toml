@@ -2,7 +2,7 @@
 name = "pynkie"
 version = "0.0.0"
 edition = "2021"
-description = "Pynkie: a purely functional TypeScript variant inspired by Haskell. Placeholder release."
+description = "Pynkie: a purely functional language with TypeScript-flavoured syntax, inspired by Haskell and Elm. Placeholder release."
 license = "MIT"
 repository = "https://github.com/dfadler/pynkie"
 homepage = "https://pynkie.dev"

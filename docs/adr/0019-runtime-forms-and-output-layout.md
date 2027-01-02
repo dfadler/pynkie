@@ -30,7 +30,7 @@ This specifies what ADR 0005 promised ("the runtime form of every sum type and r
 
 **Files in `dist/`**
 
-- **Per module:** every module, exposed or not, is written at its path as `Text/Lines.js`, `Text/Lines.d.ts`, `Text/Lines.js.map` and `Text/Lines.d.ts.map`. Source maps are separate files, never inline.
+- **Per module:** every module, exposed or not, is written at its path as `Text/Lines.js`, `Text/Lines.d.ts`, `Text/Lines.js.map` and `Text/Lines.d.ts.map`. Source maps are separate files, never inline. (ADR 0048 adds a shared file for top-level values that need each other across modules.)
 - **Compiler files:** anything the compiler writes that is not a module lives under `dist/_pynkie/`. No module path may take that name, or a name that differs from it only by case.
 - **Imports within a package:** a relative path with its extension, `import * as Lines from "./Text/Lines.js"`.
 - **Imports across packages:** the exposed path that `exports` lists, `"@scope/text/Text/Lines"`.

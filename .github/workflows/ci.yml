@@ -61,3 +61,15 @@ jobs:
   semgrep:
     name: Semgrep
     uses: dfadler/boilerplate/.github/workflows/ci-semgrep.yml@752c37db3a53c4ea42509acf85c0c5bae1acd3b9
+
+  # Lint, typecheck, build, test, format, dead code, dependency audit and patch
+  # coverage for the TypeScript tooling.
+  js:
+    name: JS
+    uses: dfadler/boilerplate/.github/workflows/reusable-ci.yml@752c37db3a53c4ea42509acf85c0c5bae1acd3b9
+    with:
+      node-version: "24"
+      format: true
+      deadcode: true
+      security-audit: true
+      test-coverage: true

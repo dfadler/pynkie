@@ -1,0 +1,4 @@
+# Supply-chain settings from dfadler/boilerplate. Weakening any needs a comment saying why.
+minimumReleaseAge: 10080
+trustPolicy: no-downgrade
+blockExoticSubdeps: true

@@ -91,3 +91,11 @@ Several commonly repeated criticisms could not be sourced and are excluded from 
 The criticisms of Elm reduce to a single design stance applied at every layer: remove the escape hatch so the guarantee holds. That stance produced the qualities leavers still miss, and it is also why each complaint compounds the others. A missing type class, a missing platform API and an unfixed core bug are ordinary in any language; in Elm each one is also unreachable by the user, because the mechanism that would let them route around it was removed on purpose and only one person can restore it. The descendants make the point concrete. Gren kept the kernel restriction and declined type classes but added task ports, Node support and a core team, which implies that the lineage's own designers see the ergonomics and the governance, not the purity, as the part worth changing.
 
 For anyone designing a language in this space, the lesson the evidence supports is about asymmetry and process more than about any single feature. Compiler-privileged built-ins that demonstrate a need while denying users the mechanism, and official packages that keep powers users lost, generated more durable resentment than the restrictions themselves. The 2026 releases test whether cadence alone repairs that: three releases restored activity, yet one merged external pull request in the year and a still-undated 1.0 leave the structural complaint intact. The planned `equatable` and `hashable` types would be the first evidence that the long-standing wait-and-see position on polymorphism is ending, and they are the item most worth watching.
+
+## Outcomes
+
+Routed from the backlog by one agent per report group; see `.claude/skills/research/routing.md`.
+
+| finding | outcome | where |
+|---|---|---|
+| Anything compiler or std does for the user, the user can do too. | fog | #2 |

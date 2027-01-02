@@ -147,3 +147,28 @@ Items for "Not yet specified", beyond those in the Haskell file, in the order th
 7. The first-party library list and the React question (8).
 8. Deriving through wrappers, default methods, unnamed instances (9).
 9. One repository, no hosted infrastructure, and a definition of 1.0 (10).
+
+## Outcomes
+
+Routed from the backlog by one agent per report group; see `.claude/skills/research/routing.md`.
+
+| finding | outcome | where |
+|---|---|---|
+| Forbid functional dependencies from computing types. | rejected | Map records type-level computation stays allowed, with checking cost reported. Also in HL. |
+| Fast dev and whole-program release, optimiser in compiler, tests both, differences are bugs. | decided | ADR 0005 |
+| Language server answers on code that does not compile. | fog | #2 |
+| Unbounded depth for every instance, mutual and non-tail recursion. | decided | ADR 0013 |
+| Test every std traversal at a million elements against every standard instance. | fog | #2 |
+| Errors show sugar as written, field differences, no invented names, class failures in user terms. | decided | ADR 0006 |
+| No type feature merges without corpus entries; corpus includes errors through first-party libraries. | fog | #2 |
+| Sample programs and hovers never require naming a type class. | fog | #2 |
+| Specified runtime form for all data, same in both build modes. | decided | ADR 0019 |
+| Check foreign values against declared type, naming the binding; release choice stated. | decided | ADR 0005 |
+| Binding generator needs written translations, coverage target, overlay file surviving regeneration. | decided | ADR 0005 |
+| State whether npm bindings or Pynkie rewrites come first. | decided | ADR 0005 |
+| Output must be tree-shakeable by existing bundlers. | decided | ADR 0005 |
+| Name JSON, HTTP, test, date-time and one UI library before first release; decide React. | fog | #2 |
+| Wrappers free and cheap; derive an instance by naming a wrapper's behaviour. | fog | #2 |
+| Class default methods; instances need no names. | decided | ADR 0027 |
+| List and tuple literals and naming a type argument at a call site. | decided | ADR 0018 |
+| One repository and release, no hosted infrastructure, static documentation. | decided | ADR 0009 |

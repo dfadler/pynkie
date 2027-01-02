@@ -42,3 +42,14 @@ A fresh model is not a fresh person. It already knows TypeScript and Haskell, an
 - How to run a model with no project instructions or memory (the trial could not).
 - Who holds a model seat, how it is configured, and when it earns a vote.
 - The run count in rule 5.
+
+## Outcomes
+
+See `.claude/skills/research/routing.md`.
+
+| finding | outcome | where |
+|---|---|---|
+| Adopt the evidence bar: tiers by change kind, predict first, pilot, independent grading, publish everything. | fog | #2 |
+| Find a way to run a model with no project instructions or memory. | fog | #2 |
+| Decide who holds a model seat, its configuration and when it votes. | decided | #183 |
+| Tune the starting run count of 8 per arm per model. | fog | #2 |

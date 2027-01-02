@@ -87,3 +87,41 @@ A second reader checked these eight against official sources. The other claims i
 ## Not covered
 
 Visual Basic, Delphi, Fortran, COBOL, Prolog, Solidity, Groovy and assembly had no reader. Haskell, PureScript, Elm, JavaScript and the FP books were already researched. Most web pages were read through a summarising fetch tool, and some claims were recalled from memory.
+
+## Outcomes
+
+Routed from the backlog by one agent per report group; see `.claude/skills/research/routing.md`.
+
+| finding | outcome | where |
+|---|---|---|
+| Unused Effect or Result is an error | decided | ADR 0044 |
+| Expected type controls interpolation for Sql, Html, Command | decided | #139 |
+| pub opaque type with validating constructors forced on decoders and generators | decided | #140 |
+| Every fix says whether it is safe to apply | decided | ADR 0045 |
+| Combining effects: all, race, bounded map, timeout, AbortSignal | decided | ADR 0042 |
+| Decide named arguments, case field names, ?. and ?? | decided | ADR 0043 |
+| @deprecated carries a type-checked replacement; pynkie fix applies it; golden tests | fog | #2 |
+| Written definition of breaking and pynkie api diff, covering failures, services, cases | fog | #2 |
+| Libraries write their own type errors as checked data | fog | #2 |
+| No code runs at build or install; generators and third-party lints are pure, budgeted | fog | #2 |
+| New warnings arrive with editions; one suppression form with reason that expires | fog | #2 |
+| Hold back new releases; report new services, foreign code, trust markers on upgrade | fog | #2 |
+| Release crash dumps recent service calls that replay as a test | fog | #2 |
+| Skip a plain test whose dependency hash already passed | fog | #2 |
+| Fail or cancel each service call in turn; seeded schedules and fake clock | fog | #2 |
+| pynkie run --plan prints world-changing calls without making them | fog | #2 |
+| Hash-based bisect over compiler rewrites to find behaviour changes | fog | #2 |
+| requires/ensures checked at run time, run as property tests, later proved | fog | #2 |
+| Any class declares laws run for every instance | fog | #2 |
+| Move module, write match arms, add case as commands and editor actions | fog | #2 |
+| Reload uses types to keep, migrate or restart state | fog | #2 |
+| Pure cells rerun freely, effect cells on request | decided | #125 |
+| Single-file scripts with versioned dependencies in a header | decided | ADR 0015 |
+| if and for inside list literals instead of a builder DSL | fog | #2 |
+| Units of measure; needs an inference prototype | fog | #2 |
+| Argument parser derived from a type; subprocess service taking argument lists, never shell strings | fog | #2 |
+| dbg printing each pipeline stage; supervisors over task boundaries | fog | #2 |
+| Trial features in a next compiler whose packages cannot publish | fog | #2 |
+| Foreign types declare discriminator name and values, such as kind or string literals | fog | #2 |
+| Design binding generator against TypeScript 7.1's new API | fog | #2 |
+| Every edition codemod stays in the current binary | fog | #2 |

@@ -54,3 +54,15 @@ No single model was found that covers type classes, inference and effects togeth
 - Whether the first slice's `/to-spec` output and the language specification are one document or two. Recommended: two.
 - How much of the type system to state as rules before the compiler exists. Recommended: all of it for the first slice's features.
 - Not researched: how readers learn from a spec compared with a tutorial or reference.
+
+## Outcomes
+
+Routed from the backlog by one agent per report group; see `.claude/skills/research/routing.md`.
+
+| finding | outcome | where |
+|---|---|---|
+| Write a normative docs/spec language reference, separate from the /to-spec slice spec, area by area before its code. | fog | #2 |
+| Give every spec rule a stable ID and have corpus cases cite it in case.toml. | fog | #2 |
+| Inference rules for one calculus under Paren and Curry; prose elsewhere; Lean model later. | fog | #2 |
+| Run every spec example in CI. | fog | #2 |
+| The slice spec must copy in library lists that live on a prototype branch. | decided | ADR 0029 |

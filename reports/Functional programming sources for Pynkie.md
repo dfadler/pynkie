@@ -74,3 +74,25 @@ Open with parallelism a TypeScript writer knows (`Promise.all`), then show what 
 ## Coverage limits
 
 The books were read selectively; each note's header lists what was skipped. Harper's draft has unfinished chapters. Text extraction lost most symbols in Okasaki. No talk was read: the survey found few with a proper transcript. The second tier of sources (*Functional Programming in Lean*, the Cornell OCaml textbook, *Functional Programming in Scala*, talks by Hickey, Liskov and Hughes) is untouched.
+
+## Outcomes
+
+Routed from the backlog by one agent per report group; see `.claude/skills/research/routing.md`.
+
+| finding | outcome | where |
+|---|---|---|
+| Decide whether && and \|\| short-circuit | decided | ADR 0029 |
+| A lazy parameter marker so user functions can delay arguments | fog | #2 |
+| pub opaque type hides constructors, with derive, decoder, equality and JS back-door rules | decided | #140 |
+| Order of building top-level values; cross-module cycle reads can throw ReferenceError | ticket | #176 |
+| Say whether adjacent local functions form one recursive group | ticket | #177 |
+| Which failure wins Effect.all: first in time or first listed | decided | ADR 0042 |
+| A memoising Lazy<a> in Core, enabling streams, queues, recursive parsers | fog | #2 |
+| Rewrite prepend-then-reverse; add Builder, Queue, Deque; state library bounds under reuse | fog | #2 |
+| Add all, race, timeout, AbortSignal on foreign calls; no concurrently block | decided | ADR 0042 |
+| Ref with atomic update, bounded queues, semaphores, spawn scope value | fog | #2 |
+| Say whether supplied arguments in f(_, b) are evaluated once or per call | ticket | #178 |
+| Decide whether polymorphic recursion is allowed with an annotation | ticket | #179 |
+| List each dependency's foreign declarations; Effect services do not bound package reach | fog | #2 |
+| Ship NonEmpty and document parse-don't-validate beside derived decoders | fog | #2 |
+| Docs open with Promise.all-style parallelism; introduce each concurrency tool by the previous one's failure | fog | #2 |

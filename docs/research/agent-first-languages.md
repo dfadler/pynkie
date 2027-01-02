@@ -100,3 +100,36 @@ Pynkie has neither decided nor rejected contracts, totality or proofs. Rattle su
 - Effect reports that stop at the first call (Zero).
 - Test time or scheduling that differs between engines (Blood).
 - Borrow checking, linear types and hand-written proofs (Rattle): a garbage-collected target does not need the first two.
+
+## Outcomes
+
+Routed from the backlog by one agent per report group; see `.claude/skills/research/routing.md`.
+
+| finding | outcome | where |
+|---|---|---|
+| ADR 0007 says Zero changes no syntax and ships guide plus checker; Zero has since dropped its language. | defect | #167 |
+| Every example in the guide and skill should be compiled and run. | decided | ADR 0040 |
+| Check guide command and diagnostic-code lists against the binary; give each guide topic a size budget. | fog | #2 |
+| Gate changes to the agent-visible surface on a committed verdict from paired agent runs. | fog | #2 |
+| Separate finding from advice; put error kind, point of difference and fix in the first 200 bytes. | fog | #2 |
+| Offer only fixes the compiler has already applied successfully, and say why when there is none. | fog | #2 |
+| Test that printed holes, types and fixes paste back and parse. | fog | #2 |
+| Mark how safe each fix is. | decided | ADR 0045 |
+| Show the derivation for an instance or effect error. | fog | #2 |
+| Hints recognising what a Haskell writer would type, beside the TypeScript ones. | fog | #2 |
+| Test the structured diagnostic form on every command. | decided | ADR 0007 |
+| A dependency gets no services until the manifest grants them by name, transitive grants included. | fog | #2 |
+| Every unchecked declaration passes to dependents and is printed with the build result. | fog | #2 |
+| A command mutates a definition and reports whether any test notices. | fog | #2 |
+| Cache passing tests keyed on compiler, dependencies, seed and limits; show cached; allow off. | fog | #2 |
+| A test selection that matches nothing exits 2. | decided | ADR 0036 |
+| pynkie query: module outline, callers, search by name and type, foreign-name lookup; bounded output. | fog | #2 |
+| Skill carries work loop, seen/cause/write table, habits to drop, never weaken a check. | fog | #2 |
+| Edit command states what it expects to replace and rejects only newly introduced errors. | fog | #2 |
+| Fast loop that can never report success, beside one real gate. | fog | #2 |
+| Opt-in redacted local log of commands and error codes to choose hints. | fog | #2 |
+| Publish a threat model and dated soundness log; have agents attack the checker. | fog | #2 |
+| Contracts, totality and proofs are neither decided nor rejected; they need their own decision record. | fog | #2 |
+| Do not store a program graph beside text files. | decided | ADR 0020 |
+| Test time and scheduling must not differ between engines. | decided | ADR 0036 |
+| Do not copy borrow checking or linear types. | decided | ADR 0002 |

@@ -136,3 +136,30 @@ Items for "Not yet specified", in the order the Elm evidence suggests they bite:
 6. The standard library as an overridable package (6).
 7. A written contribution process and a stability statement (8).
 8. The two-stack scenario as an end-to-end acceptance test (9).
+
+## Outcomes
+
+Routed from the backlog by one agent per report group; see `.claude/skills/research/routing.md`.
+
+| finding | outcome | where |
+|---|---|---|
+| Derivation open to user classes; yet compiler itself derives test library's Arbitrary, a capability user packages lack. | defect | #166 |
+| Let user classes build instances for any record from field instances, as compiler does. | fog | #2 |
+| Expose the foreign-value boundary check as an ordinary function on any untyped value. | fog | #2 |
+| Codecs derived by field name, never position; formats are libraries. | decided | ADR 0003 |
+| Remove or change only in a new edition, with a shipped codemod. | fog | #2 |
+| Record that data representation changes are edition-level or target-level from now on. | fog | #2 |
+| Fixed operator set, standard library included; or no user-defined operators. | decided | ADR 0027 |
+| Publish a closed list of what can crash; claim nothing stronger. | decided | ADR 0012 |
+| Functions have no equality instance, so comparing them is a compile error. | decided | ADR 0003 |
+| One rule for division by zero across integer operations. | decided | ADR 0012 |
+| Decide debugging output from pure code given release and development parity. | decided | ADR 0014 |
+| Project setting naming which dependencies may hold foreign code or trust markers, enforced at build. | decided | ADR 0024 |
+| Command reporting the current foreign and trust-marker state. | decided | ADR 0007 |
+| Package docs show foreign share, trust marker count, generated or hand-refined bindings. | fog | #2 |
+| State that a Pynkie package ships its JavaScript half in the same npm package. | decided | ADR 0005 |
+| Standard library is an ordinary versioned package, patchable, only small core excepted. | decided | ADR 0021 |
+| Blessed UI: compose without message plumbing, survive browser extensions, server render and hydrate. | fog | #2 |
+| Write a contribution process, including how decisions reopen, before contributors arrive. | fog | #2 |
+| Publish what is stable, what is not, and the path to 1.0. | fog | #2 |
+| Test TypeScript app consuming Pynkie library and Pynkie app using TS component library end to end. | fog | #2 |

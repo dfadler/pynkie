@@ -13,7 +13,7 @@ ADR 0014 decided what a platform is and ADR 0028 how one is declared. This names
 - **The services,** each a module of `@pynkie/std` that a program imports by name:
   - `FileSystem { readBytes: (path: String) -> Effect<Bytes, [NotFound, Denied]>, writeBytes: (path: String, bytes: Bytes) -> Effect<Unit, [NotFound, Denied]> }`, with failure cases `NotFound(path: String)` and `Denied(path: String)`. Any other error from the host is a crash.
   - `Console { log: (line: String) -> Effect<Unit>, error: (line: String) -> Effect<Unit> }`, writing to standard output and standard error.
-  - `Clock { now: Effect<Int> }`, milliseconds since the Unix epoch.
+  - `Clock { now: Effect<Int>, sleep: (milliseconds: Int) -> Effect<Unit> }`. `now` is milliseconds since the Unix epoch; ADR 0042 added `sleep`.
   - `Env { get: (name: String) -> Effect<Option<String>> }`.
 - **Text reads are Pynkie code** in the `FileSystem` module, over `readBytes` and `String.fromUtf8` (ADR 0021): `FileSystem.readText(path)` adds the failure case `InvalidUtf8(offset: Int)`, and `FileSystem.readTextLossy(path)` does not. `writeText` encodes and calls `writeBytes`.
 - **`Option.toResult(failure, option)` and `Effect.fromOption(failure, option)`** take the failure first, so a pipe fills the option (ADR 0008).

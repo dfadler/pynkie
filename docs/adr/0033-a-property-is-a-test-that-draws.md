@@ -129,7 +129,7 @@ test "a stack behaves like a list" =
 - ADR 0025 says a counterexample is printed as Pynkie source. Here it is `Debug` text. The two are the same only if a derived `Debug` instance prints valid source, which `Debug`'s own decision would have to require.
 - `Gen.func` relies on equal arguments having equal `Debug` text. Derived instances do; a hand-written `Debug` that does not gives a generated function that is not a function.
 - `Gen.checkShrinking` measures a value by the length of its `Debug` text, which is a rough measure.
-- `Test.crashes` depends on observing a crash at a task boundary (ADR 0014), whose API is not decided.
+- `Test.crashes` observes the crash with `Effect.outcome` (ADR 0042), which runs the effect in a child task.
 - The signatures of `Test.fails` and `Test.failsWith` depend on how a function is written over any failure set, which is not confirmed here.
 - How a type class member that is a value (`arbitrary`) is declared is not shown in ADR 0027.
 - Names a fast-check user will not guess: `Gen.int` (not `integer`), `flatMap` (not `chain`), `oneOf` (not `oneof`). Each gets an error that names the fix.

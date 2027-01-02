@@ -33,14 +33,14 @@ ADR 0015 decided that the file exists, where it lives and what it holds, and lef
 
 - A package's test suite counts as an application: nothing depends on it, so it may declare an instance that neither the type's package nor the type class's package provides (ADR 0011). Such an instance exists only in the test build.
 
-The line counter's file, with the platform package's name still a placeholder:
+The line counter's file:
 
 ```toml
 edition = "2027"
 entry = ["Main"]
 exposed = ["Text.Lines"]
-platform = "@pynkie/cli-platform"
-foreign = ["@pynkie/cli-platform"]
+platform = "@pynkie/cli"
+foreign = ["@pynkie/cli"]
 ```
 
 ## Considered Options

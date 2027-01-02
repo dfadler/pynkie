@@ -34,7 +34,7 @@ This amends ADR 0002, where `Effect` said what it produces and what it can fail 
 
 **Tasks, cleanup and state**
 
-- A child task is scoped to its parent and cannot outlive it. Cleanup always runs, and a task is stopped only between steps. (ADR 0042 adds the functions that start and combine tasks, and counts waiting on a foreign call as between steps.)
+- A child task is scoped to its parent and cannot outlive it. Cleanup always runs, and a task is stopped only between steps. (ADR 0042 adds the functions that start and combine tasks, and counts waiting on a foreign call as between steps.) (ADR 0051 says what a step is.)
 - Cleanup cannot end in a typed failure; it must handle its own. A crash during cleanup is reported with its trace beside the original.
 - Changing state is a reference created by an effect. The standard library has no state layer.
 

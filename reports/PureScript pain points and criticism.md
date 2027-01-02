@@ -63,3 +63,30 @@ The numbers describe a small niche. The compiler repository had **8,943 GitHub s
 The criticisms sort cleanly by who could fix them. Volunteers fixed everything a determined few could fix alone: effect rows, release churn, ARM binaries, the package manager. What remains needs either sustained paid effort (error messages, an optimising compiler, binding generation, documentation) or a network effect no maintainer controls (employers, libraries, mindshare). PureScript's risk profile has therefore inverted since 2021. The danger is no longer that the next release breaks a codebase but that nobody is left to cut the release. It remains a defensible choice for a small, FP-experienced team with a long-lived, logic-heavy frontend and the appetite to train hires and write bindings, and a poor one for any organisation that must hire at scale, lean on npm, or plan against a roadmap.
 
 For anyone designing a language in the same space, PureScript's history is a set of controlled experiments. Importing Haskell's monadic idioms into a strict language without a stack-safety guarantee in the types produced a tax users rate worse than laziness. Effect typing that labels without handling charged the full ergonomic price for little guarantee. Row polymorphism earned lasting praise while its error messages earned lasting complaints, which says diagnostics should be designed alongside the type feature, not after it. And an interop boundary that demands a hand-written purity classification per foreign function capped ecosystem growth more firmly than any missing type-system feature did. Finally, the evidence itself has a hole worth noting: dated first-hand language criticism mostly stops in 2023, and silence from a shrinking community is not the same as problems solved.
+
+## Outcomes
+
+See `.claude/skills/research/routing.md`.
+
+| finding | outcome | where |
+|---|---|---|
+| Simple programs must not force type classes, monad parameters or category vocabulary. | fog | #2 |
+| Errors never show desugared sequencing, generated variables or internal row and instance forms. | fog | #2 |
+| Recursion, including monadic, is stack safe in every type. | decided | ADR 0013 |
+| Effect types must guarantee something: handled failures, merged, without anti-modular labels. | decided | ADR 0006 |
+| Have tuple and list syntax and polymorphic numeric literals; no 32-bit Int or UTF-16 Char. | decided | ADR 0008 |
+| Allow default class members; do not require instance names. | decided | ADR 0027 |
+| Deriving through a wrapper type, the most wanted PureScript change. | fog | #2 |
+| Decide GADTs, existential types and visible type application rather than leaving them absent. | fog | #2 |
+| Large codebases need fast full builds, incremental builds and editor suggestions. | fog | #2 |
+| Optimiser is part of the compiler, and development and release behave identically. | decided | ADR 0005 |
+| One tool, not separately maintained compiler, bundler, formatter and language server. | decided | ADR 0015 |
+| Check foreign values against declared types instead of only that the export exists. | decided | ADR 0005 |
+| Give data types a fixed runtime representation for foreign code. | decided | ADR 0019 |
+| Generate bindings from .d.ts; foreign calls are effects unless marked, so no hand classification. | decided | ADR 0005 |
+| Thin, competing, barely maintained libraries: JSON, UI, HTTP. | fog | #2 |
+| UI library must not add ceremony without safety over React. | fog | #2 |
+| Library documentation must be more than bare type signatures and live in one place. | decided | #127 |
+| Reach a defined 1.0 instead of years on 0.x. | fog | #2 |
+| Patch releases must not change library behaviour. | fog | #2 |
+| Plan for paid maintenance and loss of key maintainers. | decided | #149 |

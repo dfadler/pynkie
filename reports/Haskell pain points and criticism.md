@@ -73,3 +73,32 @@ Institutionally the centre is thin. The Haskell Foundation announced in May 2026
 The criticisms are less a list of independent flaws than one mechanism repeated: a default chosen around 1990 turns out wrong for production, cannot be removed, and is mitigated by an optional layer, so the mitigation itself becomes a cost in dialects, competing libraries, tool fragmentation and upgrade waves. That reframes "Haskell is hard" as "Haskell makes every team choose its own language", which is what Simple Haskell, Boring Haskell, Mercury's rules and H-E-B's complexity budgets all address by hand. For a language designer the lesson is to settle five decisions before the first release, because the evidence shows none can be retrofitted cheaply: evaluation order, the text type, the record model, instance coherence versus modularity, and whether effects are a language feature.
 
 Three things are worth watching into 2027. GHC 10.0 and 10.2 carry the fixes for exception context and multi-`base` upgrades, and their reception will show whether the structural work pays off. Agentic coding has turned cold-build time from an annoyance into an adoption criterion, which raises the price of GHC's slowest dimension at the moment it is improving only incrementally. And the project's developer-experience roadmap rests on a handful of sponsors at a time when its foundation has no executive director. The main open questions the research could not settle are the non-moving collector's current production record, any quantified industrial upgrade cost, and hard numbers on library abandonment.
+
+## Outcomes
+
+See `.claude/skills/research/routing.md`.
+
+| finding | outcome | where |
+|---|---|---|
+| Evaluate strictly; avoid lazy-by-default space leaks and unpredictability. | decided | ADR 0002 |
+| One text type, no list-of-characters String or parallel path types. | decided | ADR 0012 |
+| No partial head, and no lazy fold under the obvious name. | decided | ADR 0029 |
+| Field access and update built into the language, not optional extensions or operator libraries. | fog | #2 |
+| Settle instance coherence and orphan rules before the first release. | decided | ADR 0011 |
+| Make typed effects a language feature, avoiding competing libraries and n-squared instances. | decided | ADR 0006 |
+| One standard language, no extension dialects. | fog | #2 |
+| One integrated toolchain, not competing build tools. | decided | ADR 0015 |
+| Make libraries documented and comparable; these score worst among Haskell users. | fog | #2 |
+| Official on-ramp guide and intermediate guidance on design patterns and architecture. | decided | #17 |
+| Upgrades must not cascade because each compiler ships exactly one base. | fog | #2 |
+| Semantic changes must not break code without warning. | fog | #2 |
+| Treat build time and editor load time and memory as requirements. | fog | #2 |
+| Editor service shares the compiler and stays usable on large projects. | fog | #2 |
+| Step debugger and profiler show Pynkie source, without special profiling builds. | fog | #2 |
+| Failures carry traces by default, surviving handling and cleanup. | decided | ADR 0014 |
+| Cleanup must not run interruptible by accident. | decided | ADR 0042 |
+| Performance should not depend invisibly on cross-module specialisation and inlining. | fog | #2 |
+| Garbage collection pauses limit low-latency services with large working sets. | fog | #2 |
+| Keep advanced type-level cleverness from becoming the default style. | fog | #2 |
+| Teams need an enforceable restricted subset (boring Haskell, complexity budgets). | fog | #2 |
+| Core tooling needs funding that does not rest on a few sponsors. | decided | #149 |

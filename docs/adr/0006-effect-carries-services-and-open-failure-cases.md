@@ -16,7 +16,7 @@ This amends ADR 0002, where `Effect` said what it produces and what it can fail 
 
 - Failure cases are declared before use, so a misspelt case is an error and one name cannot mean two things.
 - Sets of failure cases appear only in failure positions: in `Effect` and in the plain result type. A pure step that can fail sequences straight into an effect block. Declared sum types (ADR 0003) remain the only general sum type.
-- Handling a failure case removes it from the type. `main` is refused while any failure case is unhandled.
+- Handling a failure case removes it from the type. `main` is refused while any failure case is unhandled. (ADR 0050 gives the rule.)
 - A failure type written in an annotation is open: it means at least these cases. Closed is written explicitly, at `main` and on a parameter that must not fail in other ways. The same holds for services.
 - Crashes are a second, untyped channel with a trace. Typed failures are for what a program expects and handles.
 - An instance of a type class that adds failure cases or services to a class member writes them in its head. They are not inferred from the member's body (amended by ADR 0041).

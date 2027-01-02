@@ -1,0 +1,50 @@
+- **Laziness and local loops:** whether there is a lazy parameter marker and one explicit `Lazy` type, and how `var`/`for` or a checked local block can express accumulation while staying pure. New.
+  keys: lazy-parameters, lazy-type, explicit-lazy-type, pure-loop-syntax, local-accumulation-block
+- **Collections and library contracts:** the design of `Dict`, `Set`, vector, `Queue`, `Builder` and `NonEmpty`, their stated bounds, order and array identity, and the laws and depth tests each function meets. Extends **Core and standard library, the rest** (an unbolded line).
+  keys: queues-and-builders, default-dictionary, dict-set-vector, dict-object-prototype, nonempty-type, list-identity-round-trip, max-tie-returns-first, sort-stability-unstated, std-depth-tests
+- **Stack safety experiments:** constructor-guarded recursion as a further rewrite, a large-stack Node Worker, and twin cost measured at realistic size and in Firefox and Safari. Extends **Stack safety, the rest** (an unbolded line).
+  keys: modulo-context-rewrite, worker-large-stack, stack-cost-experiments
+- **Optimisations a user can see:** which rewrites are stated as promises, how `pynkie query` shows what applied or was blocked, and how rewrites are property-tested and bisected. New.
+  keys: explain-missed-optimisation, specialisation-observable, property-tested-optimiser-rules, rewrite-bisect
+- **Wasm and further targets:** scalar Wasm islands, `Int64` representation, Wasm size and loading, and an Untyped Plutus Core target. Extends **Pluggable output targets**.
+  keys: wasm-numeric-islands, wasm-size-techniques, compression-and-wasm-loading, int64-representation, plutus-core-output-target
+- **Cardano off-chain:** a typed-effect SDK with a fake ledger, typed bindings from CIP-57 blueprints, and a real binding as a generator coverage target. New.
+  keys: cardano-offchain-sdk, cardano-blueprint-bindings, cardano-binding-coverage-proof
+- **Values between tasks:** shared state, streams, bounded queues and what a losing take does, worker parallelism and which values can cross, parallel folds, and request batching. New.
+  keys: shared-state-primitives, state-reference-operations, streams-and-queues, native-streams, losing-take-consumes-item, parallelism-workers, worker-portable-values, parallel-fold-combine-step, request-batching-dedup
+- **Task lifetime and cleanup:** start order and yielding, how cleanup is registered, whether interruption is a visible outcome, handles that escape or arrive late, JavaScript dispose and abort interop, and retry and supervision policies. New.
+  keys: scheduler-semantics, resource-cleanup-surface, interruption-outcome, dispose-and-context-interop, exported-effect-signal, late-foreign-handle, resource-escapes-scope, supervision-restart-policy, retry-hedge-service-around
+- **Deterministic simulation and model tests:** seeded scheduling and fault injection, liveness, interleaving search, replaying flaky failures, and nondeterminism and recovery in `modelRun`. New.
+  keys: fault-sweeps, deterministic-simulation, seeded-effect-scheduler, seeded-interpreter-experiment, liveness-fault-stop-phase, interleaving-simulator-deadlock-graph, fault-coverage-replay, flaky-record-shrink-repeat, modelrun-nondeterminism, modelrun-recover-goal-steps, modelrun-set-of-models
+- **Seeing what a program did:** crash recording and replay as a minimal test, redaction, a dry run that prints planned calls, spans, `dbg` on pipelines, and debugger and profiler views. New.
+  keys: crash-flight-recorder, record-run-to-minimal-test, recording-secrets, run-plan, debugger-profile-views, auto-spans-log-context, dbg-pipeline-supervisors
+- **Trustworthy test results:** reusing passing results by hash, reporting weakened or unnoticed changes, mutation checks, known-bug labels, hole filling, and old properties run against new releases. New.
+  keys: skip-passed-tests, cached-test-verdicts, test-result-reuse, fast-trial-loop, report-weakened-tests, law-mutation-testing, shrink-known-bug-labels, bug-hunting-loop-fill, release-behaviour-checks
+- **Laws, contracts and proofs:** their own decision record: run-time contracts and executable laws first, then proof, with an owner-held checker, stated termination and number semantics, and a report of what was not checked. New.
+  keys: contracts, class-laws, report-what-was-not-checked, contracts-totality-proofs-record, executable-laws-before-proof, owner-spec-checker-design, proved-code-no-foreign-replacement, law-termination-meaning, solver-matches-number-semantics, frozen-law-agent-experiment
+- **Checking the compiler itself:** a reference evaluator for differential tests and an existing implementation used as the spec for optimisations and refactorings. Extends **Verifying parts of the compiler**.
+  keys: differential-reference-evaluator, verified-optimisation-against-reference
+- **Language reference and soundness:** a normative `docs/spec` with rule IDs cited by tests and examples run in CI, a small formal calculus, and a published threat model and soundness log. New.
+  keys: language-spec-separate-document, spec-rule-ids-cited-by-tests, formal-calculus-for-core, spec-examples-run-in-ci, doc-examples-effects-and-text-fence, threat-model-soundness-log
+- **Diagnostics beyond the current rules:** message layout, fixes that are tried and paste back, instance and effect derivations, Haskell and argument-order hints, library-declared errors, `_` coverage, and a corpus gate for type features. Extends **Error-message rules for the corpus** and **Progressive disclosure as an acceptance test**.
+  keys: diagnostic-message-shape, diagnostic-fixes-tried-first, diagnostic-paste-back, instance-effect-derivation, haskell-writer-hints, swapped-arguments-diagnostic, record-merge-error-messages, library-custom-errors, library-type-errors, catch-all-coverage-report, error-corpus-gate, progressive-disclosure
+- **What agents are given:** checked guide lists and size budgets, skill and package advice content, an eval gate for agent-visible changes, guarded edits, and a local error-code log. New.
+  keys: agent-docs-lists-checked, agent-surface-eval-gate, agent-skill-content, compiler-package-advice, agent-checked-edits, local-error-code-log
+- **Commands, editor and lint:** the `pynkie query` list, refactoring commands, answers on broken code, warning suppression, canonical style, and project lint rules. Extends **Tooling shape** and **Command line, the rest** (an unbolded line).
+  keys: query-command-list, refactoring-commands, lsp-on-broken-code, warning-policy, canonical-style, project-lint-rules
+- **Evolving code, libraries and data:** the definition of a breaking change and its diff, codemods shipped by std and libraries, edition scope, representation changes, trial features, and migrating stored data. Extends **Language editions and codemods**, **Editions** and **One language per edition**.
+  keys: package-shipped-rewrites, breaking-change-definition, trial-features-next-compiler, keep-codemods, removal-needs-codemod, editions-design, representation-change-policy, no-extension-flags, library-upgrade-codemods, optional-param-break-diff, data-shape-migrations
+- **Build speed:** feedback latency and cold-build budgets, per-definition checking time, and a dependency cache shared across worktrees. Extends **Compile time as a requirement**.
+  keys: latency-budget, cold-build-corpus, checking-time-report, shared-build-cache
+- **Supply chain and authority:** what a dependency may do and how upgrades report it, no code at install or build, trusted publishing and required docs, untrusted-run mode, secret values, and no shell strings. Extends **Controls on foreign code**.
+  keys: foreign-declaration-audit, no-code-at-install, dependency-defaults, trust-markers-printed-on-build, dependency-capability-grants, package-foreign-stats, capability-diff-report, no-install-scripts, trusted-publishing, publish-requires-docs, untrusted-run-mode, secret-type, effects-never-shell-strings
+- **Foreign boundary and JavaScript interop:** generator design and coverage, discriminators, opaque handles, `this`, unknown events, data imports, a user-callable value check, and end-to-end and port-agreement tests. Extends **The foreign-value check as an ordinary function** and **End-to-end two-stacks test**.
+  keys: binding-generator-ts71, binding-coverage-measure, foreign-discriminators, opaque-foreign-types, foreign-method-this, foreign-event-catch-all, import-attributes-data, boundary-check-function, two-stack-scenario, port-and-prove-agreement
+- **First-party library surface:** JSON wire rules, Temporal-based dates, typed command line and config, subprocess, collecting all failures, client and server from one service, UI acceptance tests and state-keeping reload. Extends **First-party libraries named before the first release**.
+  keys: first-party-libraries, json-wire-data, datetime-temporal, typed-cli-and-subprocess, cli-args-typed-config, collect-all-failures, service-to-client-server-schema, ui-acceptance-tests, typed-reload
+- **Records, types and user-defined power:** user-built record instances, wrapper deriving, record update and reshaping, `if`/`for` in list literals, units of measure and `Never`. Extends **Record instances through a feature users also have**, **Type-class conveniences**, **Records, the rest** and **Syntax, the rest**.
+  keys: record-instance-mechanism, privilege-asymmetry-rule, derive-through-wrapper, record-update, record-extend-merge-select, list-literal-if-for, units-of-measure, empty-type-never
+- **Build-time checks and generated code:** checking literals and generating code from schemas with pure, budgeted programs, and what may run at compile time. New.
+  keys: literals-checked-at-build, codegen-from-schemas, no-compile-time-execution
+- **Road to users:** the 1.0 stability statement, the contribution process, teaching order, and a check of the reported competitor. Extends **A definition of 1.0**; the rest is new.
+  keys: stability-statement-1-0, contribution-process, teaching-order, competitor-blood-language

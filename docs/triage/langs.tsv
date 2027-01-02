@@ -1,0 +1,65 @@
+user-derivation-mechanism	defect	ADR 0033	verified	Derivation open to user classes; yet compiler itself derives test library's Arbitrary, a capability user packages lack.	docs/research/elm-lessons-for-pynkie.md	ADR 0033:11/13 and 0030:20,36 contradict ADR 0005 no-private-capability; 0003 promises mechanism, syntax undesigned.
+record-instances	decided	#32	verified	Settle which instances structural records get, and whether users may write them.	reports/Haskell lessons for Pynkie.md	Open issue, not closed. ADR 0029:93 already assumes records derive Debug.
+record-instance-mechanism	fog	#2	verified	Let user classes build instances for any record from field instances, as compiler does.	docs/research/elm-lessons-for-pynkie.md	On map.
+boundary-check-function	fog	#2	verified	Expose the foreign-value boundary check as an ordinary function on any untyped value.	docs/research/elm-lessons-for-pynkie.md	On map.
+json-derived-codecs	decided	ADR 0003	verified	Codecs derived by field name, never position; formats are libraries.	docs/research/elm-lessons-for-pynkie.md	ADR 0003 amendment says exactly this.
+removal-needs-codemod	fog	#2	verified	Remove or change only in a new edition, with a shipped codemod.	docs/research/elm-lessons-for-pynkie.md	On map; ADR 0003 covers class hierarchy only.
+editions-design	fog	#2	verified	Design editions: what changes, per-package scope, coexistence in one program.	reports/Haskell lessons for Pynkie.md	ADR 0005 per-package; ADR 0024 says design still open. Slice only needs the field.
+representation-change-policy	fog	#2	verified	Record that data representation changes are edition-level or target-level from now on.	docs/research/elm-lessons-for-pynkie.md	ADR 0019 fixes forms; grep found no change rule. Fold into editions line.
+operator-symmetry	decided	ADR 0027	verified	Fixed operator set, standard library included; or no user-defined operators.	docs/research/elm-lessons-for-pynkie.md	ADR 0027 lets any package define operators on fixed ladder, so symmetry holds.
+closed-crash-list	decided	ADR 0012	verified	Publish a closed list of what can crash; claim nothing stronger.	docs/research/elm-lessons-for-pynkie.md	Also ADR 0014.
+function-equality-error	decided	ADR 0003	verified	Functions have no equality instance, so comparing them is a compile error.	docs/research/elm-lessons-for-pynkie.md	Implied by instance rules; no ADR states it. Application could declare one (ADR 0011).
+division-by-zero	decided	ADR 0012	verified	One rule for division by zero across integer operations.	docs/research/elm-lessons-for-pynkie.md	Crashes; named divide returns Option.
+pure-debug-output	decided	ADR 0014	verified	Decide debugging output from pure code given release and development parity.	docs/research/elm-lessons-for-pynkie.md	dbg, refused by release build; pynkie trace.
+foreign-policy-setting	decided	ADR 0024	verified	Project setting naming which dependencies may hold foreign code or trust markers, enforced at build.	docs/research/elm-lessons-for-pynkie.md	foreign field. Map fog line is stale for this part.
+trust-audit-command	decided	ADR 0007	verified	Command reporting the current foreign and trust-marker state.	docs/research/elm-lessons-for-pynkie.md	Trust-marker list is a command; ADR 0028 trust clause.
+package-foreign-stats	fog	#2	verified	Package docs show foreign share, trust marker count, generated or hand-refined bindings.	docs/research/elm-lessons-for-pynkie.md	On map; related #127.
+npm-js-half	decided	ADR 0005	verified	State that a Pynkie package ships its JavaScript half in the same npm package.	docs/research/elm-lessons-for-pynkie.md	Foreign declaration names a sibling js file (ADR 0014).
+std-overridable-package	decided	ADR 0021	verified	Standard library is an ordinary versioned package, patchable, only small core excepted.	docs/research/elm-lessons-for-pynkie.md	Two layers; @pynkie/std is npm, base tied to compiler.
+ui-acceptance-tests	fog	#2	verified	Blessed UI: compose without message plumbing, survive browser extensions, server render and hydrate.	docs/research/elm-lessons-for-pynkie.md	On map; #135.
+contribution-process	fog	new	verified	Write a contribution process, including how decisions reopen, before contributors arrive.	docs/research/elm-lessons-for-pynkie.md	Not on map or issues.
+stability-statement-1-0	fog	#2	verified	Publish what is stable, what is not, and the path to 1.0.	docs/research/elm-lessons-for-pynkie.md	Map has definition of 1.0.
+two-stack-scenario	fog	#2	verified	Test TypeScript app consuming Pynkie library and Pynkie app using TS component library end to end.	docs/research/elm-lessons-for-pynkie.md	On map; first half already in slice (#33).
+privilege-asymmetry-rule	fog	#2	verified	Anything compiler or std does for the user, the user can do too.	reports/Elm pain points and criticism.md	General test on map; ADR 0005 states it for std.
+explicit-lazy-type	fog	new	verified	Ship one explicit lazy type in the standard library so nobody invents several.	reports/Haskell lessons for Pynkie.md	ADRs 0021 and 0029 name none.
+single-text-type	decided	ADR 0012	verified	One text type and one bytes type; no bare length or integer index.	reports/Haskell lessons for Pynkie.md	String of scalar values, opaque Bytes.
+numbers-int-float	decided	ADR 0012	verified	Distinct Int and Float, checked 53-bit, sized ladder, no Haskell numeric hierarchy.	reports/Haskell lessons for Pynkie.md	ADR 0029 five-level ladder.
+no-partial-functions	decided	ADR 0029	verified	No partial functions; head and indexing return an optional.	reports/Haskell lessons for Pynkie.md	Core returns Found or Missing; List.first returns Option.
+record-update	fog	#2	verified	Nested record update built in so optics stay optional.	reports/Haskell lessons for Pynkie.md	Nested with decided (map Records); modify form and optics on map.
+no-extension-flags	fog	#2	verified	No extension flags ever; one language per edition; record as ADR.	reports/Haskell lessons for Pynkie.md	On map.
+type-level-boundary	rejected	#2	verified	Forbid functional dependencies from computing types.	reports/PureScript lessons for Pynkie.md	Map records type-level computation stays allowed, with checking cost reported. Also in HL.
+checking-time-report	fog	#2	verified	Compiler reports per-definition checking time and solving depth.	reports/Haskell lessons for Pynkie.md	On map.
+canonical-style	fog	new	verified	Formatter or linter decides when concrete names like List.map beat general map.	reports/Haskell lessons for Pynkie.md	ADR 0003 offers both; no preference recorded.
+effect-services-and-failures	decided	ADR 0006	verified	Blessed way for dependencies, test substitution and state; failure cases infer and merge.	reports/Haskell lessons for Pynkie.md	Services ADR 0014; Ref for state. Covers PL item 4.
+cancellation-finalizers	decided	ADR 0042	verified	Scoped child tasks, cleanup always runs, interruption only between steps.	reports/Haskell lessons for Pynkie.md	ADR 0006 too.
+failure-traces	decided	ADR 0014	verified	Failures carry raise location and effect chain from day one.	reports/Haskell lessons for Pynkie.md	Trace beside value; ADR 0019 site numbers.
+compile-time-budget	decided	PR 148	verified	State compile and editor latency budgets with a benchmark corpus in CI.	reports/Haskell lessons for Pynkie.md	ADR 0041 in PR 148 sets check budgets; cold build corpus on map.
+cold-build-corpus	fog	#2	verified	Budget and benchmark for cold and release builds, editor actions on large project.	reports/Haskell lessons for Pynkie.md	On map.
+build-modes-parity	decided	ADR 0005	verified	Fast dev and whole-program release, optimiser in compiler, tests both, differences are bugs.	reports/PureScript lessons for Pynkie.md	Also HL.
+prebuilt-deps-profiles	decided	ADR 0019	verified	Four optimisation profiles, per-dependency override, prebuilt dependency artifacts.	reports/Haskell lessons for Pynkie.md	Two modes; applications compile dependencies from source.
+shared-build-cache	fog	#2	verified	One dependency cache keyed by compiler, package and profile, shared across worktrees.	reports/Haskell lessons for Pynkie.md	PR 148 persistence and ADR 0019 cache; sharing open. Map lists cache layout.
+no-compile-time-execution	fog	new	verified	No compile-time code execution; built-in deriving covers common cases.	reports/Haskell lessons for Pynkie.md	No ADR states it; fits compile-time line.
+specialisation-observable	fog	new	verified	Compiler lists call sites where a class was not resolved statically, and why.	reports/Haskell lessons for Pynkie.md	grep of ADRs found none; fits compile-time line.
+one-binary-query-library	decided	ADR 0009	verified	One toolchain binary; compiler is a query library shared with the language server.	reports/Haskell lessons for Pynkie.md	ADR 0015; PR 148.
+lsp-on-broken-code	fog	#2	verified	Language server answers on code that does not compile.	reports/PureScript lessons for Pynkie.md	On map.
+per-package-editions	decided	ADR 0005	verified	New compiler compiles every older edition; upgrading never forces dependency changes.	reports/Haskell lessons for Pynkie.md	
+semver-enforced	decided	ADR 0005	verified	Publish refuses a version number that understates the exported type change.	reports/Haskell lessons for Pynkie.md	
+doc-examples-tested	decided	ADR 0040	verified	Documentation examples are compiled and run as tests.	reports/Haskell lessons for Pynkie.md	
+publish-requires-docs	fog	new	verified	Publishing requires documentation on every export.	reports/Haskell lessons for Pynkie.md	Not in ADRs; publishing outside slice; #127.
+intermediate-book	decided	#17	verified	Book and guides cover intermediate application architecture, not only beginners.	reports/Haskell lessons for Pynkie.md	
+stack-safety-guarantee	decided	ADR 0013	verified	Unbounded depth for every instance, mutual and non-tail recursion.	reports/PureScript lessons for Pynkie.md	ADR 0022 loop with default plus twins. Also HL.
+stack-trigger-design	decided	ADR 0013	verified	Retry on engine overflow instead of depth counter; compiled state machine, not generators.	reports/Haskell lessons for Pynkie.md	Counter chosen as trigger; flat switch driver.
+std-depth-tests	fog	new	verified	Test every std traversal at a million elements against every standard instance.	reports/PureScript lessons for Pynkie.md	Corpus ADR 0034 exists; no such requirement found.
+error-message-rules	decided	ADR 0006	verified	Errors show sugar as written, field differences, no invented names, class failures in user terms.	reports/PureScript lessons for Pynkie.md	ADR 0006 adopts the map rules.
+error-corpus-gate	fog	#2	verified	No type feature merges without corpus entries; corpus includes errors through first-party libraries.	reports/PureScript lessons for Pynkie.md	Map has rules, not this gate.
+progressive-disclosure	fog	#2	verified	Sample programs and hovers never require naming a type class.	reports/PureScript lessons for Pynkie.md	On map.
+data-representation-stable	decided	ADR 0019	verified	Specified runtime form for all data, same in both build modes.	reports/PureScript lessons for Pynkie.md	Also ADR 0005.
+foreign-declared-type-check	decided	ADR 0005	verified	Check foreign values against declared type, naming the binding; release choice stated.	reports/PureScript lessons for Pynkie.md	ADR 0023: one setting for both modes.
+bindgen-translation-coverage	decided	ADR 0005	verified	Binding generator needs written translations, coverage target, overlay file surviving regeneration.	reports/PureScript lessons for Pynkie.md	
+npm-first-position	decided	ADR 0005	verified	State whether npm bindings or Pynkie rewrites come first.	reports/PureScript lessons for Pynkie.md	Bindings and npm are the route.
+tree-shakeable-output	decided	ADR 0005	verified	Output must be tree-shakeable by existing bundlers.	reports/PureScript lessons for Pynkie.md	
+first-party-libraries	fog	#2	verified	Name JSON, HTTP, test, date-time and one UI library before first release; decide React.	reports/PureScript lessons for Pynkie.md	On map; tests decided ADR 0033.
+derive-through-wrapper	fog	#2	verified	Wrappers free and cheap; derive an instance by naming a wrapper's behaviour.	reports/PureScript lessons for Pynkie.md	On map. ADR 0019 grep shows no erased newtype, so free-at-runtime is open.
+default-methods-instance-names	decided	ADR 0027	verified	Class default methods; instances need no names.	reports/PureScript lessons for Pynkie.md	Unnamed-instance syntax still listed on map.
+type-args-and-literals	decided	ADR 0018	verified	List and tuple literals and naming a type argument at a call site.	reports/PureScript lessons for Pynkie.md	@ syntax; ADRs 0008, 0026.
+one-repo-no-infra	decided	ADR 0009	verified	One repository and release, no hosted infrastructure, static documentation.	reports/PureScript lessons for Pynkie.md	One repo decided; docs hosting is #127, first-party library repo unstated.

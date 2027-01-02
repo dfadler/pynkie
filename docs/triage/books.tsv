@@ -1,0 +1,92 @@
+short-circuit-operators	decided	ADR 0029	verified	Decide whether && and || short-circuit	Functional programming sources for Pynkie.md	skipsRight, PR 113 merged
+lazy-parameters	fog	new	verified	A lazy parameter marker so user functions can delay arguments	Functional programming sources for Pynkie.md	ADR 0029 gives operators only a delayed operand
+opaque-types	decided	#140	verified	pub opaque type hides constructors, with derive, decoder, equality and JS back-door rules	Functional programming sources for Pynkie.md	ADR 0011 notes it as wanted; back-door table worth adding to #140
+top-level-value-order	ticket	new	verified	Order of building top-level values; cross-module cycle reads can throw ReferenceError	Functional programming sources for Pynkie.md	ADR 0011 allows cycles, ADR 0019 one ES module each; no ADR mentions order
+local-recursion-groups	ticket	new	verified	Say whether adjacent local functions form one recursive group	Functional programming sources for Pynkie.md	ADR 0026 silent on recursion or forward references
+parallel-failure-order	decided	ADR 0042	verified	Which failure wins Effect.all: first in time or first listed	Functional programming sources for Pynkie.md	ADR: first failure stops the others; does not promise input order
+lazy-type	fog	new	verified	A memoising Lazy<a> in Core, enabling streams, queues, recursive parsers	Functional programming sources for Pynkie.md	Self-force crash and twin-safe force need rules
+queues-and-builders	fog	new	verified	Rewrite prepend-then-reverse; add Builder, Queue, Deque; state library bounds under reuse	Functional programming sources for Pynkie.md	ADR 0021 warns on prepend; ADR 0029 removed listBuilder
+concurrency-combinators	decided	ADR 0042	verified	Add all, race, timeout, AbortSignal on foreign calls; no concurrently block	Functional programming sources for Pynkie.md	Block form considered and deferred
+shared-state-primitives	fog	new	verified	Ref with atomic update, bounded queues, semaphores, spawn scope value	Functional programming sources for Pynkie.md	ADR 0042 lists channels and shared state as undecided
+hole-argument-evaluation	ticket	ADR 0008	verified	Say whether supplied arguments in f(_, b) are evaluated once or per call	Functional programming sources for Pynkie.md	ADR gives x -> f(x, b), implying per call; never stated
+polymorphic-recursion	ticket	new	verified	Decide whether polymorphic recursion is allowed with an annotation	Functional programming sources for Pynkie.md	ADR 0003 names only higher-rank as needing annotation
+foreign-declaration-audit	fog	map	verified	List each dependency's foreign declarations; Effect services do not bound package reach	Functional programming sources for Pynkie.md	Map line: Controls on foreign code
+nonempty-type	fog	new	verified	Ship NonEmpty and document parse-don't-validate beside derived decoders	Functional programming sources for Pynkie.md	
+teaching-order	fog	#17	unverified	Docs open with Promise.all-style parallelism; introduce each concurrency tool by the previous one's failure	Functional programming sources for Pynkie.md	For the book and guides
+unused-effect-result	decided	ADR 0044	verified	Unused Effect or Result is an error	Ideas from popular languages for Pynkie.md	
+safe-interpolation	decided	#139	verified	Expected type controls interpolation for Sql, Html, Command	Ideas from popular languages for Pynkie.md	Open issue
+opaque-types	decided	#140	verified	pub opaque type with validating constructors forced on decoders and generators	Ideas from popular languages for Pynkie.md	
+fix-safety-grades	decided	ADR 0045	verified	Every fix says whether it is safe to apply	Ideas from popular languages for Pynkie.md	
+concurrency-combinators	decided	ADR 0042	verified	Combining effects: all, race, bounded map, timeout, AbortSignal	Ideas from popular languages for Pynkie.md	
+named-args-option-operators	decided	ADR 0043	verified	Decide named arguments, case field names, ?. and ??	Ideas from popular languages for Pynkie.md	
+package-shipped-rewrites	fog	map	verified	@deprecated carries a type-checked replacement; pynkie fix applies it; golden tests	Ideas from popular languages for Pynkie.md	Extends editions and codemods lines
+breaking-change-definition	fog	new	verified	Written definition of breaking and pynkie api diff, covering failures, services, cases	Ideas from popular languages for Pynkie.md	ADR 0005 and 0011 promise the publish check, no definition
+library-custom-errors	fog	new	unverified	Libraries write their own type errors as checked data	Ideas from popular languages for Pynkie.md	
+no-code-at-install	fog	new	verified	No code runs at build or install; generators and third-party lints are pure, budgeted	Ideas from popular languages for Pynkie.md	
+warning-policy	fog	new	verified	New warnings arrive with editions; one suppression form with reason that expires	Ideas from popular languages for Pynkie.md	ADRs 0021, 0044 have warnings; ADR 0039 leaves warning marks open
+dependency-defaults	fog	new	unverified	Hold back new releases; report new services, foreign code, trust markers on upgrade	Ideas from popular languages for Pynkie.md	
+crash-flight-recorder	fog	new	unverified	Release crash dumps recent service calls that replay as a test	Ideas from popular languages for Pynkie.md	
+skip-passed-tests	fog	new	verified	Skip a plain test whose dependency hash already passed	Ideas from popular languages for Pynkie.md	ADR 0036 does not mention it
+fault-sweeps	fog	new	unverified	Fail or cancel each service call in turn; seeded schedules and fake clock	Ideas from popular languages for Pynkie.md	
+run-plan	fog	new	unverified	pynkie run --plan prints world-changing calls without making them	Ideas from popular languages for Pynkie.md	
+rewrite-bisect	fog	new	unverified	Hash-based bisect over compiler rewrites to find behaviour changes	Ideas from popular languages for Pynkie.md	
+contracts	fog	new	unverified	requires/ensures checked at run time, run as property tests, later proved	Ideas from popular languages for Pynkie.md	Relates to #131
+class-laws	fog	new	verified	Any class declares laws run for every instance	Ideas from popular languages for Pynkie.md	ADRs 0022, 0029 cover only Seq.checkLaws
+refactoring-commands	fog	new	unverified	Move module, write match arms, add case as commands and editor actions	Ideas from popular languages for Pynkie.md	
+typed-reload	fog	#123	unverified	Reload uses types to keep, migrate or restart state	Ideas from popular languages for Pynkie.md	Also #122
+notebook-repl	decided	#125	verified	Pure cells rerun freely, effect cells on request	Ideas from popular languages for Pynkie.md	Open issue
+single-file-scripts	decided	ADR 0015	verified	Single-file scripts with versioned dependencies in a header	Ideas from popular languages for Pynkie.md	Header syntax is in map's command-line line
+list-literal-if-for	fog	map	unverified	if and for inside list literals instead of a builder DSL	Ideas from popular languages for Pynkie.md	Syntax, the rest
+units-of-measure	fog	new	unverified	Units of measure; needs an inference prototype	Ideas from popular languages for Pynkie.md	
+typed-cli-and-subprocess	fog	new	verified	Argument parser derived from a type; subprocess service taking argument lists, never shell strings	Ideas from popular languages for Pynkie.md	Not in ADR 0031
+dbg-pipeline-supervisors	fog	new	verified	dbg printing each pipeline stage; supervisors over task boundaries	Ideas from popular languages for Pynkie.md	dbg exists (ADR 0014); these extend it
+trial-features-next-compiler	fog	map	unverified	Trial features in a next compiler whose packages cannot publish	Ideas from popular languages for Pynkie.md	Keeps the no-extension-flags rule
+foreign-discriminators	fog	new	verified	Foreign types declare discriminator name and values, such as kind or string literals	Ideas from popular languages for Pynkie.md	ADR 0019 fixes tag for Pynkie values only
+binding-generator-ts71	fog	ADR 0005	unverified	Design binding generator against TypeScript 7.1's new API	Ideas from popular languages for Pynkie.md	ADR 0005 and 0009 already use the TS compiler
+keep-codemods	fog	map	unverified	Every edition codemod stays in the current binary	Ideas from popular languages for Pynkie.md	
+esm-only-output	decided	ADR 0016	verified	Emit ESM only; require(esm) covers CommonJS callers	Current JavaScript for Pynkie design.md	
+no-top-level-await	decided	ADR 0002	unverified	Emitted modules never await at load	Current JavaScript for Pynkie design.md	Follows from effects running only from main; not stated outright
+edition-floor	decided	ADR 0019	verified	State floor as ECMAScript edition, syntax separate from built-ins	Current JavaScript for Pynkie design.md	ES2025, Node 24
+tail-calls	decided	ADR 0013	verified	Compiler supplies tail calls and stack safety, including mutual recursion	Current JavaScript for Pynkie design.md	Also ADR 0005
+wasm-not-first-target	decided	ADR 0005	verified	JavaScript first; Wasm a later backend	Current JavaScript for Pynkie design.md	
+own-dts	decided	ADR 0019	verified	Print .d.ts from Pynkie's own types	Current JavaScript for Pynkie design.md	
+dts-unmappable-types	ticket	new	verified	How exports with class constraints or higher-kinded types appear in .d.ts and reach JS callers	Current JavaScript for Pynkie design.md	ADR 0019 covers sums, records, brands, Effect only
+default-dictionary	fog	new	verified	Ordered tree or hashed trie for the default Map, seeded hashing, collection-specific equality	Current JavaScript for Pynkie design.md	No Map or Hash class in ADR 0029
+composites	rejected	new	unverified	Leave room for TC39 Composites as key representation	Current JavaScript for Pynkie design.md	Stage 2 and unstable; report says do not design around it
+value-layout	decided	ADR 0019	verified	Variant and record layout: tag first, sorted fields, public and TypeScript-readable	Current JavaScript for Pynkie design.md	
+no-freeze	decided	ADR 0005	verified	Do not freeze values by default	Current JavaScript for Pynkie design.md	ADR 0019 freezes no-field cases only
+uncurried-output	decided	ADR 0005	verified	Whether functions are curried at runtime	Current JavaScript for Pynkie design.md	
+optional-int-string-rules	decided	ADR 0012	verified	Tagged or erased Option, Int width, division by zero, String length	Current JavaScript for Pynkie design.md	Option form in ADR 0019
+effect-runtime-loop	decided	ADR 0013	verified	Effect runtime is an iterative loop with a heap continuation stack	Current JavaScript for Pynkie design.md	
+scheduler-semantics	fog	new	verified	Forked task start order, operation budget and host yield, injectable scheduler	Current JavaScript for Pynkie design.md	ADR 0042 has yieldNow only; order is observable
+sync-sequencing-closures	decided	ADR 0005	verified	Compile sequencing to nested closures, not generators	Current JavaScript for Pynkie design.md	
+dispose-and-context-interop	fog	new	verified	Adopt Symbol.dispose values into scopes, asyncDispose for JS callers, host context hook	Current JavaScript for Pynkie design.md	AbortSignal part is ADR 0042
+resource-cleanup-surface	fog	new	verified	Surface form for resource scopes and registering cleanup	Current JavaScript for Pynkie design.md	ADRs 0006, 0014, 0042 promise cleanup; no function registers it
+interruption-outcome	fog	ADR 0042	verified	Whether interruption is a third visible outcome	Current JavaScript for Pynkie design.md	Outcome lacks Stopped; Task.join after Task.stop is unspecified
+ffi-failure-contract	decided	ADR 0028	verified	Foreign declaration states throw, reject and decode contract; runtime always catches	Current JavaScript for Pynkie design.md	Also ADR 0014
+defect-recovery	decided	ADR 0042	verified	Whether defects are recoverable or only reported	Current JavaScript for Pynkie design.md	Effect.outcome; ADR 0014
+exported-effect-shape	decided	ADR 0019	verified	JS caller gets a promise rejecting with a wrapper; sync only if proved	Current JavaScript for Pynkie design.md	
+native-streams	fog	new	unverified	Streams over Effect, converting to async iterators and Web Streams	Current JavaScript for Pynkie design.md	
+datetime-temporal	fog	map	verified	Date and time on Temporal's model with optional polyfill	Current JavaScript for Pynkie design.md	First-party libraries line
+list-representation	decided	ADR 0021	verified	Linked list or array as default sequence	Current JavaScript for Pynkie design.md	
+parallelism-workers	fog	new	unverified	Worker offload for parallelism	Current JavaScript for Pynkie design.md	
+syntax-vs-tc39	decided	ADR 0017	verified	Do not wait on TC39; avoid misleading |>, match, enum, union tokens	Current JavaScript for Pynkie design.md	Also ADR 0008
+import-attributes-data	fog	new	unverified	A Pynkie data import maps to JavaScript import attributes	Current JavaScript for Pynkie design.md	
+dev-release-split	decided	ADR 0005	verified	Per-module development builds, whole-program release	Current JavaScript for Pynkie design.md	
+bundler-loader-hooks	decided	#122	unverified	Vite plugin and Node registerHooks loader for .pnk files	Current JavaScript for Pynkie design.md	PR 148 research covers bundlers
+npm-distribution	decided	ADR 0005	verified	Libraries ship compiled ESM plus source on npm; compiler as per-platform binaries	Current JavaScript for Pynkie design.md	Also ADRs 0015, 0016
+trusted-publishing	fog	new	unverified	Publish with npm trusted publishing and provenance	Current JavaScript for Pynkie design.md	
+compiler-language	decided	ADR 0009	verified	Which language the compiler is written in	Current JavaScript for Pynkie design.md	Rust
+source-map-scopes	decided	ADR 0005	verified	Emit source-map scopes from the start	Current JavaScript for Pynkie design.md	Bundler preservation is unverified
+tail-calls	decided	ADR 0013	verified	Loops, merged groups, depth-counted bounce for unknown callees	Wasm and stack safety for Pynkie.md	Twins give depth safety; constant space for unknown callees not promised
+deep-recursion-twins	decided	ADR 0013	verified	Depth counter switching to a flat-stack heap twin	Wasm and stack safety for Pynkie.md	
+modulo-context-rewrite	fog	new	verified	Tail recursion modulo context for constructor-guarded recursive calls	Wasm and stack safety for Pynkie.md	ADR 0021 rewrites list spreads only
+worker-large-stack	fog	new	verified	Run programs in a large-stack Node Worker so twins rarely trip	Wasm and stack safety for Pynkie.md	Performance only; ADR 0013 fixes the depth limit
+wasm-numeric-islands	fog	map	verified	Scalar Wasm islands for 64-bit and SIMD kernels, each with a JavaScript twin	Wasm and stack safety for Pynkie.md	Map: Pluggable output targets
+number-semantics	decided	ADR 0012	verified	Define Int, sized types, overflow, division, shifts, conversions identically across targets	Wasm and stack safety for Pynkie.md	
+int64-representation	fog	new	verified	Represent Int64 as two words rather than BigInt internally on JavaScript	Wasm and stack safety for Pynkie.md	ADR 0012 fixes bigint only at exports
+wasm-size-techniques	fog	map	unverified	Host strings, dead-code elimination, Binaryen, stripped names, code splitting for Wasm output	Wasm and stack safety for Pynkie.md	
+compression-and-wasm-loading	fog	new	unverified	Stable function order for dictionary compression; instantiateStreaming loader	Wasm and stack safety for Pynkie.md	
+wasm-twin-calling-convention	decided	ADR 0013	verified	Middle stage needs bounce-capable convention, numeric primitives, deterministic output early	Wasm and stack safety for Pynkie.md	Also ADRs 0019, 0029
+equivalence-testing	decided	ADR 0005	verified	Test that every compiled path gives the same result	Wasm and stack safety for Pynkie.md	Tests run both modes; ADR 0013 lowers limit in tests
+stack-cost-experiments	fog	map	verified	Benchmark twins at realistic program size, unknown dispatch, Firefox and Safari	Wasm and stack safety for Pynkie.md	Map: Stack safety, the rest

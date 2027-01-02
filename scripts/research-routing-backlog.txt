@@ -1,3 +1,4 @@
 # Reports not yet routed. Only remove lines; a new report gets an Outcomes table instead.
 reports/Haskell pain points and criticism.md
 reports/PureScript pain points and criticism.md
+docs/research/evidence-bar.md

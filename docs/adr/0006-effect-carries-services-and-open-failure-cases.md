@@ -19,6 +19,7 @@ This amends ADR 0002, where `Effect` said what it produces and what it can fail 
 - Handling a failure case removes it from the type. `main` is refused while any failure case is unhandled.
 - A failure type written in an annotation is open: it means at least these cases. Closed is written explicitly, at `main` and on a parameter that must not fail in other ways. The same holds for services.
 - Crashes are a second, untyped channel with a trace. Typed failures are for what a program expects and handles.
+- An instance of a type class that adds failure cases or services to a class member writes them in its head. They are not inferred from the member's body (amended by ADR 0041).
 
 **Services**
 

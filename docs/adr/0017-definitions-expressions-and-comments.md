@@ -9,7 +9,7 @@ ADR 0008 fixed the spellings the two syntaxes share. This records how a program'
 - **Functions and values.** Paren writes types inline: `pub fn count(text: String): Int = ...`. Curry writes a signature line and an equation: `pub count : String -> Int`, then `count text = ...`. `pub` goes on the signature when there is one. A signature may write `_` for a part it leaves to inference.
 - **One equation.** A Curry function is one equation with a `match`. Several equations with patterns are an error that names the fix, because Paren has no form to convert them to.
 - **Type declarations.** A new type lists its cases in braces in both syntaxes: `type Source { Stdin, File(path: String) }`. `type Stats = { ... }` names an existing type. `type T = A | B` is an error that names the fix.
-- **Case fields are always named:** `failure NotFound(path: String)` in Paren and `failure NotFound (path : String)` in Curry. Construction and patterns stay positional.
+- **Case fields are always named:** `failure NotFound(path: String)` in Paren and `failure NotFound (path : String)` in Curry. Construction and patterns stay positional. ADR 0043 lets a use name them as well.
 - **A closed set** of failure cases or services is written with `only`: `only [Exit]`. `main` needs no annotation. The compiler checks its inferred type against the type the platform declares, and the platform names that type (`Cli.Program`) for anyone who writes it.
 
 ### Expressions

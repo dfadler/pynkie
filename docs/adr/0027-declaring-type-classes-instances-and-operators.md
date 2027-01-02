@@ -37,7 +37,7 @@ instance Show<List<a>> where Show<a> {
 - **The ladder is fixed.** The built-in operators form it, in JavaScript's order. A new operator cannot create a level between two of them.
 - **Properties** are clauses in braces after the definition, as a foreign declaration's are (ADR 0017). The pipe's is `fillsLastArgument`: `operator |> = Function.pipe like || { fillsLastArgument }`.
 - **An operator may stand for a type class member,** which is how `+` reaches the numeric classes of ADR 0012.
-- **Spelling:** symbol characters only. `->`, `<-`, `=`, `=>`, `:`, `.`, `...`, `?`, `_`, `//` and `/*` are not available.
+- **Spelling:** symbol characters only. `->`, `<-`, `=`, `=>`, `:`, `.`, `...`, `?`, `_`, `//` and `/*` are not available. (`??` is available; ADR 0043.)
 - **Scope:** an operator is in scope only when the import lists it, `import Parser exposing ((<|>))`, or when it is in the default scope (ADR 0021). Two operators with one spelling in scope is an error.
 
 ## Considered Options

@@ -23,7 +23,7 @@ These change what programs mean or what a package promises.
 
 ### 1. Do `&&` and `||` short-circuit?
 
-ADR 0029 lists both, and ADR 0027 makes operators named functions, so as written both sides would be evaluated (ADRs re-checked on `main` after ADR 0040). A TypeScript writer will assume otherwise. Proposal: a parameter marker, `fn and(left: Bool, right: lazy Bool): Bool`. The caller writes a plain expression, the compiler delays it, and `&&`, `Option.withDefault` and user control functions become ordinary Pynkie. Inline the two operators to JavaScript's own. To settle: the marker's place in the function's type when passed as a value, and how it meets `|>` and holes.
+Open PR [113](https://github.com/dfadler/pynkie/pull/113) already answers this with a `skipsRight` property on operators; the text below predates finding it. ADR 0029 lists both, and ADR 0027 makes operators named functions, so as written both sides would be evaluated (ADRs re-checked on `main` after ADR 0040). A TypeScript writer will assume otherwise. Proposal: a parameter marker, `fn and(left: Bool, right: lazy Bool): Bool`. The caller writes a plain expression, the compiler delays it, and `&&`, `Option.withDefault` and user control functions become ordinary Pynkie. Inline the two operators to JavaScript's own. To settle: the marker's place in the function's type when passed as a value, and how it meets `|>` and holes.
 
 ### 2. Can a module export a type and hide its constructors?
 

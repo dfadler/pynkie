@@ -18,7 +18,7 @@ ADR 0006 scopes a child task to its parent and ADR 0014 says a parent observes a
 **Starting and observing a task**
 
 - `Effect.start(effect)` starts a child task and yields a `Task<a, f>`. The child's failure cases are part of the starting effect's type, so they are handled where it was started.
-- `Task.join(task)` waits for the value. `Task.stop(task)` stops the task and runs its cleanup.
+- `Task.join(task)` waits for the value. `Task.stop(task)` stops the task and runs its cleanup. (ADR 0047 has `stop` yield an `Option`, and makes joining a stopped task a crash.)
 - **A child that fails or crashes stops its parent** at the parent's next step, whether or not the parent joins it. An `Exit` raised in a child therefore reaches `main` and ends the program, which ADR 0014 left open.
 - **A child still running when its parent ends is stopped** (ADR 0006: it cannot outlive it).
 - `Effect.outcome(effect)` runs the effect in a child task and never fails or crashes. It yields `Done(value)`, `Failed(failure)` or `Crashed(report)`, the cases of `Outcome<a, f>`. It is how a supervisor or `Test.crashes` observes a crash. To start a task and look later, start `Effect.outcome(effect)`.

@@ -10,7 +10,7 @@ Pynkie has its own type system, designed for inference and only resembling TypeS
 
 ## Consequences
 
-- Types are inferred everywhere; annotations are optional. The exception is higher-rank types (a function taking a generic function), which need an annotation. Exported definitions must be annotated when a package is published; this was first recorded as a convention and amended by ADR 0011.
+- Types are inferred everywhere; annotations are optional. The exception is higher-rank types (a function taking a generic function), which need an annotation. Exported definitions must be annotated when a package is published; this was first recorded as a convention and amended by ADR 0011. (ADR 0046 adds a second exception, polymorphic recursion, and says what a type variable means.)
 - Sum types are declared and named, and matching on them must be exhaustive. There are no untagged unions such as `string | number`. Inferred sets of declared failure cases exist in failure positions only (ADR 0006).
 - Records are structural and inferable as "any record with these fields".
 - Absence is an explicit optional type. Its name is decided in [Syntax feel: the same programs in candidate syntaxes](https://github.com/dfadler/pynkie/issues/10).

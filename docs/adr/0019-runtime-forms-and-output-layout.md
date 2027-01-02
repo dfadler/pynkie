@@ -34,7 +34,7 @@ This specifies what ADR 0005 promised ("the runtime form of every sum type and r
 - **Compiler files:** anything the compiler writes that is not a module lives under `dist/_pynkie/`. No module path may take that name, or a name that differs from it only by case.
 - **Imports within a package:** a relative path with its extension, `import * as Lines from "./Text/Lines.js"`.
 - **Imports across packages:** the exposed path that `exports` lists, `"@scope/text/Text/Lines"`.
-- **Dependencies of an application:** an application compiles its Pynkie dependencies from their published source (ADR 0005) and caches the result per dependency in `.pynkie/`. It never imports a dependency's compiled JavaScript, so an instance in an unexposed module (ADR 0011) is reached without an `exports` entry. A dependency's compiled JavaScript is for JavaScript callers, who do not import instances.
+- **Dependencies of an application:** an application compiles its Pynkie dependencies from their published source (ADR 0005) and caches the result per dependency in `.pynkie/`. It never imports a dependency's compiled JavaScript, so an instance in an unexposed module (ADR 0011) is reached without an `exports` entry. A dependency's compiled JavaScript is for JavaScript callers, who do not import instances. (ADR 0049: an exposed module exports the instances its constrained exports need.)
 
 **The runtime**
 

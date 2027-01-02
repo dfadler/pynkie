@@ -1,0 +1,17 @@
+# Reports not yet routed. Only remove lines; a new report gets an Outcomes table instead.
+docs/research/agent-first-languages.md
+docs/research/ai-proofs-and-program-generation.md
+docs/research/elm-lessons-for-pynkie.md
+docs/research/functional-crypto-projects.md
+docs/research/writing-a-language-spec.md
+reports/Current JavaScript for Pynkie design.md
+reports/Elm pain points and criticism.md
+reports/Functional programming sources for Pynkie.md
+reports/Functional programming talks for Pynkie, second wave.md
+reports/Functional programming talks for Pynkie.md
+reports/Haskell lessons for Pynkie.md
+reports/Haskell pain points and criticism.md
+reports/Ideas from popular languages for Pynkie.md
+reports/PureScript lessons for Pynkie.md
+reports/PureScript pain points and criticism.md
+reports/Wasm and stack safety for Pynkie.md

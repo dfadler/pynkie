@@ -23,6 +23,17 @@ jobs:
           persist-credentials: false
       - uses: dfadler/boilerplate/github/actions/check-markdown-links@752c37db3a53c4ea42509acf85c0c5bae1acd3b9
 
+  research-routing:
+    name: Research routing
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: node --test scripts/check-research-routing.test.mjs
+      - run: node scripts/check-research-routing.mjs
+
   rust:
     name: Rust
     runs-on: ubuntu-latest
